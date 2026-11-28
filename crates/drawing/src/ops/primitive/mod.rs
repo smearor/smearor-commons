@@ -7,11 +7,13 @@ mod fill_rect;
 mod fill_sector;
 mod fill_sectors;
 mod stroke_arc;
+mod stroke_bezier;
 mod stroke_circle;
 mod stroke_polygon;
 mod stroke_polyline;
 mod stroke_rect;
 mod stroke_sector;
+mod stroke_sectors;
 
 pub use cap::Cap;
 pub use fill_circle::FillCircle;
@@ -20,11 +22,14 @@ pub use fill_rect::FillRect;
 pub use fill_sector::FillSector;
 pub use fill_sectors::FillSectors;
 pub use stroke_arc::StrokeArc;
+pub use stroke_bezier::BEZIER_SUBDIVISIONS;
+pub use stroke_bezier::StrokeBezier;
 pub use stroke_circle::StrokeCircle;
 pub use stroke_polygon::StrokePolygon;
 pub use stroke_polyline::StrokePolyline;
 pub use stroke_rect::StrokeRect;
 pub use stroke_sector::StrokeSector;
+pub use stroke_sectors::StrokeSectors;
 
 use crate::ops::DrawBackend;
 use smearor_commons_color::Color;
@@ -75,6 +80,18 @@ pub trait DrawPrimitiveOps: DrawBackend {
     /// (spectral and Planckian loci, wireframe edges).
     fn stroke_polyline(&mut self, spec: StrokePolyline) -> Result<(), Self::Error>;
 
+    /// Stroke `spec`'s bezier curve — `points` evaluated by de
+    /// Casteljau (2 = line, 3 = quadratic, 4 = cubic). The default
+    /// flattens via [`StrokeBezier::flatten`] to
+    /// [`stroke_polyline`](Self::stroke_polyline); backends may
+    /// override for native curve fidelity.
+    fn stroke_bezier(&mut self, spec: StrokeBezier) -> Result<(), Self::Error> {
+        if spec.points.len() < 2 {
+            return Ok(());
+        }
+        self.stroke_polyline(StrokePolyline::new(spec.flatten(BEZIER_SUBDIVISIONS), spec.color, spec.line_width, spec.alpha).with_cap(spec.cap))
+    }
+
     /// Fill `spec`'s annulus sector (pie-ring pieces: color-wheel
     /// wedges, fan chips).
     fn fill_sector(&mut self, spec: FillSector) -> Result<(), Self::Error>;
@@ -83,6 +100,21 @@ pub trait DrawPrimitiveOps: DrawBackend {
     /// matching [`fill_sector`](Self::fill_sector)'s shape (hovered
     /// wedge outlines, selected pieces).
     fn stroke_sector(&mut self, spec: StrokeSector) -> Result<(), Self::Error>;
+
+    /// Stroke `spec`'s sector band - the batch twin of
+    /// [`fill_sectors`](Self::fill_sectors): `count` sector outlines
+    /// partitioning `spec.arc`, cycling `spec.colors`. The default
+    /// loops [`stroke_sector`](Self::stroke_sector) over
+    /// [`Arc::segments`]; backends may override for a fused pass.
+    fn stroke_sectors(&mut self, spec: StrokeSectors) -> Result<(), Self::Error> {
+        if spec.colors.is_empty() {
+            return Ok(());
+        }
+        for (index, arc) in spec.arc.segments(spec.count, spec.gap).iter().enumerate() {
+            self.stroke_sector(StrokeSector::new(spec.annulus, *arc, spec.colors[index % spec.colors.len()], spec.line_width, spec.alpha))?;
+        }
+        Ok(())
+    }
 
     /// Fill `spec`'s sector band - `count` sectors partitioning
     /// `spec.arc`, cycling `spec.colors` (lifebuoys, donut fills, dial
@@ -136,12 +168,20 @@ impl<T: DrawPrimitiveOps + ?Sized> DrawPrimitiveOps for &mut T {
         (**self).stroke_polyline(spec)
     }
 
+    fn stroke_bezier(&mut self, spec: StrokeBezier) -> Result<(), Self::Error> {
+        (**self).stroke_bezier(spec)
+    }
+
     fn fill_sector(&mut self, spec: FillSector) -> Result<(), Self::Error> {
         (**self).fill_sector(spec)
     }
 
     fn stroke_sector(&mut self, spec: StrokeSector) -> Result<(), Self::Error> {
         (**self).stroke_sector(spec)
+    }
+
+    fn stroke_sectors(&mut self, spec: StrokeSectors) -> Result<(), Self::Error> {
+        (**self).stroke_sectors(spec)
     }
 
     fn fill_sectors(&mut self, spec: FillSectors) -> Result<(), Self::Error> {

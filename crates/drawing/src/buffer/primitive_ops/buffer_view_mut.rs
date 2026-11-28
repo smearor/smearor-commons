@@ -267,6 +267,8 @@ impl DrawPrimitiveOps for BufferViewMut<'_, Rgba> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ops::StrokeBezier;
+    use crate::ops::StrokeSectors;
     use smearor_commons_buffer::BufferMetadata;
     use smearor_commons_buffer::PixelBuffer;
     use smearor_commons_buffer::Stride;
@@ -276,6 +278,7 @@ mod tests {
     use smearor_commons_geometry::Polygon;
     use smearor_commons_geometry::Polyline;
     use smearor_commons_geometry::Rect;
+    use smearor_commons_geometry::RotationRad;
     use smearor_commons_geometry::Size;
 
     #[test]
@@ -432,5 +435,34 @@ mod tests {
         }
         assert_eq!(&data[8..16], &[0u8; 8], "padding row untouched");
         assert_eq!(&data[24..32], &[0u8; 8], "padding row untouched");
+    }
+    #[test]
+    fn stroke_sectors_cycles_colors_over_partition() {
+        let mut buf = PixelBuffer::new(Size::new(40, 40));
+        let annulus = Annulus::new(Vec2::<Pixels>::new(20.0, 20.0), 8.0, 18.0);
+        let red = Color::<f64>::new(1.0, 0.0, 0.0);
+        let blue = Color::<f64>::new(0.0, 0.0, 1.0);
+        buf.view_mut()
+            .stroke_sectors(StrokeSectors::new(annulus, Arc::FULL, 4, RotationRad::new(0.05), &[red, blue], Pixels::new(2.0), 1.0))
+            .unwrap();
+        let px = buf.pixels();
+        let red_seen = px.as_chunks::<4>().0.iter().any(|p| p[0] > 150 && p[2] < 100);
+        let blue_seen = px.as_chunks::<4>().0.iter().any(|p| p[2] > 150 && p[0] < 100);
+        assert!(red_seen && blue_seen);
+    }
+
+    #[test]
+    fn stroke_bezier_flattens_and_paints() {
+        let mut buf = PixelBuffer::new(Size::new(40, 40));
+        let curve = vec![
+            Vec2::<Pixels>::new(4.0, 34.0),
+            Vec2::<Pixels>::new(12.0, 4.0),
+            Vec2::<Pixels>::new(28.0, 4.0),
+            Vec2::<Pixels>::new(36.0, 34.0),
+        ];
+        buf.view_mut()
+            .stroke_bezier(StrokeBezier::new(curve, Color::<f64>::new(1.0, 0.5, 0.0), Pixels::new(2.0), 1.0))
+            .unwrap();
+        assert!(buf.pixels().iter().any(|byte| *byte > 0));
     }
 }

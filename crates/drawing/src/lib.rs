@@ -54,6 +54,7 @@ pub use cairo::ViewSurface;
 pub use cairo::image_surface_from_buffer;
 #[cfg(feature = "cairo")]
 pub use cairo::pixel_buffer_from_surface;
+pub use ops::BEZIER_SUBDIVISIONS;
 pub use ops::Badge;
 pub use ops::BlitOps;
 pub use ops::Button;
@@ -106,11 +107,13 @@ pub use ops::StatusDot;
 pub use ops::StemSide;
 pub use ops::Stepper;
 pub use ops::StrokeArc;
+pub use ops::StrokeBezier;
 pub use ops::StrokeCircle;
 pub use ops::StrokePolygon;
 pub use ops::StrokePolyline;
 pub use ops::StrokeRect;
 pub use ops::StrokeSector;
+pub use ops::StrokeSectors;
 pub use ops::Toggle;
 pub use render_context::RenderContext;
 

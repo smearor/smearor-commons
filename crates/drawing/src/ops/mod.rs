@@ -54,6 +54,7 @@ pub use indicator::SegmentGauge;
 pub use indicator::Sparkline;
 pub use indicator::Spinner;
 pub use indicator::StatusDot;
+pub use primitive::BEZIER_SUBDIVISIONS;
 pub use primitive::Cap;
 pub use primitive::DrawPrimitiveOps;
 pub use primitive::FillCircle;
@@ -62,11 +63,13 @@ pub use primitive::FillRect;
 pub use primitive::FillSector;
 pub use primitive::FillSectors;
 pub use primitive::StrokeArc;
+pub use primitive::StrokeBezier;
 pub use primitive::StrokeCircle;
 pub use primitive::StrokePolygon;
 pub use primitive::StrokePolyline;
 pub use primitive::StrokeRect;
 pub use primitive::StrokeSector;
+pub use primitive::StrokeSectors;
 #[allow(deprecated)]
 #[deprecated(since = "0.2.0", note = "use `DrawIndicatorOps` instead")]
 pub use progress::DrawProgressOps;

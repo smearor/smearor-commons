@@ -5,12 +5,14 @@
 
 use crate::cairo::CairoTarget;
 use crate::cairo::path::polyline_path;
+use crate::ops::BEZIER_SUBDIVISIONS;
 use crate::ops::DrawPrimitiveOps;
 use crate::ops::FillCircle;
 use crate::ops::FillPolygon;
 use crate::ops::FillRect;
 use crate::ops::FillSector;
 use crate::ops::StrokeArc;
+use crate::ops::StrokeBezier;
 use crate::ops::StrokeCircle;
 use crate::ops::StrokePolygon;
 use crate::ops::StrokePolyline;
@@ -120,6 +122,40 @@ impl DrawPrimitiveOps for CairoTarget {
         }
         spec.color.apply_alpha(&self.ctx, spec.alpha);
         polyline_path(&self.ctx, spec.polyline.points());
+        self.ctx.set_line_width(f64::from(spec.line_width.as_raw()));
+        self.ctx.set_line_cap(spec.cap.into());
+        self.ctx.stroke()
+    }
+
+    /// Vector-fidelity override: 2/3/4 control points map onto
+    /// `line_to`/`curve_to` natively (a quadratic is promoted to its
+    /// equivalent cubic); higher-order curves flatten to the default
+    /// polyline.
+    fn stroke_bezier(&mut self, spec: StrokeBezier) -> Result<(), Self::Error> {
+        if spec.line_width.as_raw() <= 0.0 || spec.points.len() < 2 {
+            return Ok(());
+        }
+        spec.color.apply_alpha(&self.ctx, spec.alpha);
+        let p = spec.points.as_slice();
+        self.ctx.new_path();
+        self.ctx.move_to(p[0].x, p[0].y);
+        match p.len() {
+            2 => self.ctx.line_to(p[1].x, p[1].y),
+            3 => {
+                // Quadratic → cubic: c1 = p0 + ⅔(p1−p0), c2 = p2 + ⅔(p1−p2).
+                let (a, b, c) = (p[0], p[1], p[2]);
+                let c1 = a + (b - a) * (2.0 / 3.0);
+                let c2 = c + (b - c) * (2.0 / 3.0);
+                self.ctx.curve_to(c1.x, c1.y, c2.x, c2.y, c.x, c.y);
+            }
+            4 => self.ctx.curve_to(p[1].x, p[1].y, p[2].x, p[2].y, p[3].x, p[3].y),
+            _ => {
+                let flattened = spec.flatten(BEZIER_SUBDIVISIONS);
+                for point in flattened.points().iter().skip(1) {
+                    self.ctx.line_to(point.x, point.y);
+                }
+            }
+        }
         self.ctx.set_line_width(f64::from(spec.line_width.as_raw()));
         self.ctx.set_line_cap(spec.cap.into());
         self.ctx.stroke()
@@ -256,5 +292,21 @@ mod tests {
         let pixel = px(&data, size, 2, 2);
         assert!((pixel[3] as i32 - 128).abs() <= 1, "alpha ~128, got {}", pixel[3]);
         assert!((pixel[2] as i32 - 128).abs() <= 1, "premultiplied red ~128, got {}", pixel[2]);
+    }
+    #[test]
+    fn stroke_bezier_paints_quadratic_and_cubic_natively() {
+        let orange = Color::<f64>::new(1.0, 0.5, 0.0);
+        for points in [
+            vec![Vec2::<Pixels>::new(4.0, 40.0), Vec2::<Pixels>::new(24.0, 4.0), Vec2::<Pixels>::new(44.0, 40.0)],
+            vec![
+                Vec2::<Pixels>::new(4.0, 40.0),
+                Vec2::<Pixels>::new(14.0, 4.0),
+                Vec2::<Pixels>::new(34.0, 4.0),
+                Vec2::<Pixels>::new(44.0, 40.0),
+            ],
+        ] {
+            let data = render(Size::new(48, 48), |target| target.stroke_bezier(StrokeBezier::new(points, orange, Pixels::new(2.0), 1.0)));
+            assert!(data.iter().any(|byte| *byte > 0));
+        }
     }
 }
