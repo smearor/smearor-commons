@@ -10,6 +10,7 @@ mod buffer_view_mut;
 mod pixel_buffer;
 
 pub(super) use blend::blend_pixel;
+pub(super) use blend::write_span;
 
 use ab_glyph::FontVec;
 use ab_glyph::Glyph;
