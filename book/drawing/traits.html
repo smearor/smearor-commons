@@ -36,10 +36,10 @@
             const path_to_root = "../";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-5ae46136.js";
+            window.path_to_searchindex_js = "../searchindex-4a91bd84.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-011bf558.js"></script>
+        <script src="../toc-80ab3a15.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -196,7 +196,7 @@ handling a <strong>property of the target</strong>, not a tax on every call site
 error semantics: a failed surface reports the same sticky error on
 every subsequent call</li>
 </ul>
-<h2 id="the-four-capability-traits"><a class="header" href="#the-four-capability-traits">The four capability traits</a></h2>
+<h2 id="the-capability-traits"><a class="header" href="#the-capability-traits">The capability traits</a></h2>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -206,10 +206,32 @@ every subsequent call</li>
 <tr><td><code>DrawPrimitiveOps</code></td><td><code>fill_background</code>, <code>fill_rect</code>, <code>stroke_rect</code>, <code>fill_circle</code>, <code>fill_polygon</code>, <code>stroke_polyline</code>, <code>fill_sector</code></td><td>surfaces &amp; shapes</td></tr>
 <tr><td><code>DrawIconOps</code></td><td><code>draw_icon</code>, <code>draw_icon_placeholder</code>, <code>draw_codepoint</code>, <code>draw_icon_grid</code></td><td>font glyphs as icons</td></tr>
 <tr><td><code>DrawTextOps</code></td><td><code>draw_label</code>, <code>draw_text_centered</code>, <code>draw_text</code></td><td>text runs</td></tr>
-<tr><td><code>DrawProgressOps</code></td><td><code>draw_progress_bar</code>, <code>draw_gauge</code></td><td>indicators</td></tr>
+<tr><td><code>DrawIndicatorOps</code></td><td><code>draw_progress_bar</code>, <code>draw_gauge</code>, <code>draw_segment_gauge</code>, <code>draw_meter</code>, <code>draw_spinner</code>, <code>draw_status_dot</code></td><td>indicators</td></tr>
+<tr><td><code>DrawControlOps</code></td><td><code>draw_panel</code>, <code>draw_button</code>, <code>draw_toggle</code>, <code>draw_slider</code>, <code>draw_dial</code>, <code>draw_sector_button</code></td><td>interactive widgets</td></tr>
 </tbody>
 </table>
 </div>
+<p><code>DrawIndicatorOps</code> absorbed <code>DrawProgressOps</code> — the old name stays
+reachable as a deprecated alias. Indicator and control methods that
+compose over the primitives ship default implementations, so a
+backend implementing <code>DrawPrimitiveOps</code> (and <code>DrawTextOps</code>/<code>DrawIconOps</code>
+for labeled controls) inherits a working render and may override any
+method for a fused pass.</p>
+<h2 id="utility-capabilities"><a class="header" href="#utility-capabilities">Utility capabilities</a></h2>
+<p>Three optional traits sit deliberately <strong>outside</strong> the <code>DrawOps</code>
+umbrella — no widget default depends on them:</p>
+<ul>
+<li><code>SnapshotOps</code> (feature <code>png</code>) — <code>snapshot_png</code>/<code>dump_png</code> reads the
+target’s pixels back as a PNG, raster via the <code>png</code> crate, cairo via
+<code>write_to_png</code>.</li>
+<li><code>ClipOps</code> — <code>push_clip</code>/<code>pop_clip</code> scissor stacks: an integer
+scissor on the raster views, <code>save</code>/<code>clip</code>/<code>restore</code> on cairo.</li>
+<li><code>BlitOps</code> — <code>draw_buffer(&amp;PixelBuffer, dest)</code> composites a rastered
+buffer back into the target (nearest-neighbor + blend on raster,
+<code>set_source_surface</code> + scale on cairo).</li>
+</ul>
+<p><code>DrawTextOps::text_extent</code> measures a run’s <code>(advance, height)</code> so
+consumers can size widget bounds before rendering.</p>
 <p><code>DrawOps</code> is the umbrella supertrait (blanket-implemented) — bound on
 it when a consumer wants the whole vocabulary. <code>DrawTarget</code> adds
 <code>size()</code> plus <code>default_text_color(is_active)</code> — the single anchor for

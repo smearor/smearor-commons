@@ -37,10 +37,10 @@
             const path_to_root = "";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-5ae46136.js";
+            window.path_to_searchindex_js = "searchindex-4a91bd84.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-011bf558.js"></script>
+        <script src="toc-80ab3a15.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -2405,12 +2405,12 @@ undecodable image bytes, <code>UnsupportedFormat(MemoryFormat)</code> when a
 texture memory format has no <code>PixelFormatId</code> — e.g. HDR float formats.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="smearor-commons-drawing"><a class="header" href="#smearor-commons-drawing">smearor-commons-drawing</a></h1>
-<p>Shared rendering vocabulary on pixel buffers: primitives, icons, text
-and progress indicators, split into per-capability traits —
-<code>DrawPrimitiveOps</code>, <code>DrawIconOps</code>, <code>DrawTextOps</code> and <code>DrawProgressOps</code>
-— so backends can implement them incrementally and consumers can bound
-on exactly the capabilities they need. <code>DrawOps</code> bundles all four as a
-supertrait, <code>DrawBackend</code> ties them to a single associated <code>Error</code>
+<p>Shared rendering vocabulary on pixel buffers: primitives, icons, text,
+indicators and controls, split into per-capability traits —
+<code>DrawPrimitiveOps</code>, <code>DrawIconOps</code>, <code>DrawTextOps</code>, <code>DrawIndicatorOps</code>
+and <code>DrawControlOps</code> — so backends can implement them incrementally
+and consumers can bound on exactly the capabilities they need.
+<code>DrawOps</code> bundles all five as a supertrait, <code>DrawBackend</code> ties them to a single associated <code>Error</code>
 type and <code>DrawTarget</code> adds the pixel extent plus the default color
 policy (<code>default_text_color</code> for the active/inactive states).</p>
 <p>The software-raster backend implements the vocabulary for
@@ -2421,13 +2421,19 @@ cairo surfaces (<code>ViewSurface</code>, <code>image_surface_from_buffer</code>
 <h2 id="whats-inside-2"><a class="header" href="#whats-inside-2">What’s inside</a></h2>
 <ul>
 <li><a href="#traits">Traits</a> — <code>DrawBackend</code>’s error-as-property
-design, the four capability traits, <code>DrawOps</code>/<code>DrawTarget</code>, prelude</li>
+design, the capability traits, <code>DrawOps</code>/<code>DrawTarget</code>, prelude</li>
 <li><a href="#primitives">Primitives</a> — the six shape specs plus
 <code>fill_background</code>, source-over blending</li>
 <li><a href="#icons">Icons</a> — <code>Icon</code>/<code>Codepoint</code>/<code>IconGrid</code>, the
 caller-resolved codepoint design, glyph scale cache</li>
-<li><a href="#text--progress">Text &amp; Progress</a> — label/centered/
-positioned text, bitmap fallback, <code>ProgressBar</code> + <code>Gauge</code></li>
+<li><a href="#text">Text</a> — label/centered/positioned text, bitmap
+fallback</li>
+<li><a href="#indicators">Indicators</a> — <code>ProgressBar</code>, <code>Gauge</code>,
+<code>SegmentGauge</code>, <code>Meter</code>, <code>Spinner</code>, <code>StatusDot</code>; default-composed
+renderers</li>
+<li><a href="#controls">Controls</a> — <code>ControlState</code>/<code>ControlColors</code>,
+<code>Panel</code>, <code>Button</code>, <code>Toggle</code>, <code>Slider</code>, <code>Dial</code>, <code>SectorButton</code>;
+hit-test helpers on the specs</li>
 <li><a href="#rendercontext-1">RenderContext</a> — the builder facade:
 fonts, colors, <code>is_active</code>, tile layout conventions</li>
 <li><a href="#cairo">Cairo</a> — <code>CairoTarget</code>, zero-copy <code>ViewSurface</code>,
@@ -2446,7 +2452,7 @@ raised by <code>PROGRESS_BAR_BOTTOM_MARGIN</code>) and <code>Gauge</code> (circu
 </ul>
 <pre class="mermaid">flowchart LR
     rc["RenderContext (builder facade)"] --&gt; target["DrawTarget: DrawOps + size"]
-    target --&gt; ops["DrawPrimitiveOps · DrawIconOps · DrawTextOps · DrawProgressOps"]
+    target --&gt; ops["DrawPrimitiveOps · DrawIconOps · DrawTextOps · DrawIndicatorOps · DrawControlOps"]
     buf["BufferViewMut / PixelBuffer (software raster)"] -. implements .-&gt; target
     cairo["CairoTarget (feature: cairo)"] -. implements .-&gt; target
 </pre>
@@ -2490,7 +2496,7 @@ handling a <strong>property of the target</strong>, not a tax on every call site
 error semantics: a failed surface reports the same sticky error on
 every subsequent call</li>
 </ul>
-<h2 id="the-four-capability-traits"><a class="header" href="#the-four-capability-traits">The four capability traits</a></h2>
+<h2 id="the-capability-traits"><a class="header" href="#the-capability-traits">The capability traits</a></h2>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -2500,10 +2506,32 @@ every subsequent call</li>
 <tr><td><code>DrawPrimitiveOps</code></td><td><code>fill_background</code>, <code>fill_rect</code>, <code>stroke_rect</code>, <code>fill_circle</code>, <code>fill_polygon</code>, <code>stroke_polyline</code>, <code>fill_sector</code></td><td>surfaces &amp; shapes</td></tr>
 <tr><td><code>DrawIconOps</code></td><td><code>draw_icon</code>, <code>draw_icon_placeholder</code>, <code>draw_codepoint</code>, <code>draw_icon_grid</code></td><td>font glyphs as icons</td></tr>
 <tr><td><code>DrawTextOps</code></td><td><code>draw_label</code>, <code>draw_text_centered</code>, <code>draw_text</code></td><td>text runs</td></tr>
-<tr><td><code>DrawProgressOps</code></td><td><code>draw_progress_bar</code>, <code>draw_gauge</code></td><td>indicators</td></tr>
+<tr><td><code>DrawIndicatorOps</code></td><td><code>draw_progress_bar</code>, <code>draw_gauge</code>, <code>draw_segment_gauge</code>, <code>draw_meter</code>, <code>draw_spinner</code>, <code>draw_status_dot</code></td><td>indicators</td></tr>
+<tr><td><code>DrawControlOps</code></td><td><code>draw_panel</code>, <code>draw_button</code>, <code>draw_toggle</code>, <code>draw_slider</code>, <code>draw_dial</code>, <code>draw_sector_button</code></td><td>interactive widgets</td></tr>
 </tbody>
 </table>
 </div>
+<p><code>DrawIndicatorOps</code> absorbed <code>DrawProgressOps</code> — the old name stays
+reachable as a deprecated alias. Indicator and control methods that
+compose over the primitives ship default implementations, so a
+backend implementing <code>DrawPrimitiveOps</code> (and <code>DrawTextOps</code>/<code>DrawIconOps</code>
+for labeled controls) inherits a working render and may override any
+method for a fused pass.</p>
+<h2 id="utility-capabilities"><a class="header" href="#utility-capabilities">Utility capabilities</a></h2>
+<p>Three optional traits sit deliberately <strong>outside</strong> the <code>DrawOps</code>
+umbrella — no widget default depends on them:</p>
+<ul>
+<li><code>SnapshotOps</code> (feature <code>png</code>) — <code>snapshot_png</code>/<code>dump_png</code> reads the
+target’s pixels back as a PNG, raster via the <code>png</code> crate, cairo via
+<code>write_to_png</code>.</li>
+<li><code>ClipOps</code> — <code>push_clip</code>/<code>pop_clip</code> scissor stacks: an integer
+scissor on the raster views, <code>save</code>/<code>clip</code>/<code>restore</code> on cairo.</li>
+<li><code>BlitOps</code> — <code>draw_buffer(&amp;PixelBuffer, dest)</code> composites a rastered
+buffer back into the target (nearest-neighbor + blend on raster,
+<code>set_source_surface</code> + scale on cairo).</li>
+</ul>
+<p><code>DrawTextOps::text_extent</code> measures a run’s <code>(advance, height)</code> so
+consumers can size widget bounds before rendering.</p>
 <p><code>DrawOps</code> is the umbrella supertrait (blanket-implemented) — bound on
 it when a consumer wants the whole vocabulary. <code>DrawTarget</code> adds
 <code>size()</code> plus <code>default_text_color(is_active)</code> — the single anchor for
@@ -2521,7 +2549,7 @@ the spec structs at once — the intended consumer import.</p>
 each method takes a plain <strong>spec struct</strong>: geometry + <code>Color&lt;f64&gt;</code> +
 <code>Alpha</code>.</p>
 <figure class="diagram">
-  <img src="drawing/img/primitives.svg" alt="Gallery of the primitive operations: fill_background, fill_rect, stroke_rect, fill_circle, fill_polygon, stroke_polyline, fill_sector, stroke_circle, stroke_arc, stroke_polygon, stroke_sector, fill_sectors">
+  <img src="drawing/img/primitives.svg" alt="Gallery of the primitive operations: fill_background, fill_rect, stroke_rect, fill_circle, fill_polygon, stroke_polyline, fill_sector, stroke_circle, stroke_arc, stroke_polygon, stroke_sector, fill_sectors, stroke_sectors, stroke_bezier">
   <figcaption>every spec = geometry + color + alpha — no builder, no state</figcaption>
 </figure>
 <h2 id="the-vocabulary"><a class="header" href="#the-vocabulary">The vocabulary</a></h2>
@@ -2554,9 +2582,11 @@ target.fill_circle(FillCircle::new(circle, Color::new_rgba(0.86, 0.0, 0.45, 1.0)
 <tr><td><code>FillPolygon</code></td><td><code>Polygon&lt;Pixels&gt;</code></td><td>even-odd fill</td></tr>
 <tr><td><code>StrokePolygon</code></td><td><code>Polygon&lt;Pixels&gt;</code></td><td><code>line_width</code>; closed ring with a joined seam</td></tr>
 <tr><td><code>StrokePolyline</code></td><td><code>Polyline&lt;Pixels&gt;</code></td><td><code>line_width</code>, <code>cap</code>; the path stays <strong>open</strong></td></tr>
+<tr><td><code>StrokeBezier</code></td><td><code>Vec&lt;Vec2&lt;Pixels&gt;&gt;</code></td><td>de Casteljau <code>points</code> (2 line, 3 quad, 4 cubic); <code>cap</code> — cairo strokes quad/cubic natively, raster flattens via <code>BEZIER_SUBDIVISIONS</code></td></tr>
 <tr><td><code>FillSector</code></td><td><code>Annulus&lt;Pixels&gt;</code> + <code>Arc</code></td><td>pie-ring wedges</td></tr>
 <tr><td><code>StrokeSector</code></td><td><code>Annulus&lt;Pixels&gt;</code> + <code>Arc</code></td><td><code>line_width</code>; the closed sector boundary</td></tr>
 <tr><td><code>FillSectors</code></td><td><code>Annulus&lt;Pixels&gt;</code> + <code>Arc</code></td><td><code>count</code> + <code>gap</code> partition via <code>Arc::segments</code>, <code>colors</code> cycled per sector</td></tr>
+<tr><td><code>StrokeSectors</code></td><td><code>Annulus&lt;Pixels&gt;</code> + <code>Arc</code></td><td>the batch twin: same partition, <code>line_width</code>, <code>colors</code> cycled</td></tr>
 </tbody>
 </table>
 </div>
@@ -2619,10 +2649,10 @@ The <code>tech</code> layer keeps a <strong>thread-local cache</strong> keyed by
 <code>(GlyphId, target_px)</code>, so a tile grid re-rendering the same icon at
 the same size probes the glyph outline once.</p>
 <div style="break-before: page; page-break-before: always;"></div>
-<h1 id="text--progress"><a class="header" href="#text--progress">Text &amp; Progress</a></h1>
-<p><code>DrawTextOps</code> and <code>DrawProgressOps</code> cover the remaining vocabulary —
-labels, positioned text, and the two indicator shapes.</p>
-<h2 id="text"><a class="header" href="#text">Text</a></h2>
+<h1 id="text"><a class="header" href="#text">Text</a></h1>
+<p><code>DrawTextOps</code> covers the text vocabulary — labels, centered and
+positioned text runs.</p>
+<h2 id="text-1"><a class="header" href="#text-1">Text</a></h2>
 <p>All three methods take the font as <code>Option&lt;&amp;FontVec&gt;</code>; a <code>None</code> font
 falls back on the raster backend to its <strong>built-in bitmap renderer</strong>.
 Cairo deliberately has no bitmap fallback (fixed raster glyphs would
@@ -2647,7 +2677,31 @@ target.draw_text(Some(&amp;font), Vec2::&lt;Pixels, f32&gt;::new(8.0, 24.0), "sm
 <p><code>draw_label</code>’s <code>is_active</code> flag and <code>text_color_override</code> route
 through the target’s <code>default_text_color(is_active)</code> — one anchor for
 the crate’s color policy, overridable per call or per target.</p>
-<h2 id="progress"><a class="header" href="#progress">Progress</a></h2>
+<h2 id="measuring"><a class="header" href="#measuring">Measuring</a></h2>
+<p><code>text_extent(font, text, font_size)</code> returns the run’s <code>(advance, height)</code> — the layout counterpart of the draw methods: consumers can
+size widget bounds to a label <em>before</em> rendering instead of handing
+the renderer a fixed box and hoping the text fits.</p>
+<p>With a <code>FontVec</code> both backends measure the injected font — raster sums
+<code>ab_glyph</code> scaled advances, cairo does the same via <code>as_scaled</code>.
+With <code>None</code> cairo falls back to the toy API’s <code>text_extents</code> on
+system <code>Sans</code>; raster uses its bitmap-glyph metrics estimate. As with
+the draw methods, cairo’s <code>show_text</code> is an implementation detail —
+it only ever runs inside <code>draw_text</code>, never as part of this crate’s
+vocabulary.</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>// size a button around its label before drawing
+let extent = target.text_extent(Some(&amp;font), label, Pixels::new(14.0))?;
+let bounds = Rect::new(position, Vec2::&lt;Pixels&gt;::new(extent.x + 24.0, extent.y + 16.0));
+<span class="boring">}</span></code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="indicators"><a class="header" href="#indicators">Indicators</a></h1>
+<p><code>DrawIndicatorOps</code> is the read-only display family — value visualizations
+that carry no interaction state. It bundles the two migrated
+<code>DrawProgressOps</code> methods (kept reachable through a deprecated alias)
+with the new indicator specs; composed indicators ship a default
+implementation over the primitive ops, so backends inherit a working
+render and may override for a fused or prettier pass.</p>
 <figure class="diagram">
   <img src="drawing/img/progress.svg" alt="ProgressBar bottom-anchored strip and Gauge ring anatomy">
   <figcaption>bar = bottom strip; gauge = ring around a center</figcaption>
@@ -2677,7 +2731,77 @@ backends), <code>color</code>, <code>height</code>. The unfilled rest of the str
 <li><code>Gauge</code> — <code>center</code>, <code>radius</code> (centerline — the ring occupies
 <code>radius ± line_width/2</code>), <code>line_width</code>, <code>value</code>, <code>color</code> for the
 filled arc, <code>track</code> for the unfilled ring.</li>
+<li><code>SegmentGauge</code> — the discrete variant of <code>Gauge</code>: an <code>Annulus</code> +
+<code>Arc</code> partitioned into <code>count</code> segments; <code>value</code> lights
+<code>round(value·count)</code> of them over the <code>track</code> band.</li>
+<li><code>Meter</code> — the linear counterpart: <code>bounds</code> split into <code>segments</code>
+cells along <code>orientation</code>, <code>value</code> lights the cell prefix.</li>
+<li><code>Spinner</code> — an indeterminate arc sweeping <code>head</code> of a turn starting
+at <code>angle</code>; the consumer rotates <code>angle</code> per frame.</li>
+<li><code>StatusDot</code> — a filled disc with an optional <code>halo</code> ring for
+activity pulses.</li>
+<li><code>PageDots</code> — a centered dot row inside <code>bounds</code>, the <code>index</code> dot
+lit; <code>dot_center</code>/<code>dot_at</code> are the hit-test source.</li>
+<li><code>Badge</code> — a counter disc (<code>FillCircle</code> plus centered label) for
+“3 unread”-style anchors.</li>
+<li><code>Sparkline</code> — <code>samples</code> mapped into <code>bounds</code> as a <code>StrokePolyline</code>
+with optional baseline-closed <code>FillPolygon</code> fill; the value range
+auto-derives with a flat guard, <code>with_range</code> pins it.</li>
 </ul>
+<p>All <code>value</code> fields are unclamped <code>Fraction</code>s — specs document the
+clamp, backends enforce it, and degenerate inputs (<code>count == 0</code>,
+zero-sized bounds) render as no-ops rather than panicking.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="controls"><a class="header" href="#controls">Controls</a></h1>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="drawing/img/widgets.svg" alt="Widget specs gallery"><span class="img-wrapper"><img src="drawing/img/widgets.svg" alt="Widget specs gallery"></span></label></p>
+<p><code>DrawControlOps</code> is the interactive widget family — specs carry a
+<code>ControlState</code> and every method composes its chrome over the
+primitive ops (plus text/icons where a spec is labeled). Backends
+inherit the default composition and may override individual widgets
+for a fused pass.</p>
+<h2 id="state--colors"><a class="header" href="#state--colors">State &amp; colors</a></h2>
+<p><code>ControlState</code> (<code>Normal</code>, <code>Hovered</code>, <code>Pressed</code>, <code>Selected</code>,
+<code>Disabled</code>) is the spec’s only interaction input — pointer plumbing
+stays consumer-side. <code>state.derive(accent)</code> produces the
+<code>ControlColors { fill, stroke, ink }</code> trio the defaults paint with:
+<code>Normal</code> tints the accent faintly for <code>fill</code>, uses the accent itself
+for <code>stroke</code>, and lifts <code>ink</code> to a readable luminance; <code>Hovered</code> and
+<code>Pressed</code> lighten/brighten in steps; <code>Disabled</code> fades hard.</p>
+<h2 id="specs"><a class="header" href="#specs">Specs</a></h2>
+<ul>
+<li><code>Panel</code> — the shared chrome rect: <code>fill</code> plus optional
+<code>corner_radius</code> (faceted on raster, round on cairo) and <code>border</code>.</li>
+<li><code>Button</code> — labeled panel; <code>label</code> renders centered via <code>DrawTextOps</code>,
+optional <code>icon</code> via <code>DrawIconOps</code>. <code>hit(point)</code> is the geometry
+source of truth for pointer routing.</li>
+<li><code>Toggle</code> — a pill plus traveling knob; <code>position: Fraction</code> makes
+the switch animatable, <code>knob_center</code> locates the handle.</li>
+<li><code>Slider</code> — track plus knob; <code>knob_center</code>, <code>fraction_at(point)</code> and
+<code>hit</code> define render and drag math in one place.</li>
+<li><code>Dial</code> — rotary control on <code>Circle</code> + <code>Arc</code>; <code>angle_for</code> /
+<code>value_at</code> invert each other, <code>hit</code> tests the disc.</li>
+<li><code>SectorButton</code> — an <code>Annulus</code> sector with a <code>label</code> on the bisector
+(<code>label_anchor</code>); <code>hit</code> requires annulus <em>and</em> arc membership —
+the bridge into radial <code>OrbitLayout</code> menus.</li>
+<li><code>Checkbox</code> — a box plus a three-point check <code>Polyline</code>; <code>checked: Fraction</code> drives the check’s alpha so toggling animates.</li>
+<li><code>SegmentedControl</code> — <code>labels</code> partition <code>bounds</code> into equal cells
+(the same <code>segment_rects</code> split <code>Meter</code> uses); <code>selected</code> lights
+one cell, <code>segment_at</code>/<code>cells</code> route the pointer.</li>
+<li><code>Stepper</code> — <code>− value +</code> composite; <code>minus_bounds</code>/<code>plus_bounds</code>/
+<code>label_bounds</code> plus <code>minus_hit</code>/<code>plus_hit</code> define the sub-geometry.</li>
+<li><code>Callout</code> — a rounded bubble plus a triangular stem aiming at
+<code>tip</code>; <code>stem_side</code> derives from the dominant axis delta, no layout
+dependency.</li>
+<li><code>ScrollBar</code> — track plus sized thumb; <code>position</code>/<code>visible</code>
+fractions drive <code>thumb_bounds</code>, <code>offset_at</code> inverts it for drags.</li>
+<li><code>IconButton</code> — glyph-only button: <code>ButtonShape::Circle</code> disc or
+<code>Rect</code> chrome, <code>IconInput::Named</code> (consumer resolver) or
+<code>Codepoint</code>.</li>
+</ul>
+<p>Every labeled spec takes <code>label: &amp;str</code> plus <code>font: Option&lt;&amp;FontVec&gt;</code>;
+the font size derives from the bounds (<code>height·0.4</code>, min 8 px) and
+truncation keeps labels inside their chrome. Hit-test helpers live on
+the specs — consumers never re-derive widget geometry.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="rendercontext-1"><a class="header" href="#rendercontext-1">RenderContext</a></h1>
 <p><code>RenderContext&lt;'a, T: DrawTarget&gt;</code> is the builder facade over a render

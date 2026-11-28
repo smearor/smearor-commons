@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>Text &amp; Progress - smearor-commons Documentation</title>
+        <title>Text - smearor-commons Documentation</title>
 
 
         <!-- Custom HTML head -->
@@ -36,10 +36,10 @@
             const path_to_root = "../";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-5ae46136.js";
+            window.path_to_searchindex_js = "../searchindex-4a91bd84.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-011bf558.js"></script>
+        <script src="../toc-80ab3a15.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -178,10 +178,10 @@
 
                 <div id="mdbook-content" class="content">
                     <main>
-                        <h1 id="text--progress"><a class="header" href="#text--progress">Text &amp; Progress</a></h1>
-<p><code>DrawTextOps</code> and <code>DrawProgressOps</code> cover the remaining vocabulary —
-labels, positioned text, and the two indicator shapes.</p>
-<h2 id="text"><a class="header" href="#text">Text</a></h2>
+                        <h1 id="text"><a class="header" href="#text">Text</a></h1>
+<p><code>DrawTextOps</code> covers the text vocabulary — labels, centered and
+positioned text runs.</p>
+<h2 id="text-1"><a class="header" href="#text-1">Text</a></h2>
 <p>All three methods take the font as <code>Option&lt;&amp;FontVec&gt;</code>; a <code>None</code> font
 falls back on the raster backend to its <strong>built-in bitmap renderer</strong>.
 Cairo deliberately has no bitmap fallback (fixed raster glyphs would
@@ -206,37 +206,23 @@ target.draw_text(Some(&amp;font), Vec2::&lt;Pixels, f32&gt;::new(8.0, 24.0), "sm
 <p><code>draw_label</code>’s <code>is_active</code> flag and <code>text_color_override</code> route
 through the target’s <code>default_text_color(is_active)</code> — one anchor for
 the crate’s color policy, overridable per call or per target.</p>
-<h2 id="progress"><a class="header" href="#progress">Progress</a></h2>
-<figure class="diagram">
-  <img src="img/progress.svg" alt="ProgressBar bottom-anchored strip and Gauge ring anatomy">
-  <figcaption>bar = bottom strip; gauge = ring around a center</figcaption>
-</figure>
+<h2 id="measuring"><a class="header" href="#measuring">Measuring</a></h2>
+<p><code>text_extent(font, text, font_size)</code> returns the run’s <code>(advance, height)</code> — the layout counterpart of the draw methods: consumers can
+size widget bounds to a label <em>before</em> rendering instead of handing
+the renderer a fixed box and hoping the text fits.</p>
+<p>With a <code>FontVec</code> both backends measure the injected font — raster sums
+<code>ab_glyph</code> scaled advances, cairo does the same via <code>as_scaled</code>.
+With <code>None</code> cairo falls back to the toy API’s <code>text_extents</code> on
+system <code>Sans</code>; raster uses its bitmap-glyph metrics estimate. As with
+the draw methods, cairo’s <code>show_text</code> is an implementation detail —
+it only ever runs inside <code>draw_text</code>, never as part of this crate’s
+vocabulary.</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
-</span>use smearor_commons_drawing::prelude::*;
-use smearor_commons_color::Color;
-use smearor_commons_geometry::{Fraction, Pixels, Vec2};
-
-// full-width strip, anchored 2 px above the target's bottom edge
-target.draw_progress_bar(ProgressBar::new(
-    Fraction::new(0.68), Color::new_rgba(0.0, 0.63, 0.89, 1.0), Pixels::new(5.0),
-))?;
-
-// ring gauge: center, centerline radius, stroke, fraction
-target.draw_gauge(Gauge::new(
-    Vec2::&lt;Pixels, f32&gt;::new(50.0, 50.0), Pixels::new(30.0), Pixels::new(6.0),
-    Fraction::new(0.68), Color::new_rgba(0.96, 0.72, 0.0, 1.0), Color::new_rgba(0.2, 0.25, 0.35, 1.0),
-))?;
+</span>// size a button around its label before drawing
+let extent = target.text_extent(Some(&amp;font), label, Pixels::new(14.0))?;
+let bounds = Rect::new(position, Vec2::&lt;Pixels&gt;::new(extent.x + 24.0, extent.y + 16.0));
 <span class="boring">}</span></code></pre>
-<ul>
-<li><code>ProgressBar</code> — <code>value: Fraction</code> (clamped to <code>[0,1]</code> by the
-backends), <code>color</code>, <code>height</code>. The unfilled rest of the strip renders
-<strong>at a third of the color</strong>; the strip sits
-<code>PROGRESS_BAR_BOTTOM_MARGIN</code> (2 px) above the bottom edge.</li>
-<li><code>Gauge</code> — <code>center</code>, <code>radius</code> (centerline — the ring occupies
-<code>radius ± line_width/2</code>), <code>line_width</code>, <code>value</code>, <code>color</code> for the
-filled arc, <code>track</code> for the unfilled ring.</li>
-</ul>
 
                     </main>
 
@@ -246,7 +232,7 @@ filled arc, <code>track</code> for the unfilled ring.</li>
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../drawing/render-context.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../drawing/indicators.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -260,7 +246,7 @@ filled arc, <code>track</code> for the unfilled ring.</li>
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../drawing/render-context.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../drawing/indicators.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>

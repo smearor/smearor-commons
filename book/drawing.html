@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-5ae46136.js";
+            window.path_to_searchindex_js = "searchindex-4a91bd84.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-011bf558.js"></script>
+        <script src="toc-80ab3a15.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -179,12 +179,12 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="smearor-commons-drawing"><a class="header" href="#smearor-commons-drawing">smearor-commons-drawing</a></h1>
-<p>Shared rendering vocabulary on pixel buffers: primitives, icons, text
-and progress indicators, split into per-capability traits —
-<code>DrawPrimitiveOps</code>, <code>DrawIconOps</code>, <code>DrawTextOps</code> and <code>DrawProgressOps</code>
-— so backends can implement them incrementally and consumers can bound
-on exactly the capabilities they need. <code>DrawOps</code> bundles all four as a
-supertrait, <code>DrawBackend</code> ties them to a single associated <code>Error</code>
+<p>Shared rendering vocabulary on pixel buffers: primitives, icons, text,
+indicators and controls, split into per-capability traits —
+<code>DrawPrimitiveOps</code>, <code>DrawIconOps</code>, <code>DrawTextOps</code>, <code>DrawIndicatorOps</code>
+and <code>DrawControlOps</code> — so backends can implement them incrementally
+and consumers can bound on exactly the capabilities they need.
+<code>DrawOps</code> bundles all five as a supertrait, <code>DrawBackend</code> ties them to a single associated <code>Error</code>
 type and <code>DrawTarget</code> adds the pixel extent plus the default color
 policy (<code>default_text_color</code> for the active/inactive states).</p>
 <p>The software-raster backend implements the vocabulary for
@@ -195,13 +195,19 @@ cairo surfaces (<code>ViewSurface</code>, <code>image_surface_from_buffer</code>
 <h2 id="whats-inside"><a class="header" href="#whats-inside">What’s inside</a></h2>
 <ul>
 <li><a href="./drawing/traits.html">Traits</a> — <code>DrawBackend</code>’s error-as-property
-design, the four capability traits, <code>DrawOps</code>/<code>DrawTarget</code>, prelude</li>
+design, the capability traits, <code>DrawOps</code>/<code>DrawTarget</code>, prelude</li>
 <li><a href="./drawing/primitives.html">Primitives</a> — the six shape specs plus
 <code>fill_background</code>, source-over blending</li>
 <li><a href="./drawing/icons.html">Icons</a> — <code>Icon</code>/<code>Codepoint</code>/<code>IconGrid</code>, the
 caller-resolved codepoint design, glyph scale cache</li>
-<li><a href="./drawing/text-progress.html">Text &amp; Progress</a> — label/centered/
-positioned text, bitmap fallback, <code>ProgressBar</code> + <code>Gauge</code></li>
+<li><a href="./drawing/text.html">Text</a> — label/centered/positioned text, bitmap
+fallback</li>
+<li><a href="./drawing/indicators.html">Indicators</a> — <code>ProgressBar</code>, <code>Gauge</code>,
+<code>SegmentGauge</code>, <code>Meter</code>, <code>Spinner</code>, <code>StatusDot</code>; default-composed
+renderers</li>
+<li><a href="./drawing/controls.html">Controls</a> — <code>ControlState</code>/<code>ControlColors</code>,
+<code>Panel</code>, <code>Button</code>, <code>Toggle</code>, <code>Slider</code>, <code>Dial</code>, <code>SectorButton</code>;
+hit-test helpers on the specs</li>
 <li><a href="./drawing/render-context.html">RenderContext</a> — the builder facade:
 fonts, colors, <code>is_active</code>, tile layout conventions</li>
 <li><a href="./drawing/cairo.html">Cairo</a> — <code>CairoTarget</code>, zero-copy <code>ViewSurface</code>,
@@ -220,7 +226,7 @@ raised by <code>PROGRESS_BAR_BOTTOM_MARGIN</code>) and <code>Gauge</code> (circu
 </ul>
 <pre class="mermaid">flowchart LR
     rc["RenderContext (builder facade)"] --&gt; target["DrawTarget: DrawOps + size"]
-    target --&gt; ops["DrawPrimitiveOps · DrawIconOps · DrawTextOps · DrawProgressOps"]
+    target --&gt; ops["DrawPrimitiveOps · DrawIconOps · DrawTextOps · DrawIndicatorOps · DrawControlOps"]
     buf["BufferViewMut / PixelBuffer (software raster)"] -. implements .-&gt; target
     cairo["CairoTarget (feature: cairo)"] -. implements .-&gt; target
 </pre>

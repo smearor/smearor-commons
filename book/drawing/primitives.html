@@ -36,10 +36,10 @@
             const path_to_root = "../";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-5ae46136.js";
+            window.path_to_searchindex_js = "../searchindex-4a91bd84.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-011bf558.js"></script>
+        <script src="../toc-80ab3a15.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -183,7 +183,7 @@
 each method takes a plain <strong>spec struct</strong>: geometry + <code>Color&lt;f64&gt;</code> +
 <code>Alpha</code>.</p>
 <figure class="diagram">
-  <img src="img/primitives.svg" alt="Gallery of the primitive operations: fill_background, fill_rect, stroke_rect, fill_circle, fill_polygon, stroke_polyline, fill_sector, stroke_circle, stroke_arc, stroke_polygon, stroke_sector, fill_sectors">
+  <img src="img/primitives.svg" alt="Gallery of the primitive operations: fill_background, fill_rect, stroke_rect, fill_circle, fill_polygon, stroke_polyline, fill_sector, stroke_circle, stroke_arc, stroke_polygon, stroke_sector, fill_sectors, stroke_sectors, stroke_bezier">
   <figcaption>every spec = geometry + color + alpha — no builder, no state</figcaption>
 </figure>
 <h2 id="the-vocabulary"><a class="header" href="#the-vocabulary">The vocabulary</a></h2>
@@ -216,9 +216,11 @@ target.fill_circle(FillCircle::new(circle, Color::new_rgba(0.86, 0.0, 0.45, 1.0)
 <tr><td><code>FillPolygon</code></td><td><code>Polygon&lt;Pixels&gt;</code></td><td>even-odd fill</td></tr>
 <tr><td><code>StrokePolygon</code></td><td><code>Polygon&lt;Pixels&gt;</code></td><td><code>line_width</code>; closed ring with a joined seam</td></tr>
 <tr><td><code>StrokePolyline</code></td><td><code>Polyline&lt;Pixels&gt;</code></td><td><code>line_width</code>, <code>cap</code>; the path stays <strong>open</strong></td></tr>
+<tr><td><code>StrokeBezier</code></td><td><code>Vec&lt;Vec2&lt;Pixels&gt;&gt;</code></td><td>de Casteljau <code>points</code> (2 line, 3 quad, 4 cubic); <code>cap</code> — cairo strokes quad/cubic natively, raster flattens via <code>BEZIER_SUBDIVISIONS</code></td></tr>
 <tr><td><code>FillSector</code></td><td><code>Annulus&lt;Pixels&gt;</code> + <code>Arc</code></td><td>pie-ring wedges</td></tr>
 <tr><td><code>StrokeSector</code></td><td><code>Annulus&lt;Pixels&gt;</code> + <code>Arc</code></td><td><code>line_width</code>; the closed sector boundary</td></tr>
 <tr><td><code>FillSectors</code></td><td><code>Annulus&lt;Pixels&gt;</code> + <code>Arc</code></td><td><code>count</code> + <code>gap</code> partition via <code>Arc::segments</code>, <code>colors</code> cycled per sector</td></tr>
+<tr><td><code>StrokeSectors</code></td><td><code>Annulus&lt;Pixels&gt;</code> + <code>Arc</code></td><td>the batch twin: same partition, <code>line_width</code>, <code>colors</code> cycled</td></tr>
 </tbody>
 </table>
 </div>
