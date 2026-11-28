@@ -23,15 +23,14 @@ use smearor_commons_fx::EffectSpec;
 use smearor_commons_fx::Layers;
 use smearor_commons_fx::gtk::FxPlayOptions;
 use smearor_commons_fx::gtk::FxPlayer;
-use smearor_commons_geometry::Pixels;
+use smearor_commons_geometry::Position;
 use smearor_commons_geometry::Size;
-use smearor_commons_geometry::Vec2;
 use smearor_commons_geometry::WidgetSizeExt;
 use std::time::Duration;
 
 const APP_ID: &str = "ai.devin.smearor.fx.gtk-adapter";
 /// Where the card sits on the board (`Fixed` coordinates).
-const CARD_POS: (f64, f64) = (90.0, 70.0);
+const CARD_POS: Position<f64> = Position::new(90.0, 70.0);
 
 /// The "real" widget - a mini window made of an actual widget tree,
 /// not a texture. Adwaita supplies the chrome: `.card` styling, an
@@ -89,22 +88,6 @@ fn build_board() -> gtk4::Fixed {
     board
 }
 
-/// Crops `region` (buffer pixels) out of `buffer`.
-fn crop(buffer: &PixelBuffer<Rgba>, x: u32, y: u32, w: u32, h: u32) -> PixelBuffer<Rgba> {
-    let size = buffer.size();
-    let mut out = PixelBuffer::<Rgba>::new(Size::new(w.min(size.x), h.min(size.y)));
-    let inv = Vec2::<()>::new(1.0 / f64::from(size.x), 1.0 / f64::from(size.y));
-    let view = buffer.view();
-    let mut out_view = out.view_mut();
-    for dy in 0..h.min(size.y) {
-        for dx in 0..w.min(size.x) {
-            let uv = Vec2::<()>::new((f64::from(x + dx) + 0.5) * inv.x, (f64::from(y + dy) + 0.5) * inv.y);
-            out_view.put_color(Pixels::new(dx), Pixels::new(dy), view.sample_nearest(uv));
-        }
-    }
-    out
-}
-
 fn main() -> glib::ExitCode {
     adw::init().expect("libadwaita init failed");
     let app = adw::Application::builder().application_id(APP_ID).build();
@@ -135,7 +118,7 @@ fn main() -> glib::ExitCode {
         // --- the board -------------------------------------------------
         let board = build_board();
         let card = build_card();
-        board.put(&card, CARD_POS.0, CARD_POS.1);
+        board.put(&card, CARD_POS.x, CARD_POS.y);
 
         let page = GtkBox::new(Orientation::Vertical, 0);
         page.append(&controls);
@@ -178,16 +161,14 @@ fn run_effect(board: &gtk4::Fixed, card: &GtkBox, _window: &adw::ApplicationWind
         return;
     };
     let layered = spec.build().layers() == Layers::SurfaceAndWindow;
-    let scale = card.scale_factor().max(1) as u32;
-    let (card_x, card_y) = ((CARD_POS.0 as u32) * scale, (CARD_POS.1 as u32) * scale);
-    let card_size = card.allocated_size().map(|v| v as u32 * scale);
+    let card_region = card.device_rect(CARD_POS);
 
     // surface = the board under the card, with the card hidden - the
     // backdrop the layered effects sample.
     card.set_visible(false);
     let surface = layered.then(|| {
         let board_buf = smearor_commons_fx::gtk::snapshot(board).unwrap_or_else(|_| PixelBuffer::<Rgba>::new(Size::new(1, 1)));
-        crop(&board_buf, card_x, card_y, card_size.x, card_size.y)
+        board_buf.cropped(card_region)
     });
 
     let player = FxPlayer::new();
@@ -195,7 +176,7 @@ fn run_effect(board: &gtk4::Fixed, card: &GtkBox, _window: &adw::ApplicationWind
     if let Some(surface) = surface {
         player.set_surface_provider(Box::new(move || PixelBuffer::<Rgba>::from_raw(surface.size(), surface.pixels().to_vec()).ok()));
     }
-    board.put(&player, CARD_POS.0, CARD_POS.1);
+    board.put(&player, CARD_POS.x, CARD_POS.y);
     player.connect_animation_ended({
         let board = board.clone();
         let card = card.clone();

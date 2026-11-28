@@ -12,7 +12,6 @@ use gtk4::prelude::Cast;
 use gtk4::prelude::IsA;
 use gtk4::prelude::PaintableExt;
 use gtk4::prelude::SnapshotExt;
-use gtk4::prelude::WidgetExt;
 use smearor_commons_buffer::PixelBuffer;
 use smearor_commons_buffer::Rgba;
 use smearor_commons_drawing::image_surface_from_buffer;
@@ -40,10 +39,10 @@ use std::path::Path;
 /// * [`FxError::Cairo`] - surface/context status failures.
 pub fn snapshot(widget: &impl IsA<Widget>) -> Result<PixelBuffer<Rgba>, FxError> {
     let widget = widget.upcast_ref::<Widget>();
-    let scale = i64::from(widget.scale_factor()).max(1);
+    let scale = widget.device_scale();
     let logical = widget.allocated_size();
-    let device = logical.map(|v| i64::from(v) * scale);
-    if device.x <= 0 || device.y <= 0 {
+    let device = widget.device_size();
+    if device.x == 0 || device.y == 0 {
         return Err(FxError::SnapshotEmpty);
     }
 
@@ -57,8 +56,8 @@ pub fn snapshot(widget: &impl IsA<Widget>) -> Result<PixelBuffer<Rgba>, FxError>
     let mut surface = ImageSurface::create(Format::ARgb32, device.x as i32, device.y as i32).map_err(|e| FxError::Cairo(e.to_string()))?;
     {
         let cr = Context::new(&surface).map_err(|e| FxError::Cairo(e.to_string()))?;
-        if scale > 1 {
-            cr.scale(scale as f64, scale as f64);
+        if !scale.is_identity() {
+            cr.scale(scale.as_f64(), scale.as_f64());
         }
         node.draw(&cr);
     }

@@ -51,9 +51,7 @@ fn snapshot_renders() {
     pump();
 
     let buffer = smearor_commons_fx::gtk::snapshot(&label).unwrap_or_else(|e| panic!("snapshot failed: {e}"));
-    let scale = label.scale_factor().max(1) as u32;
-    let expected = label.allocated_size().map(|v| v as u32 * scale);
-    assert_eq!(buffer.size(), expected, "buffer size must be allocation x scale");
+    assert_eq!(buffer.size(), label.device_size(), "buffer size must be allocation x scale");
     assert!(buffer.pixels().as_chunks::<4>().0.iter().any(|p| p[3] > 0), "snapshot must contain non-transparent pixels");
 
     // The empty-widget error path.
@@ -159,9 +157,8 @@ fn surface_contract() {
 /// natural render size - allocation does not re-crop it).
 fn resize_reallocs() {
     let player = FxPlayer::new();
-    let scale = player.scale_factor().max(1) as u32;
     player.size_allocate(&gtk4::gdk::Rectangle::new(0, 0, 100, 80), -1);
-    assert_eq!(player.frame_size(), Size::new(100 * scale, 80 * scale));
+    assert_eq!(player.frame_size(), player.device_size());
 
     player.set_effect(EffectSpec::by_nick("focus").unwrap(), solid(16, Color::<f64>::new_rgba(1.0, 1.0, 1.0, 1.0)));
     assert_eq!(player.frame_size(), Size::new(16, 16));

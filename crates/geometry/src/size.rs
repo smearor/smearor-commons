@@ -6,6 +6,14 @@
 //! coordinate-space claim. It converts into smithay `Size<i32, K>` of
 //! any space kind or describes texture extents at the GTK boundary.
 
+#[cfg(feature = "gtk4")]
+use crate::Pixels;
+#[cfg(feature = "gtk4")]
+use crate::Position;
+#[cfg(feature = "gtk4")]
+use crate::Rect;
+#[cfg(feature = "gtk4")]
+use crate::ScaleFactor;
 use crate::Vec2;
 
 /// A 2D extent on an integer or float coordinate grid, generic over the
@@ -53,6 +61,25 @@ pub trait WidgetSizeExt {
     fn center(&self) -> Vec2<crate::Pixels, f64> {
         self.allocated_size().with_unit::<crate::Pixels>().to_f64().half()
     }
+
+    /// The widget's surface scale factor - `ScaleFactor::ONE` at
+    /// minimum: unrealized widgets can report `0`.
+    fn device_scale(&self) -> ScaleFactor;
+
+    /// The widget's allocated extent in device pixels -
+    /// [`allocated_size`](Self::allocated_size) scaled by
+    /// [`device_scale`](Self::device_scale), rounded to whole pixels.
+    fn device_size(&self) -> Size<u32> {
+        (self.allocated_size().to_f64() * self.device_scale()).map(|v| v.round().max(0.0) as u32)
+    }
+
+    /// The widget's footprint in device pixels, anchored at the
+    /// logical `position` - the region a device-pixel buffer of the
+    /// containing surface would crop to capture this widget.
+    fn device_rect(&self, position: Position<f64>) -> Rect<Pixels, i32> {
+        let min = (position * self.device_scale()).to_i32_round().with_unit();
+        Rect::new(min, self.device_size().to_i32().with_unit())
+    }
 }
 
 #[cfg(feature = "gtk4")]
@@ -79,6 +106,13 @@ impl<W: gtk4::prelude::IsA<gtk4::Widget>> WidgetSizeExt for W {
         let widget = self.upcast_ref::<gtk4::Widget>();
         let (minimum, natural, _, _) = widget.measure(orientation, for_size);
         Vec2::new(minimum, natural)
+    }
+
+    fn device_scale(&self) -> ScaleFactor {
+        use gtk4::prelude::Cast;
+        use gtk4::prelude::WidgetExt;
+        let widget = self.upcast_ref::<gtk4::Widget>();
+        ScaleFactor::new(f64::from(widget.scale_factor().max(1)))
     }
 }
 

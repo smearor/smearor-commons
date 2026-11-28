@@ -142,6 +142,32 @@ impl<F: PixelFormat> PixelBuffer<F> {
             clip_stack: self.clip_stack.clone(),
         }
     }
+
+    /// A new buffer holding the pixels inside `region`, clipped to this
+    /// buffer's extent - the out-of-bounds part of `region` stays
+    /// transparent. The output extent is `region.size` clamped at zero,
+    /// so a fully outside region yields a transparent buffer of the
+    /// requested size.
+    pub fn cropped(&self, region: Rect<Pixels, i32>) -> Self {
+        let out_size = Size::new(region.size.x.max(0) as u32, region.size.y.max(0) as u32);
+        let mut out = PixelBuffer::<F>::new(out_size);
+        let bounds = Rect::<Pixels, i32>::from_size(self.size.to_i32().with_unit());
+        let Some(visible) = region.intersection(&bounds).filter(|v| v.size.x > 0 && v.size.y > 0) else {
+            return out;
+        };
+        let bpp = F::BYTES_PER_PIXEL;
+        let row_len = visible.size.x as usize * bpp;
+        let view = self.view();
+        for dy in 0..visible.size.y {
+            let Some(row) = view.row(Pixels::new((visible.min.y + dy) as u32)) else {
+                continue;
+            };
+            let src = visible.min.x as usize * bpp;
+            let dst = ((visible.min.y - region.min.y + dy) as usize * out_size.x as usize + (visible.min.x - region.min.x) as usize) * bpp;
+            out.pixels[dst..dst + row_len].copy_from_slice(&row[src..src + row_len]);
+        }
+        out
+    }
 }
 
 impl PixelBuffer<Rgba> {
@@ -307,6 +333,8 @@ mod tests {
     use super::PixelBuffer;
     use crate::Bgra;
     use crate::Rgba;
+    use smearor_commons_geometry::Pixels;
+    use smearor_commons_geometry::Rect;
     use smearor_commons_geometry::Size;
 
     /// `area` counts pixels, not bytes.
@@ -340,6 +368,29 @@ mod tests {
     fn from_raw_validates_length() {
         assert!(PixelBuffer::<Rgba>::from_raw(Size::new(2, 2), vec![0; 16]).is_ok());
         assert!(PixelBuffer::<Rgba>::from_raw(Size::new(2, 2), vec![0; 15]).is_err());
+    }
+
+    /// `cropped` copies the region's pixels; the out-of-bounds part
+    /// stays transparent and a fully outside region yields a zeroed
+    /// buffer of the requested size.
+    #[test]
+    fn cropped_copies_and_clips() {
+        let pixels: Vec<u8> = (0..64).collect();
+        let buffer = PixelBuffer::<Rgba>::from_raw(Size::new(4, 4), pixels).unwrap();
+
+        let out = buffer.cropped(Rect::<Pixels, i32>::from_xywh(1, 1, 2, 2));
+        assert_eq!(out.size(), Size::new(2, 2));
+        assert_eq!(&out.pixels()[..4], &[20, 21, 22, 23]);
+        assert_eq!(&out.pixels()[12..16], &[40, 41, 42, 43]);
+
+        let out = buffer.cropped(Rect::<Pixels, i32>::from_xywh(3, 3, 2, 2));
+        assert_eq!(out.size(), Size::new(2, 2));
+        assert_eq!(&out.pixels()[..4], &[60, 61, 62, 63]);
+        assert!(out.pixels()[4..].iter().all(|&byte| byte == 0));
+
+        let out = buffer.cropped(Rect::<Pixels, i32>::from_xywh(10, 10, 2, 2));
+        assert_eq!(out.size(), Size::new(2, 2));
+        assert!(out.is_zero());
     }
 
     /// `into_bgra`/`into_rgba` swap the outer channels and roundtrip.
