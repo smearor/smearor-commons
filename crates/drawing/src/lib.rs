@@ -72,6 +72,8 @@ pub use ops::Icon;
 pub use ops::IconGrid;
 pub use ops::PROGRESS_BAR_BOTTOM_MARGIN;
 pub use ops::ProgressBar;
+#[cfg(feature = "png")]
+pub use ops::SnapshotOps;
 pub use ops::StrokeArc;
 pub use ops::StrokeCircle;
 pub use ops::StrokePolygon;
@@ -101,6 +103,8 @@ pub mod prelude {
     pub use crate::ops::IconGrid;
     pub use crate::ops::PROGRESS_BAR_BOTTOM_MARGIN;
     pub use crate::ops::ProgressBar;
+    #[cfg(feature = "png")]
+    pub use crate::ops::SnapshotOps;
     pub use crate::ops::StrokePolyline;
     pub use crate::ops::StrokeRect;
 }

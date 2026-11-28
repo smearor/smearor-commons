@@ -18,3 +18,7 @@ pub trait DrawBackend {
 impl<T: DrawBackend + ?Sized> DrawBackend for &mut T {
     type Error = T::Error;
 }
+
+impl<T: DrawBackend + ?Sized> DrawBackend for &T {
+    type Error = T::Error;
+}

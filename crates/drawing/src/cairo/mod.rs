@@ -24,6 +24,8 @@ mod icon_ops;
 pub mod path;
 mod primitive_ops;
 mod progress_ops;
+#[cfg(feature = "png")]
+mod snapshot_ops;
 mod surface;
 mod target;
 mod text;

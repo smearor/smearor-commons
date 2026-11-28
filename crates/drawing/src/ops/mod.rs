@@ -9,6 +9,8 @@
 //! - [`DrawIconOps`]: icon and glyph rendering
 //! - [`DrawTextOps`]: label and centered text rendering
 //! - [`DrawProgressOps`]: progress and gauge indicators
+//! - `SnapshotOps` (feature `png`): read-side PNG capture — not part
+//!   of [`DrawOps`]
 //!
 //! [`DrawOps`] bundles all of them as a supertrait with a blanket impl —
 //! use it as a bound when a consumer needs the full vocabulary. Method
@@ -23,6 +25,8 @@ mod backend;
 mod icon;
 mod primitive;
 mod progress;
+#[cfg(feature = "png")]
+mod snapshot;
 mod target;
 mod text;
 
@@ -48,6 +52,8 @@ pub use progress::DrawProgressOps;
 pub use progress::Gauge;
 pub use progress::PROGRESS_BAR_BOTTOM_MARGIN;
 pub use progress::ProgressBar;
+#[cfg(feature = "png")]
+pub use snapshot::SnapshotOps;
 pub use target::DrawTarget;
 pub use text::DrawTextOps;
 

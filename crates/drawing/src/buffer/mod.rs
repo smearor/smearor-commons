@@ -9,6 +9,8 @@ mod icon_ops;
 mod primitive_ops;
 mod progress_ops;
 mod raster;
+#[cfg(feature = "png")]
+mod snapshot_ops;
 mod text_ops;
 
 use crate::ops::DrawBackend;
