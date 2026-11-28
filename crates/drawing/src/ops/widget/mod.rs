@@ -65,6 +65,7 @@ use crate::ops::StrokeRect;
 use crate::ops::StrokeSector;
 use geometry::centered_pen;
 use geometry::rounded_rect_polygon;
+use smearor_commons_color::Color;
 use smearor_commons_geometry::Arc;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Polyline;
@@ -355,12 +356,23 @@ fn default_segmented<T: DrawControlOps + DrawPrimitiveOps + DrawTextOps + ?Sized
     }
     target.stroke_rect(StrokeRect::new(segmented.bounds, colors.stroke, Pixels::new(1.5), 1.0))?;
     let font_size = Pixels::new((segmented.bounds.height() * 0.4).max(8.0) as f32);
-    for (cell, label) in cells.iter().zip(segmented.labels.iter()) {
+    for (i, (cell, label)) in cells.iter().zip(segmented.labels.iter()).enumerate() {
         if label.is_empty() {
             continue;
         }
+        // The selected cell carries the solid accent — its label needs
+        // a luminance-aware ink, the state ink would vanish on it.
+        let ink = if Some(i) == segmented.selected_index() {
+            if segmented.accent.luminance_709().as_f64() > 0.5 {
+                Color::<f64>::BLACK.fade(0.82)
+            } else {
+                Color::<f64>::WHITE
+            }
+        } else {
+            colors.ink
+        };
         let pen = centered_pen(cell.center(), label, segmented.font, font_size.as_raw());
-        target.draw_text(segmented.font, pen, label, font_size, colors.ink)?;
+        target.draw_text(segmented.font, pen, label, font_size, ink)?;
     }
     Ok(())
 }

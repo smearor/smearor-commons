@@ -333,11 +333,7 @@ mod tests {
             ))?;
             target.fill_rect(FillRect::new(Rect::new(Vec2::<Pixels>::new(48.0, 8.0), Vec2::<Pixels>::new(12.0, 12.0)), blue, 1.0))?;
             target.fill_polygon(FillPolygon::new(
-                smearor_commons_geometry::Polygon::new(vec![
-                    Vec2::<Pixels>::new(70.0, 20.0),
-                    Vec2::<Pixels>::new(82.0, 20.0),
-                    Vec2::<Pixels>::new(76.0, 8.0),
-                ]),
+                smearor_commons_geometry::Polygon::new(vec![Vec2::<Pixels>::new(70.0, 20.0), Vec2::<Pixels>::new(82.0, 20.0), Vec2::<Pixels>::new(76.0, 8.0)]),
                 green,
                 1.0,
             ))?;
