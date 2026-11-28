@@ -80,6 +80,14 @@ pub trait WidgetSizeExt {
         let min = (position * self.device_scale()).to_i32_round().with_unit();
         Rect::new(min, self.device_size().to_i32().with_unit())
     }
+
+    /// The device-pixel `extent` as a logical extent - the inverse of
+    /// [`device_size`](Self::device_size), rounded to whole pixels.
+    /// `measure` uses it to report a device-pixel texture as the
+    /// widget's natural logical size.
+    fn logical_size(&self, extent: Size<u32>) -> Size<i32> {
+        (extent.map(f64::from) / self.device_scale()).to_i32_round()
+    }
 }
 
 #[cfg(feature = "gtk4")]
