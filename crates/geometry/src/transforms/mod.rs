@@ -10,10 +10,12 @@
 
 #[cfg(feature = "gtk4")]
 mod centered;
+mod fit;
 mod rigid;
 mod similarity;
 
 #[cfg(feature = "gtk4")]
 pub use centered::CenteredTransform;
+pub use fit::FitTransform;
 pub use rigid::RigidTransform;
 pub use similarity::SimilarityTransform;
