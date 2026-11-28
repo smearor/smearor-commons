@@ -149,7 +149,7 @@ impl DrawPrimitiveOps for BufferViewMut<'_, Rgba> {
         }
         for segment in spec.polygon.segments() {
             let bounds = segment.bounding_box().outset(Pixels::new(half)).to_i32_ceil();
-            self.blend_scanned(bounds, spec.color, spec.alpha, |p| segment.distance(p).as_raw() <= half);
+            self.blend_band(bounds, &segment, half, true, spec.color, spec.alpha);
         }
         Ok(())
     }
@@ -171,7 +171,7 @@ impl DrawPrimitiveOps for BufferViewMut<'_, Rgba> {
         }
         for segment in spec.polyline.segments() {
             let bounds = segment.bounding_box().outset(Pixels::new(half)).to_i32_ceil();
-            self.blend_scanned(bounds, spec.color, spec.alpha, |p| segment.distance(p).as_raw() <= half);
+            self.blend_band(bounds, &segment, half, true, spec.color, spec.alpha);
         }
         match spec.cap {
             Cap::Butt => {}
@@ -180,7 +180,7 @@ impl DrawPrimitiveOps for BufferViewMut<'_, Rgba> {
             Cap::Round => {
                 for endpoint in [spec.polyline.points().first(), spec.polyline.points().last()].into_iter().flatten() {
                     let bounds = Circle::new(*endpoint, half).bounding_box().to_i32_ceil();
-                    self.blend_scanned(bounds, spec.color, spec.alpha, |p| p.distance(endpoint).as_raw() <= half);
+                    self.blend_sector(bounds, &Annulus::new(*endpoint, 0.0, half), Arc::FULL, spec.color, spec.alpha);
                 }
             }
             // The `half`-long band beyond each open end, scanned
@@ -202,7 +202,7 @@ impl DrawPrimitiveOps for BufferViewMut<'_, Rgba> {
                         Segment::new(segment.from - axis * half, segment.from)
                     };
                     let bounds = cap.bounding_box().outset(Pixels::new(half)).to_i32_ceil();
-                    self.blend_scanned(bounds, spec.color, spec.alpha, |p| cap.interior_distance(p).is_some_and(|d| d.as_raw() <= half));
+                    self.blend_band(bounds, &cap, half, false, spec.color, spec.alpha);
                 }
             }
         }
@@ -228,7 +228,7 @@ impl DrawPrimitiveOps for BufferViewMut<'_, Rgba> {
                 Cap::Butt => {}
                 Cap::Round => {
                     let cap_bounds = Circle::new(endpoint, half).bounding_box().to_i32_ceil();
-                    self.blend_scanned(cap_bounds, spec.color, spec.alpha, |p| p.distance(&endpoint).as_raw() <= half);
+                    self.blend_sector(cap_bounds, &Annulus::new(endpoint, 0.0, half), Arc::FULL, spec.color, spec.alpha);
                 }
                 // The tangent continuation: forward past `arc.end`,
                 // backward past `arc.start`.
@@ -236,7 +236,7 @@ impl DrawPrimitiveOps for BufferViewMut<'_, Rgba> {
                     let tangent = radial.perpendicular() * if index == 0 { -half } else { half };
                     let cap = Segment::new(endpoint, endpoint + tangent);
                     let cap_bounds = cap.bounding_box().outset(Pixels::new(half)).to_i32_ceil();
-                    self.blend_scanned(cap_bounds, spec.color, spec.alpha, |p| cap.interior_distance(p).is_some_and(|d| d.as_raw() <= half));
+                    self.blend_band(cap_bounds, &cap, half, false, spec.color, spec.alpha);
                 }
             }
         }
@@ -264,7 +264,7 @@ impl DrawPrimitiveOps for BufferViewMut<'_, Rgba> {
             let radial = Vec2::<Pixels>::new(1.0, 0.0).rotated(direction);
             let edge = Segment::new(center + radial * inner, center + radial * outer);
             let edge_bounds = edge.bounding_box().outset(Pixels::new(half)).to_i32_ceil();
-            self.blend_scanned(edge_bounds, spec.color, spec.alpha, |p| edge.distance(p).as_raw() <= half);
+            self.blend_band(edge_bounds, &edge, half, true, spec.color, spec.alpha);
         }
         Ok(())
     }

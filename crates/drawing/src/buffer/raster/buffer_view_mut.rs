@@ -16,6 +16,7 @@ use smearor_commons_geometry::Annulus;
 use smearor_commons_geometry::Arc;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Polygon;
+use smearor_commons_geometry::Segment;
 use smearor_commons_geometry::Rect;
 use smearor_commons_geometry::Vec2;
 
@@ -236,6 +237,88 @@ impl RasterOps for BufferViewMut<'_, Rgba> {
             }
         }
     }
+    /// Segment stroke band — `caps = true` fills the capsule
+    /// `distance ≤ half` (stroke joints), `caps = false` fills only the
+    /// perpendicular window `interior_distance ≤ half` (square caps).
+    /// Per scanline the band is one x interval solved from linear
+    /// inequalities; `sqrt` runs once per row on the caps, not per pixel.
+    fn blend_band(&mut self, bounds: Rect<Pixels, i32>, segment: &Segment<Pixels>, half: f64, caps: bool, color: Color<f64>, alpha: impl Into<Alpha>) {
+        let bounds = match self.clip_bounds() {
+            Some(clip) => match bounds.intersection(&clip) {
+                Some(b) => b,
+                None => return,
+            },
+            None => bounds,
+        };
+        let color: Color<u8> = color.into();
+        let alpha: Alpha = alpha.into();
+        let effective = Alpha::from(color.a) * f64::from(alpha);
+        if effective.is_transparent() {
+            return;
+        }
+        let size = self.size();
+        let (x0, y0) = (bounds.min.x.max(0), bounds.min.y.max(0));
+        let (x1, y1) = (bounds.max().x.min(size.x as i32), bounds.max().y.min(size.y as i32));
+        if x1 <= x0 || y1 <= y0 {
+            return;
+        }
+        let stride = self.stride().as_usize();
+        let pixels = self.data_mut();
+
+        let (a, b) = (segment.from, segment.to);
+        let (dx, dy) = (b.x - a.x, b.y - a.y);
+        let len2 = dx * dx + dy * dy;
+        let hlen = half * len2.sqrt();
+        const EPS: f64 = 1e-9;
+        for y in y0..y1 {
+            let ddy = y as f64 + 0.5 - a.y;
+            let (mut lo, mut hi) = (f64::INFINITY, f64::NEG_INFINITY);
+            if len2 > EPS {
+                // Perpendicular window |cross(d, p - a)| <= half * len
+                // and projection window t in [0, 1] — both linear in x.
+                let c = dx * ddy + dy * a.x;
+                let (plo, phi) = if dy.abs() > EPS {
+                    let (u, v) = ((c - hlen) / dy, (c + hlen) / dy);
+                    (u.min(v), u.max(v))
+                } else if c.abs() <= hlen {
+                    (f64::NEG_INFINITY, f64::INFINITY)
+                } else {
+                    (1.0, -1.0)
+                };
+                let (tlo, thi) = if dx.abs() > EPS {
+                    let base = ddy * dy;
+                    let (u, v) = ((a.x * dx - base) / dx, (a.x * dx + len2 - base) / dx);
+                    (u.min(v), u.max(v))
+                } else if ddy * dy >= 0.0 && ddy * dy <= len2 {
+                    (f64::NEG_INFINITY, f64::INFINITY)
+                } else {
+                    (1.0, -1.0)
+                };
+                let (rlo, rhi) = (plo.max(tlo), phi.min(thi));
+                if rhi >= rlo {
+                    lo = lo.min(rlo);
+                    hi = hi.max(rhi);
+                }
+            }
+            if caps {
+                for e in [a, b] {
+                    let ey = y as f64 + 0.5 - e.y;
+                    if ey.abs() <= half {
+                        let xo = (half * half - ey * ey).sqrt();
+                        lo = lo.min(e.x - xo);
+                        hi = hi.max(e.x + xo);
+                    }
+                }
+            }
+            if hi >= lo {
+                let (xs, xe) = (((lo - 0.5).ceil() as i32).max(x0), ((hi - 0.5).floor() as i32 + 1).min(x1));
+                if xe > xs {
+                    write_span(pixels, y as usize * stride + xs as usize * Rgba::BYTES_PER_PIXEL, (xe - xs) as usize, color, alpha);
+                }
+            }
+        }
+    }
+
 }
 
 #[cfg(test)]

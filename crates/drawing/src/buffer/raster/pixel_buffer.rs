@@ -12,6 +12,7 @@ use smearor_commons_geometry::Annulus;
 use smearor_commons_geometry::Arc;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Polygon;
+use smearor_commons_geometry::Segment;
 use smearor_commons_geometry::Rect;
 use smearor_commons_geometry::Vec2;
 
@@ -34,5 +35,9 @@ impl RasterOps for PixelBuffer<Rgba> {
 
     fn blend_sector(&mut self, bounds: Rect<Pixels, i32>, annulus: &Annulus<Pixels>, arc: Arc, color: Color<f64>, alpha: impl Into<Alpha>) {
         self.view_mut().blend_sector(bounds, annulus, arc, color, alpha);
+    }
+
+    fn blend_band(&mut self, bounds: Rect<Pixels, i32>, segment: &Segment<Pixels>, half: f64, caps: bool, color: Color<f64>, alpha: impl Into<Alpha>) {
+        self.view_mut().blend_band(bounds, segment, half, caps, color, alpha);
     }
 }

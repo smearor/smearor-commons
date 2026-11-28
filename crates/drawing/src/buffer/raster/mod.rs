@@ -20,6 +20,7 @@ use smearor_commons_geometry::Annulus;
 use smearor_commons_geometry::Arc;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Polygon;
+use smearor_commons_geometry::Segment;
 use smearor_commons_geometry::Rect;
 use smearor_commons_geometry::Vec2;
 
@@ -47,4 +48,10 @@ pub(super) trait RasterOps {
     /// `Arc::FULL` skips the angular phase, making this the shared
     /// path for circles, ring bands and pie sectors alike.
     fn blend_sector(&mut self, bounds: Rect<Pixels, i32>, annulus: &Annulus<Pixels>, arc: Arc, color: Color<f64>, alpha: impl Into<Alpha>);
+    /// Segment stroke band — `caps = true` fills the capsule
+    /// `distance ≤ half` (stroke joints), `caps = false` fills only the
+    /// perpendicular window `interior_distance ≤ half` (square caps).
+    /// Per scanline the band is one x interval solved from linear
+    /// inequalities; `sqrt` runs once per row on the caps, not per pixel.
+    fn blend_band(&mut self, bounds: Rect<Pixels, i32>, segment: &Segment<Pixels>, half: f64, caps: bool, color: Color<f64>, alpha: impl Into<Alpha>);
 }
