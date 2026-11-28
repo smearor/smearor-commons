@@ -6,12 +6,13 @@
 //! that the capability impls share.
 
 mod icon_ops;
+mod indicator_ops;
 mod primitive_ops;
-mod progress_ops;
 mod raster;
 #[cfg(feature = "png")]
 mod snapshot_ops;
 mod text_ops;
+mod widget_ops;
 
 use crate::ops::DrawBackend;
 use crate::ops::DrawTarget;

@@ -1,0 +1,489 @@
+//! The widget foundation: shared enums, the interaction-state palette
+//! and the [`DrawControlOps`] trait for state-driven controls — see
+//! `concepts/planned/WIDGETS.md` for the full design.
+//!
+//! Every trait method carries a default implementation composed over
+//! the primitive/text/icon ops (`fill_sectors` precedent): specs are
+//! broken down to primitives inside the default, so backend impls of
+//! this trait stay empty blocks and may override individual methods
+//! for a fused or prettier pass. Defaults compose over trait methods —
+//! `draw_button` renders its chrome through [`DrawControlOps::draw_panel`],
+//! so a backend overriding `draw_panel` restyles every control.
+
+mod button;
+mod dial;
+mod geometry;
+mod orientation;
+mod panel;
+mod sector_button;
+mod slider;
+mod state;
+mod toggle;
+
+pub use button::Button;
+pub use dial::Dial;
+pub use orientation::Orientation;
+pub use panel::Panel;
+pub use sector_button::SectorButton;
+pub use slider::Slider;
+pub use state::ControlColors;
+pub use state::ControlState;
+pub use toggle::Toggle;
+
+use crate::ops::DrawBackend;
+use crate::ops::DrawIconOps;
+use crate::ops::DrawPrimitiveOps;
+use crate::ops::DrawTextOps;
+use crate::ops::FillCircle;
+use crate::ops::FillPolygon;
+use crate::ops::FillRect;
+use crate::ops::FillSector;
+use crate::ops::StrokeArc;
+use crate::ops::StrokePolygon;
+use crate::ops::StrokePolyline;
+use crate::ops::StrokeRect;
+use crate::ops::StrokeSector;
+use geometry::centered_pen;
+use geometry::rounded_rect_polygon;
+use smearor_commons_geometry::Arc;
+use smearor_commons_geometry::Pixels;
+use smearor_commons_geometry::Polyline;
+use smearor_commons_geometry::Rect;
+use smearor_commons_geometry::RotationRad;
+use smearor_commons_geometry::Vec2;
+
+/// State-driven widget controls: buttons, toggles, sliders, dials and
+/// friends. See the module docs for the default-composition contract.
+pub trait DrawControlOps: DrawBackend {
+    /// Draw `panel`: fill, optional border, optional title band.
+    /// `corner_radius > 0` renders through the faceted rounded
+    /// polygon on both backends.
+    fn draw_panel(&mut self, panel: Panel) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps,
+    {
+        default_panel(self, panel)
+    }
+
+    /// Draw `button`: panel chrome, optional left-edge icon, centered
+    /// label. The label centers via the font's real advances when a
+    /// font is present, the `0.6 * size` estimate otherwise.
+    fn draw_button(&mut self, button: Button<'_>) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps + DrawTextOps + DrawIconOps,
+    {
+        default_button(self, button)
+    }
+
+    /// Draw `toggle`: pill track with the value-side tinted, knob at
+    /// [`Toggle::knob_center`].
+    fn draw_toggle(&mut self, toggle: Toggle) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps,
+    {
+        default_toggle(self, toggle)
+    }
+
+    /// Draw `slider`: cross-axis-centered track strip, value fill,
+    /// knob at [`Slider::knob_center`].
+    fn draw_slider(&mut self, slider: Slider) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps,
+    {
+        default_slider(self, slider)
+    }
+
+    /// Draw `dial`: track arc over `dial.arc`'s range, value arc, and
+    /// an indicator tick pointing at [`Dial::angle_for`]'s direction.
+    fn draw_dial(&mut self, dial: Dial) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps,
+    {
+        default_dial(self, dial)
+    }
+
+    /// Draw `sector_button`: filled wedge with stroke ring, label
+    /// centered on the arc bisector at [`SectorButton::label_anchor`].
+    fn draw_sector_button(&mut self, button: SectorButton<'_>) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps + DrawTextOps,
+    {
+        default_sector_button(self, button)
+    }
+}
+
+fn default_panel<T: DrawControlOps + DrawPrimitiveOps + ?Sized>(target: &mut T, panel: Panel) -> Result<(), T::Error> {
+    if panel.bounds.is_degenerate() {
+        return Ok(());
+    }
+    let radius = f64::from(panel.corner_radius.as_raw());
+    if radius > 0.0 {
+        let polygon = rounded_rect_polygon(panel.bounds, radius);
+        target.fill_polygon(FillPolygon::new(polygon.clone(), panel.fill, 1.0))?;
+        if let Some(border) = panel.border_color {
+            target.stroke_polygon(StrokePolygon::new(polygon, border, panel.border_width, 1.0))?;
+        }
+    } else {
+        target.fill_rect(FillRect::new(panel.bounds, panel.fill, 1.0))?;
+        if let Some(border) = panel.border_color {
+            target.stroke_rect(StrokeRect::new(panel.bounds, border, panel.border_width, 1.0))?;
+        }
+    }
+    let title_height = f64::from(panel.title_height.as_raw());
+    if title_height > 0.0 {
+        let band = Rect::new(panel.bounds.min, Vec2::<Pixels>::new(panel.bounds.width(), title_height));
+        target.fill_rect(FillRect::new(band, panel.fill.lighten(0.08), 1.0))?;
+    }
+    Ok(())
+}
+
+fn default_button<T: DrawControlOps + DrawPrimitiveOps + DrawTextOps + DrawIconOps + ?Sized>(target: &mut T, button: Button<'_>) -> Result<(), T::Error> {
+    if button.bounds.is_degenerate() {
+        return Ok(());
+    }
+    let colors = button.state.derive(button.accent);
+    target.draw_panel(
+        Panel::new(button.bounds, colors.fill)
+            .with_border(colors.stroke, Pixels::new(1.5))
+            .with_corner_radius(button.corner_radius),
+    )?;
+    let center = button.bounds.center();
+    let height = button.bounds.height();
+    if let (Some(icon), Some(font)) = (button.icon, button.font) {
+        let size = Pixels::new((height * 0.6) as f32);
+        let icon_center = Vec2::<Pixels, f32>::new((button.bounds.min.x + height * 0.5) as f32, center.y as f32);
+        target.draw_codepoint(crate::ops::Codepoint::new(font, icon, icon_center, size, colors.ink))?;
+    }
+    if !button.label.is_empty() {
+        let font_size = Pixels::new((height * 0.4).max(8.0) as f32);
+        let pen = centered_pen(center, button.label, button.font, font_size.as_raw());
+        target.draw_text(button.font, pen, button.label, font_size, colors.ink)?;
+    }
+    Ok(())
+}
+
+fn default_toggle<T: DrawControlOps + DrawPrimitiveOps + ?Sized>(target: &mut T, toggle: Toggle) -> Result<(), T::Error> {
+    if toggle.bounds.is_degenerate() {
+        return Ok(());
+    }
+    let colors = toggle.state.derive(toggle.accent);
+    let pill = rounded_rect_polygon(toggle.bounds, toggle.bounds.height() / 2.0);
+    target.fill_polygon(FillPolygon::new(pill, toggle.track, 1.0))?;
+    // Value side: the pill portion left of the knob, tinted. Starting
+    // the fill at `min.x + knob_radius` keeps it inside the pill's
+    // flat middle section — the cap never pokes out.
+    if toggle.position.clamped().as_f64() > 0.0 {
+        let radius = toggle.knob_radius();
+        let knob_x = toggle.knob_center().x;
+        let filled = Rect::<Pixels>::new(
+            Vec2::<Pixels>::new(toggle.bounds.min.x + radius, toggle.bounds.min.y),
+            Vec2::<Pixels>::new((knob_x - toggle.bounds.min.x - radius).max(0.0), toggle.bounds.height()),
+        );
+        target.fill_rect(FillRect::new(filled, colors.fill, 1.0))?;
+    }
+    let knob = smearor_commons_geometry::Circle::new(toggle.knob_center(), toggle.knob_radius());
+    target.fill_circle(FillCircle::new(knob, colors.stroke, 1.0))?;
+    Ok(())
+}
+
+fn default_slider<T: DrawControlOps + DrawPrimitiveOps + ?Sized>(target: &mut T, slider: Slider) -> Result<(), T::Error> {
+    if slider.bounds.is_degenerate() {
+        return Ok(());
+    }
+    let colors = slider.state.derive(slider.accent);
+    let thickness = (slider.knob_radius() * 0.7).max(1.0);
+    let (min, size) = match slider.orientation {
+        Orientation::Horizontal => {
+            let y = slider.bounds.center().y - thickness / 2.0;
+            (Vec2::<Pixels>::new(slider.bounds.min.x, y), Vec2::<Pixels>::new(slider.bounds.width(), thickness))
+        }
+        Orientation::Vertical => {
+            let x = slider.bounds.center().x - thickness / 2.0;
+            (Vec2::<Pixels>::new(x, slider.bounds.min.y), Vec2::<Pixels>::new(thickness, slider.bounds.height()))
+        }
+    };
+    target.fill_rect(FillRect::new(Rect::new(min, size), slider.track, 1.0))?;
+    let knob = slider.knob_center();
+    if slider.value.clamped().as_f64() > 0.0 {
+        let fill_size = match slider.orientation {
+            Orientation::Horizontal => Vec2::<Pixels>::new((knob.x - slider.bounds.min.x).max(0.0), size.y),
+            Orientation::Vertical => Vec2::<Pixels>::new(size.x, (knob.y - slider.bounds.min.y).max(0.0)),
+        };
+        target.fill_rect(FillRect::new(Rect::new(min, fill_size), colors.stroke, 1.0))?;
+    }
+    target.fill_circle(FillCircle::new(smearor_commons_geometry::Circle::new(knob, slider.knob_radius()), colors.stroke, 1.0))?;
+    Ok(())
+}
+
+fn default_dial<T: DrawControlOps + DrawPrimitiveOps + ?Sized>(target: &mut T, dial: Dial) -> Result<(), T::Error> {
+    let colors = dial.state.derive(dial.accent);
+    target.stroke_arc(StrokeArc::new(dial.circle, dial.arc, dial.track, dial.line_width, 1.0))?;
+    let value = dial.value.clamped();
+    if value.as_f64() > 0.0 {
+        let value_arc = Arc::new(dial.arc.start, RotationRad::new(dial.arc.width.as_f64() * value.as_f64()));
+        target.stroke_arc(StrokeArc::new(dial.circle, value_arc, colors.stroke, dial.line_width, 1.0))?;
+    }
+    // Tick pointing at the value direction, inset from the rim.
+    let direction = dial.angle_for(dial.value);
+    let (inner, outer) = (dial.circle.radius * 0.55, dial.circle.radius * 0.85);
+    let angle = direction.as_f64();
+    let tick = Polyline::new(vec![
+        Vec2::<Pixels>::new(dial.circle.center.x + inner * angle.cos(), dial.circle.center.y + inner * angle.sin()),
+        Vec2::<Pixels>::new(dial.circle.center.x + outer * angle.cos(), dial.circle.center.y + outer * angle.sin()),
+    ]);
+    target.stroke_polyline(StrokePolyline::new(tick, colors.stroke, dial.line_width, 1.0))?;
+    Ok(())
+}
+
+fn default_sector_button<T: DrawControlOps + DrawPrimitiveOps + DrawTextOps + ?Sized>(target: &mut T, button: SectorButton<'_>) -> Result<(), T::Error> {
+    let colors = button.state.derive(button.accent);
+    target.fill_sector(FillSector::new(button.annulus, button.arc, colors.fill, 1.0))?;
+    target.stroke_sector(StrokeSector::new(button.annulus, button.arc, colors.stroke, Pixels::new(1.5), 1.0))?;
+    if !button.label.is_empty() {
+        let font_size = Pixels::new((button.annulus.width_f64() * 0.45).max(8.0) as f32);
+        let pen = centered_pen(button.label_anchor(), button.label, button.font, font_size.as_raw());
+        target.draw_text(button.font, pen, button.label, font_size, colors.ink)?;
+    }
+    Ok(())
+}
+
+impl<T: DrawControlOps + ?Sized> DrawControlOps for &mut T {
+    fn draw_panel(&mut self, panel: Panel) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps,
+    {
+        default_panel(self, panel)
+    }
+
+    fn draw_button(&mut self, button: Button<'_>) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps + DrawTextOps + DrawIconOps,
+    {
+        default_button(self, button)
+    }
+
+    fn draw_toggle(&mut self, toggle: Toggle) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps,
+    {
+        default_toggle(self, toggle)
+    }
+
+    fn draw_slider(&mut self, slider: Slider) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps,
+    {
+        default_slider(self, slider)
+    }
+
+    fn draw_dial(&mut self, dial: Dial) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps,
+    {
+        default_dial(self, dial)
+    }
+
+    fn draw_sector_button(&mut self, button: SectorButton<'_>) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps + DrawTextOps,
+    {
+        default_sector_button(self, button)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use smearor_commons_buffer::PixelBuffer;
+    use smearor_commons_buffer::Rgba;
+    use smearor_commons_color::Color;
+    use smearor_commons_geometry::Annulus;
+    use smearor_commons_geometry::Circle;
+    use smearor_commons_geometry::Fraction;
+    use smearor_commons_geometry::Size;
+
+    fn buffer() -> PixelBuffer<Rgba> {
+        PixelBuffer::<Rgba>::new(Size::new(160, 120))
+    }
+
+    fn painted(buffer: &PixelBuffer<Rgba>) -> usize {
+        buffer.pixels().as_chunks::<4>().0.iter().filter(|px| px.iter().any(|&b| b != 0)).count()
+    }
+
+    fn accent() -> Color<f64> {
+        Color::<f64>::new(0.2, 0.5, 0.9)
+    }
+
+    #[test]
+    fn draw_panel_renders_pixels() {
+        let mut buffer = buffer();
+        buffer
+            .draw_panel(Panel::new(Rect::new(Vec2::<Pixels>::new(10.0, 10.0), Vec2::<Pixels>::new(80.0, 40.0)), accent().fade(0.3)))
+            .unwrap();
+        assert!(painted(&buffer) > 0);
+    }
+
+    #[test]
+    fn draw_panel_rounded_renders_faceted() {
+        let mut buffer = buffer();
+        buffer
+            .draw_panel(
+                Panel::new(Rect::new(Vec2::<Pixels>::new(10.0, 10.0), Vec2::<Pixels>::new(80.0, 40.0)), accent().fade(0.3))
+                    .with_corner_radius(Pixels::new(8.0)),
+            )
+            .unwrap();
+        assert!(painted(&buffer) > 0);
+    }
+
+    #[test]
+    fn draw_button_renders_label_and_chrome() {
+        let mut buffer = buffer();
+        buffer
+            .draw_button(Button::new(
+                Rect::new(Vec2::<Pixels>::new(10.0, 10.0), Vec2::<Pixels>::new(80.0, 30.0)),
+                "Apply",
+                ControlState::Normal,
+                accent(),
+            ))
+            .unwrap();
+        assert!(painted(&buffer) > 0);
+    }
+
+    #[test]
+    fn draw_toggle_renders_knob() {
+        let mut buffer = buffer();
+        buffer
+            .draw_toggle(Toggle::new(
+                Rect::new(Vec2::<Pixels>::new(10.0, 10.0), Vec2::<Pixels>::new(60.0, 24.0)),
+                Fraction::ONE,
+                ControlState::Normal,
+                accent(),
+                Color::<f64>::new(0.2, 0.2, 0.2),
+            ))
+            .unwrap();
+        assert!(painted(&buffer) > 0);
+    }
+
+    #[test]
+    fn draw_slider_renders_track_and_knob() {
+        let mut buffer = buffer();
+        buffer
+            .draw_slider(Slider::new(
+                Rect::new(Vec2::<Pixels>::new(10.0, 50.0), Vec2::<Pixels>::new(140.0, 20.0)),
+                Orientation::Horizontal,
+                Fraction::new(0.6),
+                ControlState::Normal,
+                accent(),
+                Color::<f64>::new(0.2, 0.2, 0.2),
+            ))
+            .unwrap();
+        assert!(painted(&buffer) > 0);
+    }
+
+    #[test]
+    fn draw_dial_renders_arc_and_tick() {
+        let mut buffer = buffer();
+        buffer
+            .draw_dial(Dial::new(
+                Circle::new(Vec2::<Pixels>::new(80.0, 60.0), 40.0),
+                Arc::new(RotationRad::new(-2.3), RotationRad::new(4.6)),
+                Fraction::new(0.7),
+                ControlState::Normal,
+                accent(),
+                Color::<f64>::new(0.2, 0.2, 0.2),
+                Pixels::new(4.0),
+            ))
+            .unwrap();
+        assert!(painted(&buffer) > 0);
+    }
+
+    #[test]
+    fn draw_sector_button_renders_wedge() {
+        let mut buffer = buffer();
+        buffer
+            .draw_sector_button(SectorButton::new(
+                Annulus::new(Vec2::<Pixels>::new(80.0, 60.0), 20.0, 50.0),
+                Arc::new(RotationRad::new(0.0), RotationRad::new(1.5)),
+                "A",
+                ControlState::Selected,
+                accent(),
+            ))
+            .unwrap();
+        assert!(painted(&buffer) > 0);
+    }
+
+    #[test]
+    fn degenerate_specs_render_nothing() {
+        let mut buffer = buffer();
+        let zero = Rect::new(Vec2::<Pixels>::new(10.0, 10.0), Vec2::<Pixels>::new(0.0, 0.0));
+        buffer.draw_panel(Panel::new(zero, accent())).unwrap();
+        buffer.draw_button(Button::new(zero, "x", ControlState::Normal, accent())).unwrap();
+        buffer
+            .draw_toggle(Toggle::new(zero, Fraction::ONE, ControlState::Normal, accent(), accent()))
+            .unwrap();
+        buffer
+            .draw_slider(Slider::new(zero, Orientation::Horizontal, Fraction::ONE, ControlState::Normal, accent(), accent()))
+            .unwrap();
+        assert_eq!(painted(&buffer), 0);
+    }
+}
+
+#[cfg(all(test, feature = "png"))]
+mod golden_tests {
+    use super::*;
+    use crate::ops::SnapshotOps;
+    use smearor_commons_buffer::PixelBuffer;
+    use smearor_commons_buffer::Rgba;
+    use smearor_commons_color::Color;
+    use smearor_commons_geometry::Fraction;
+    use smearor_commons_geometry::Size;
+
+    fn decode_rgba(png_bytes: &[u8]) -> (usize, usize, Vec<u8>) {
+        let mut reader = png::Decoder::new(std::io::Cursor::new(png_bytes)).read_info().unwrap();
+        let mut out = vec![0; reader.output_buffer_size().unwrap()];
+        let info = reader.next_frame(&mut out).unwrap();
+        (info.width as usize, info.height as usize, out)
+    }
+
+    fn pixel_at(rgba: &[u8], width: usize, x: usize, y: usize) -> [u8; 4] {
+        let offset = (y * width + x) * 4;
+        [rgba[offset], rgba[offset + 1], rgba[offset + 2], rgba[offset + 3]]
+    }
+
+    /// Raster rendering is deterministic — decode the snapshot and
+    /// check the pixels the default composition is contractually
+    /// obliged to paint: accent knob + filled prefix, track-colored
+    /// remainder, untouched background.
+    #[test]
+    fn slider_golden_pixel_spots() {
+        let mut buffer = PixelBuffer::<Rgba>::new(Size::new(160, 120));
+        let accent = Color::<f64>::new(0.2, 0.5, 0.9);
+        let track = Color::<f64>::new(0.2, 0.2, 0.2);
+        buffer
+            .draw_slider(Slider::new(
+                Rect::new(Vec2::<Pixels>::new(10.0, 50.0), Vec2::<Pixels>::new(140.0, 20.0)),
+                Orientation::Horizontal,
+                Fraction::HALF,
+                ControlState::Normal,
+                accent,
+                track,
+            ))
+            .unwrap();
+        let (width, _height, rgba) = decode_rgba(&buffer.snapshot_png().unwrap());
+
+        // Knob center at value 0.5: mid-travel = x 80, center y 60.
+        let knob = pixel_at(&rgba, width, 80, 60);
+        assert!((knob[0] as i32 - 51).abs() <= 2, "knob r: {knob:?}");
+        assert!((knob[1] as i32 - 128).abs() <= 2, "knob g: {knob:?}");
+        assert!((knob[2] as i32 - 230).abs() <= 2, "knob b: {knob:?}");
+
+        // Unfilled track beyond the knob (x 140, y 60): track color.
+        let rest = pixel_at(&rgba, width, 140, 60);
+        assert!((rest[0] as i32 - 51).abs() <= 2, "track: {rest:?}");
+        assert_eq!(rest[0], rest[1]);
+        assert_eq!(rest[1], rest[2]);
+
+        // Untouched background stays transparent.
+        assert_eq!(pixel_at(&rgba, width, 10, 10), [0, 0, 0, 0]);
+    }
+}

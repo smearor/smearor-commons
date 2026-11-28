@@ -1,11 +1,11 @@
 # smearor-commons-drawing
 
-Shared rendering vocabulary on pixel buffers: primitives, icons, text
-and progress indicators, split into per-capability traits —
-`DrawPrimitiveOps`, `DrawIconOps`, `DrawTextOps` and `DrawProgressOps`
-— so backends can implement them incrementally and consumers can bound
-on exactly the capabilities they need. `DrawOps` bundles all four as a
-supertrait, `DrawBackend` ties them to a single associated `Error`
+Shared rendering vocabulary on pixel buffers: primitives, icons, text,
+indicators and controls, split into per-capability traits —
+`DrawPrimitiveOps`, `DrawIconOps`, `DrawTextOps`, `DrawIndicatorOps`
+and `DrawControlOps` — so backends can implement them incrementally
+and consumers can bound on exactly the capabilities they need.
+`DrawOps` bundles all five as a supertrait, `DrawBackend` ties them to a single associated `Error`
 type and `DrawTarget` adds the pixel extent plus the default color
 policy (`default_text_color` for the active/inactive states).
 
@@ -18,13 +18,19 @@ cairo surfaces (`ViewSurface`, `image_surface_from_buffer`,
 ## What's inside
 
 - [Traits](./drawing/traits.md) — `DrawBackend`'s error-as-property
-  design, the four capability traits, `DrawOps`/`DrawTarget`, prelude
+  design, the capability traits, `DrawOps`/`DrawTarget`, prelude
 - [Primitives](./drawing/primitives.md) — the six shape specs plus
   `fill_background`, source-over blending
 - [Icons](./drawing/icons.md) — `Icon`/`Codepoint`/`IconGrid`, the
   caller-resolved codepoint design, glyph scale cache
-- [Text & Progress](./drawing/text-progress.md) — label/centered/
-  positioned text, bitmap fallback, `ProgressBar` + `Gauge`
+- [Text](./drawing/text.md) — label/centered/positioned text, bitmap
+  fallback
+- [Indicators](./drawing/indicators.md) — `ProgressBar`, `Gauge`,
+  `SegmentGauge`, `Meter`, `Spinner`, `StatusDot`; default-composed
+  renderers
+- [Controls](./drawing/controls.md) — `ControlState`/`ControlColors`,
+  `Panel`, `Button`, `Toggle`, `Slider`, `Dial`, `SectorButton`;
+  hit-test helpers on the specs
 - [RenderContext](./drawing/render-context.md) — the builder facade:
   fonts, colors, `is_active`, tile layout conventions
 - [Cairo](./drawing/cairo.md) — `CairoTarget`, zero-copy `ViewSurface`,
@@ -45,7 +51,7 @@ Every operation takes a plain-data spec:
 ```mermaid
 flowchart LR
     rc["RenderContext (builder facade)"] --> target["DrawTarget: DrawOps + size"]
-    target --> ops["DrawPrimitiveOps · DrawIconOps · DrawTextOps · DrawProgressOps"]
+    target --> ops["DrawPrimitiveOps · DrawIconOps · DrawTextOps · DrawIndicatorOps · DrawControlOps"]
     buf["BufferViewMut / PixelBuffer (software raster)"] -. implements .-> target
     cairo["CairoTarget (feature: cairo)"] -. implements .-> target
 ```

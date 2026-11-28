@@ -8,7 +8,8 @@
 //! - [`DrawPrimitiveOps`]: surface fills and shape primitives
 //! - [`DrawIconOps`]: icon and glyph rendering
 //! - [`DrawTextOps`]: label and centered text rendering
-//! - [`DrawProgressOps`]: progress and gauge indicators
+//! - [`DrawIndicatorOps`]: read-only indicators (progress, gauge, ...)
+//! - [`DrawControlOps`]: state-driven widget controls
 //! - `SnapshotOps` (feature `png`): read-side PNG capture — not part
 //!   of [`DrawOps`]
 //!
@@ -23,18 +24,29 @@
 
 mod backend;
 mod icon;
+mod indicator;
 mod primitive;
 mod progress;
+mod segments;
 #[cfg(feature = "png")]
 mod snapshot;
 mod target;
 mod text;
+mod widget;
 
 pub use backend::DrawBackend;
 pub use icon::Codepoint;
 pub use icon::DrawIconOps;
 pub use icon::Icon;
 pub use icon::IconGrid;
+pub use indicator::DrawIndicatorOps;
+pub use indicator::Gauge;
+pub use indicator::Meter;
+pub use indicator::PROGRESS_BAR_BOTTOM_MARGIN;
+pub use indicator::ProgressBar;
+pub use indicator::SegmentGauge;
+pub use indicator::Spinner;
+pub use indicator::StatusDot;
 pub use primitive::Cap;
 pub use primitive::DrawPrimitiveOps;
 pub use primitive::FillCircle;
@@ -48,14 +60,23 @@ pub use primitive::StrokePolygon;
 pub use primitive::StrokePolyline;
 pub use primitive::StrokeRect;
 pub use primitive::StrokeSector;
+#[allow(deprecated)]
+#[deprecated(since = "0.2.0", note = "use `DrawIndicatorOps` instead")]
 pub use progress::DrawProgressOps;
-pub use progress::Gauge;
-pub use progress::PROGRESS_BAR_BOTTOM_MARGIN;
-pub use progress::ProgressBar;
 #[cfg(feature = "png")]
 pub use snapshot::SnapshotOps;
 pub use target::DrawTarget;
 pub use text::DrawTextOps;
+pub use widget::Button;
+pub use widget::ControlColors;
+pub use widget::ControlState;
+pub use widget::Dial;
+pub use widget::DrawControlOps;
+pub use widget::Orientation;
+pub use widget::Panel;
+pub use widget::SectorButton;
+pub use widget::Slider;
+pub use widget::Toggle;
 
 /// Umbrella trait bundling all drawing capability traits.
 ///
@@ -63,6 +84,9 @@ pub use text::DrawTextOps;
 /// traits; useful as a bound (`T: DrawOps`) when a consumer needs the
 /// full vocabulary. It declares no methods itself — import the
 /// individual capability traits (or [`crate::prelude`]) to call them.
-pub trait DrawOps: DrawIconOps + DrawPrimitiveOps + DrawProgressOps + DrawTextOps {}
+///
+/// `SnapshotOps`/`ClipOps`/`BlitOps` are deliberately not members —
+/// they are optional read/utility capabilities, not draw vocabulary.
+pub trait DrawOps: DrawIconOps + DrawPrimitiveOps + DrawIndicatorOps + DrawControlOps + DrawTextOps {}
 
-impl<T> DrawOps for T where T: DrawIconOps + DrawPrimitiveOps + DrawProgressOps + DrawTextOps {}
+impl<T> DrawOps for T where T: DrawIconOps + DrawPrimitiveOps + DrawIndicatorOps + DrawControlOps + DrawTextOps {}

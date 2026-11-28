@@ -20,14 +20,24 @@ handling a **property of the target**, not a tax on every call site:
   error semantics: a failed surface reports the same sticky error on
   every subsequent call
 
-## The four capability traits
+## The capability traits
 
 | Trait | Methods | Paints |
 |---|---|---|
 | `DrawPrimitiveOps` | `fill_background`, `fill_rect`, `stroke_rect`, `fill_circle`, `fill_polygon`, `stroke_polyline`, `fill_sector` | surfaces & shapes |
 | `DrawIconOps` | `draw_icon`, `draw_icon_placeholder`, `draw_codepoint`, `draw_icon_grid` | font glyphs as icons |
 | `DrawTextOps` | `draw_label`, `draw_text_centered`, `draw_text` | text runs |
-| `DrawProgressOps` | `draw_progress_bar`, `draw_gauge` | indicators |
+| `DrawIndicatorOps` | `draw_progress_bar`, `draw_gauge`, `draw_segment_gauge`, `draw_meter`, `draw_spinner`, `draw_status_dot` | indicators |
+| `DrawControlOps` | `draw_panel`, `draw_button`, `draw_toggle`, `draw_slider`, `draw_dial`, `draw_sector_button` | interactive widgets |
+
+`DrawIndicatorOps` absorbed `DrawProgressOps` — the old name stays
+reachable as a deprecated alias. Indicator and control methods that
+compose over the primitives ship default implementations, so a
+backend implementing `DrawPrimitiveOps` (and `DrawTextOps`/`DrawIconOps`
+for labeled controls) inherits a working render and may override any
+method for a fused pass. `SnapshotOps` (feature `png`) is the optional
+read-side counterpart — PNG snapshots of any backend, deliberately
+outside the `DrawOps` umbrella.
 
 `DrawOps` is the umbrella supertrait (blanket-implemented) — bound on
 it when a consumer wants the whole vocabulary. `DrawTarget` adds

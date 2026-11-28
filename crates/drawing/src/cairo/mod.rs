@@ -21,9 +21,9 @@
 mod error;
 mod glyph_path;
 mod icon_ops;
+mod indicator_ops;
 pub mod path;
 mod primitive_ops;
-mod progress_ops;
 #[cfg(feature = "png")]
 mod snapshot_ops;
 mod surface;
@@ -31,6 +31,7 @@ mod target;
 mod text;
 mod text_ops;
 mod toy_font;
+mod widget_ops;
 
 use crate::ops::DrawTarget;
 use smearor_commons_geometry::Size;

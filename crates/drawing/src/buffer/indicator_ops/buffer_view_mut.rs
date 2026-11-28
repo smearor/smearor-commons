@@ -1,7 +1,7 @@
-//! The [`DrawProgressOps`] implementations for the buffer targets.
+//! The [`DrawIndicatorOps`] implementations for the buffer targets.
 
 use crate::buffer::raster::blend_pixel;
-use crate::ops::DrawProgressOps;
+use crate::ops::DrawIndicatorOps;
 use crate::ops::Gauge;
 use crate::ops::PROGRESS_BAR_BOTTOM_MARGIN;
 use crate::ops::ProgressBar;
@@ -16,7 +16,7 @@ use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::RotationRad;
 use smearor_commons_geometry::Vec2;
 
-impl DrawProgressOps for BufferViewMut<'_, Rgba> {
+impl DrawIndicatorOps for BufferViewMut<'_, Rgba> {
     /// Draw `bar`'s strip at the bottom of the image.
     fn draw_progress_bar(&mut self, bar: ProgressBar) -> Result<(), Self::Error> {
         let ProgressBar { value, color, height } = bar;

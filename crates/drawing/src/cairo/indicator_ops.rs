@@ -1,7 +1,7 @@
-//! The [`DrawProgressOps`] implementation for [`CairoTarget`].
+//! The [`DrawIndicatorOps`] implementation for [`CairoTarget`].
 
 use crate::cairo::CairoTarget;
-use crate::ops::DrawProgressOps;
+use crate::ops::DrawIndicatorOps;
 use crate::ops::Gauge;
 use crate::ops::PROGRESS_BAR_BOTTOM_MARGIN;
 use crate::ops::ProgressBar;
@@ -9,7 +9,7 @@ use smearor_commons_color::Color;
 use std::f64::consts::FRAC_PI_2;
 use std::f64::consts::TAU;
 
-impl DrawProgressOps for CairoTarget {
+impl DrawIndicatorOps for CairoTarget {
     /// The same strip the raster backend draws — `bar.height` tall,
     /// raised `PROGRESS_BAR_BOTTOM_MARGIN` off the bottom edge — as
     /// two rectangles: the filled fraction in `bar.color`, the rest

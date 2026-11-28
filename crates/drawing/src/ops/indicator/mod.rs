@@ -1,0 +1,269 @@
+//! The [`DrawIndicatorOps`] capability trait and its draw specs.
+//!
+//! Indicators are read-only value displays — they carry no interaction
+//! state (unlike the `DrawControlOps` widget family). New indicator
+//! specs land as one file per spec; methods that can be composed over
+//! the primitive ops come with a default implementation backends may
+//! override for a fused or prettier pass.
+
+mod gauge;
+mod meter;
+mod progress_bar;
+mod segment_gauge;
+mod spinner;
+mod status_dot;
+
+pub use gauge::Gauge;
+pub use meter::Meter;
+pub use progress_bar::PROGRESS_BAR_BOTTOM_MARGIN;
+pub use progress_bar::ProgressBar;
+pub use segment_gauge::SegmentGauge;
+pub use spinner::Spinner;
+pub use status_dot::StatusDot;
+
+use crate::ops::DrawBackend;
+use crate::ops::DrawPrimitiveOps;
+use crate::ops::FillCircle;
+use crate::ops::FillRect;
+use crate::ops::FillSector;
+use crate::ops::StrokeArc;
+use smearor_commons_geometry::Fraction;
+
+/// Fraction-based indicator drawing operations: progress bars,
+/// circular gauges and discrete or sweeping value displays. Values
+/// are clamped to `[0.0, 1.0]`.
+///
+/// Formerly `DrawProgressOps`; the old name stays reachable as a
+/// deprecated alias via [`crate::ops::DrawProgressOps`].
+pub trait DrawIndicatorOps: DrawBackend {
+    /// Draw `bar`'s strip at the bottom of the view.
+    fn draw_progress_bar(&mut self, bar: ProgressBar) -> Result<(), Self::Error>;
+
+    /// Draw `gauge`: a faint `track` ring plus a `color` arc starting
+    /// at 12 o'clock and sweeping `value` of a full turn clockwise
+    /// (sysinfo `draw_gauge` lineage, generalized to `Fraction`
+    /// semantics).
+    ///
+    /// Multi-arc gauges (network up/down) and threshold markers
+    /// (temperature) stay consumer-side policy built on this primitive.
+    fn draw_gauge(&mut self, gauge: Gauge) -> Result<(), Self::Error>;
+
+    /// Draw `gauge` as `round(value·count)` lit [`SegmentGauge`]
+    /// segments over a `track`-colored band.
+    ///
+    /// The default draws one [`FillSector`] for the band plus one per
+    /// lit segment — backends may override for a fused pass.
+    fn draw_segment_gauge(&mut self, gauge: SegmentGauge) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps,
+    {
+        default_segment_gauge(self, gauge)
+    }
+
+    /// Draw `meter` as `round(value·segments)` lit cells over a
+    /// `track`-colored cell row.
+    ///
+    /// The default draws one [`FillRect`] per cell in `track` then
+    /// overdraws the lit prefix in `color` — backends may override.
+    fn draw_meter(&mut self, meter: Meter) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps,
+    {
+        default_meter(self, meter)
+    }
+
+    /// Draw `spinner`'s arc sweeping `head` of a turn starting at
+    /// `angle`.
+    ///
+    /// The default draws one [`StrokeArc`] — backends may override.
+    fn draw_spinner(&mut self, spinner: Spinner) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps,
+    {
+        default_spinner(self, spinner)
+    }
+
+    /// Draw `dot` plus its optional `halo` ring.
+    ///
+    /// The default draws two [`FillCircle`]s — backends may override.
+    fn draw_status_dot(&mut self, dot: StatusDot) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps,
+    {
+        default_status_dot(self, dot)
+    }
+}
+
+fn default_segment_gauge<T: DrawIndicatorOps + DrawPrimitiveOps + ?Sized>(target: &mut T, gauge: SegmentGauge) -> Result<(), T::Error> {
+    target.fill_sector(FillSector::new(gauge.annulus, gauge.arc, gauge.track, 1.0))?;
+    for arc in gauge.arc.segments(gauge.count, gauge.gap).iter().take(gauge.filled_segments()) {
+        target.fill_sector(FillSector::new(gauge.annulus, *arc, gauge.color, 1.0))?;
+    }
+    Ok(())
+}
+
+fn default_meter<T: DrawIndicatorOps + DrawPrimitiveOps + ?Sized>(target: &mut T, meter: Meter) -> Result<(), T::Error> {
+    let cells = crate::ops::segments::segment_rects(meter.bounds, meter.orientation, meter.segments, meter.gap);
+    for cell in &cells {
+        target.fill_rect(FillRect::new(*cell, meter.track, 1.0))?;
+    }
+    for cell in cells.iter().take(meter.filled_segments()) {
+        target.fill_rect(FillRect::new(*cell, meter.color, 1.0))?;
+    }
+    Ok(())
+}
+
+fn default_spinner<T: DrawIndicatorOps + DrawPrimitiveOps + ?Sized>(target: &mut T, spinner: Spinner) -> Result<(), T::Error> {
+    if spinner.head.clamped() == Fraction::ZERO {
+        return Ok(());
+    }
+    target.stroke_arc(StrokeArc::new(spinner.circle, spinner.arc(), spinner.color, spinner.line_width, 1.0))
+}
+
+fn default_status_dot<T: DrawIndicatorOps + DrawPrimitiveOps + ?Sized>(target: &mut T, dot: StatusDot) -> Result<(), T::Error> {
+    if let Some(halo) = dot.halo {
+        target.fill_circle(FillCircle::new(dot.halo_circle(), halo, 1.0))?;
+    }
+    target.fill_circle(FillCircle::new(dot.circle, dot.color, 1.0))
+}
+
+impl<T: DrawIndicatorOps + ?Sized> DrawIndicatorOps for &mut T {
+    fn draw_progress_bar(&mut self, bar: ProgressBar) -> Result<(), Self::Error> {
+        (**self).draw_progress_bar(bar)
+    }
+
+    fn draw_gauge(&mut self, gauge: Gauge) -> Result<(), Self::Error> {
+        (**self).draw_gauge(gauge)
+    }
+
+    fn draw_segment_gauge(&mut self, gauge: SegmentGauge) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps,
+    {
+        default_segment_gauge(self, gauge)
+    }
+
+    fn draw_meter(&mut self, meter: Meter) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps,
+    {
+        default_meter(self, meter)
+    }
+
+    fn draw_spinner(&mut self, spinner: Spinner) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps,
+    {
+        default_spinner(self, spinner)
+    }
+
+    fn draw_status_dot(&mut self, dot: StatusDot) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps,
+    {
+        default_status_dot(self, dot)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ops::widget::Orientation;
+    use smearor_commons_buffer::PixelBuffer;
+    use smearor_commons_buffer::Rgba;
+    use smearor_commons_color::Color;
+    use smearor_commons_geometry::Annulus;
+    use smearor_commons_geometry::Arc;
+    use smearor_commons_geometry::Circle;
+    use smearor_commons_geometry::Pixels;
+    use smearor_commons_geometry::Rect;
+    use smearor_commons_geometry::RotationRad;
+    use smearor_commons_geometry::Size;
+    use smearor_commons_geometry::Vec2;
+
+    fn buffer() -> PixelBuffer<Rgba> {
+        PixelBuffer::<Rgba>::new(Size::new(160, 120))
+    }
+
+    fn painted(buffer: &PixelBuffer<Rgba>) -> usize {
+        buffer.pixels().as_chunks::<4>().0.iter().filter(|px| px.iter().any(|&b| b != 0)).count()
+    }
+
+    fn accent() -> Color<f64> {
+        Color::<f64>::new(0.2, 0.5, 0.9)
+    }
+
+    #[test]
+    fn draw_segment_gauge_lits_only_filled_prefix() {
+        let mut buffer = buffer();
+        let annulus = Annulus::new(Vec2::<Pixels>::new(80.0, 60.0), 30.0, 50.0);
+        buffer
+            .draw_segment_gauge(SegmentGauge::new(
+                annulus,
+                Arc::FULL,
+                12,
+                RotationRad::new(0.05),
+                Fraction::HALF,
+                accent(),
+                Color::<f64>::new(0.1, 0.1, 0.1),
+            ))
+            .unwrap();
+        assert!(painted(&buffer) > 0);
+    }
+
+    #[test]
+    fn draw_meter_renders_cells() {
+        let mut buffer = buffer();
+        buffer
+            .draw_meter(Meter::new(
+                Rect::new(Vec2::<Pixels>::new(10.0, 50.0), Vec2::<Pixels>::new(140.0, 12.0)),
+                Orientation::Horizontal,
+                10,
+                Pixels::new(2.0),
+                Fraction::new(0.6),
+                accent(),
+                Color::<f64>::new(0.1, 0.1, 0.1),
+            ))
+            .unwrap();
+        assert!(painted(&buffer) > 0);
+    }
+
+    #[test]
+    fn draw_spinner_renders_arc() {
+        let mut buffer = buffer();
+        buffer
+            .draw_spinner(Spinner::new(
+                Circle::new(Vec2::<Pixels>::new(80.0, 60.0), 30.0),
+                RotationRad::new(1.0),
+                Fraction::new(0.3),
+                accent(),
+                Pixels::new(4.0),
+            ))
+            .unwrap();
+        assert!(painted(&buffer) > 0);
+    }
+
+    #[test]
+    fn draw_spinner_zero_head_is_noop() {
+        let mut buffer = buffer();
+        buffer
+            .draw_spinner(Spinner::new(
+                Circle::new(Vec2::<Pixels>::new(80.0, 60.0), 30.0),
+                RotationRad::ZERO,
+                Fraction::ZERO,
+                accent(),
+                Pixels::new(4.0),
+            ))
+            .unwrap();
+        assert_eq!(painted(&buffer), 0);
+    }
+
+    #[test]
+    fn draw_status_dot_renders_disc_and_halo() {
+        let mut buffer = buffer();
+        buffer
+            .draw_status_dot(StatusDot::new(Circle::new(Vec2::<Pixels>::new(80.0, 60.0), 8.0), accent()).with_halo(accent().fade(0.3)))
+            .unwrap();
+        assert!(painted(&buffer) > 0);
+    }
+}

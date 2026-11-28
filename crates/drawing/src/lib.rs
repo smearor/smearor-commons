@@ -1,8 +1,9 @@
 //! Shared rendering vocabulary on pixel buffers.
 //!
 //! The vocabulary is split into per-capability traits —
-//! [`DrawPrimitiveOps`], [`DrawIconOps`], [`DrawTextOps`] and
-//! [`DrawProgressOps`] — so backends can implement them incrementally
+//! [`DrawPrimitiveOps`], [`DrawIconOps`], [`DrawTextOps`],
+//! [`DrawIndicatorOps`] and [`DrawControlOps`] — so backends can
+//! implement them incrementally
 //! and consumers can bound on exactly the capabilities they need.
 //! [`DrawOps`] bundles all of them as a supertrait for full-vocabulary
 //! bounds. All traits are implemented for `BufferViewMut`<`Rgba`> — the
@@ -53,12 +54,19 @@ pub use cairo::ViewSurface;
 pub use cairo::image_surface_from_buffer;
 #[cfg(feature = "cairo")]
 pub use cairo::pixel_buffer_from_surface;
+pub use ops::Button;
 pub use ops::Cap;
 pub use ops::Codepoint;
+pub use ops::ControlColors;
+pub use ops::ControlState;
+pub use ops::Dial;
 pub use ops::DrawBackend;
+pub use ops::DrawControlOps;
 pub use ops::DrawIconOps;
+pub use ops::DrawIndicatorOps;
 pub use ops::DrawOps;
 pub use ops::DrawPrimitiveOps;
+#[allow(deprecated)]
 pub use ops::DrawProgressOps;
 pub use ops::DrawTarget;
 pub use ops::DrawTextOps;
@@ -70,16 +78,25 @@ pub use ops::FillSectors;
 pub use ops::Gauge;
 pub use ops::Icon;
 pub use ops::IconGrid;
+pub use ops::Meter;
+pub use ops::Orientation;
 pub use ops::PROGRESS_BAR_BOTTOM_MARGIN;
+pub use ops::Panel;
 pub use ops::ProgressBar;
+pub use ops::SectorButton;
+pub use ops::SegmentGauge;
+pub use ops::Slider;
 #[cfg(feature = "png")]
 pub use ops::SnapshotOps;
+pub use ops::Spinner;
+pub use ops::StatusDot;
 pub use ops::StrokeArc;
 pub use ops::StrokeCircle;
 pub use ops::StrokePolygon;
 pub use ops::StrokePolyline;
 pub use ops::StrokeRect;
 pub use ops::StrokeSector;
+pub use ops::Toggle;
 pub use render_context::RenderContext;
 
 /// Re-exports all drawing capability traits — `use
@@ -87,10 +104,14 @@ pub use render_context::RenderContext;
 /// scope for method calls.
 pub mod prelude {
     pub use crate::ops::Codepoint;
+    pub use crate::ops::ControlState;
     pub use crate::ops::DrawBackend;
+    pub use crate::ops::DrawControlOps;
     pub use crate::ops::DrawIconOps;
+    pub use crate::ops::DrawIndicatorOps;
     pub use crate::ops::DrawOps;
     pub use crate::ops::DrawPrimitiveOps;
+    #[allow(deprecated)]
     pub use crate::ops::DrawProgressOps;
     pub use crate::ops::DrawTarget;
     pub use crate::ops::DrawTextOps;
@@ -101,10 +122,19 @@ pub mod prelude {
     pub use crate::ops::Gauge;
     pub use crate::ops::Icon;
     pub use crate::ops::IconGrid;
+    pub use crate::ops::Meter;
+    pub use crate::ops::Orientation;
     pub use crate::ops::PROGRESS_BAR_BOTTOM_MARGIN;
+    pub use crate::ops::Panel;
     pub use crate::ops::ProgressBar;
+    pub use crate::ops::SectorButton;
+    pub use crate::ops::SegmentGauge;
+    pub use crate::ops::Slider;
     #[cfg(feature = "png")]
     pub use crate::ops::SnapshotOps;
+    pub use crate::ops::Spinner;
+    pub use crate::ops::StatusDot;
     pub use crate::ops::StrokePolyline;
     pub use crate::ops::StrokeRect;
+    pub use crate::ops::Toggle;
 }
