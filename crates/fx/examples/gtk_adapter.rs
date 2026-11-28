@@ -26,6 +26,7 @@ use smearor_commons_fx::gtk::FxPlayer;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Size;
 use smearor_commons_geometry::Vec2;
+use smearor_commons_geometry::WidgetSizeExt;
 use std::time::Duration;
 
 const APP_ID: &str = "ai.devin.smearor.fx.gtk-adapter";
@@ -178,19 +179,15 @@ fn run_effect(board: &gtk4::Fixed, card: &GtkBox, _window: &adw::ApplicationWind
     };
     let layered = spec.build().layers() == Layers::SurfaceAndWindow;
     let scale = card.scale_factor().max(1) as u32;
-    let (card_x, card_y, card_w, card_h) = (
-        (CARD_POS.0 as u32) * scale,
-        (CARD_POS.1 as u32) * scale,
-        card.width() as u32 * scale,
-        card.height() as u32 * scale,
-    );
+    let (card_x, card_y) = ((CARD_POS.0 as u32) * scale, (CARD_POS.1 as u32) * scale);
+    let card_size = card.allocated_size().map(|v| v as u32 * scale);
 
     // surface = the board under the card, with the card hidden - the
     // backdrop the layered effects sample.
     card.set_visible(false);
     let surface = layered.then(|| {
         let board_buf = smearor_commons_fx::gtk::snapshot(board).unwrap_or_else(|_| PixelBuffer::<Rgba>::new(Size::new(1, 1)));
-        crop(&board_buf, card_x, card_y, card_w, card_h)
+        crop(&board_buf, card_x, card_y, card_size.x, card_size.y)
     });
 
     let player = FxPlayer::new();

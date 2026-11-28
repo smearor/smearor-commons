@@ -17,6 +17,7 @@ use smearor_commons_buffer::PixelBuffer;
 use smearor_commons_buffer::Rgba;
 use smearor_commons_drawing::image_surface_from_buffer;
 use smearor_commons_drawing::pixel_buffer_from_surface;
+use smearor_commons_geometry::WidgetSizeExt;
 use std::fs::File;
 use std::path::Path;
 
@@ -40,20 +41,20 @@ use std::path::Path;
 pub fn snapshot(widget: &impl IsA<Widget>) -> Result<PixelBuffer<Rgba>, FxError> {
     let widget = widget.upcast_ref::<Widget>();
     let scale = i64::from(widget.scale_factor()).max(1);
-    let width = i64::from(widget.width()) * scale;
-    let height = i64::from(widget.height()) * scale;
-    if width <= 0 || height <= 0 {
+    let logical = widget.allocated_size();
+    let device = logical.map(|v| i64::from(v) * scale);
+    if device.x <= 0 || device.y <= 0 {
         return Err(FxError::SnapshotEmpty);
     }
 
     let paintable = WidgetPaintable::new(Some(widget));
     let snapshot = Snapshot::new();
-    paintable.snapshot(&snapshot, f64::from(widget.width()), f64::from(widget.height()));
+    paintable.snapshot(&snapshot, f64::from(logical.x), f64::from(logical.y));
     let Some(node) = snapshot.to_node() else {
         return Err(FxError::SnapshotEmpty);
     };
 
-    let mut surface = ImageSurface::create(Format::ARgb32, width as i32, height as i32).map_err(|e| FxError::Cairo(e.to_string()))?;
+    let mut surface = ImageSurface::create(Format::ARgb32, device.x as i32, device.y as i32).map_err(|e| FxError::Cairo(e.to_string()))?;
     {
         let cr = Context::new(&surface).map_err(|e| FxError::Cairo(e.to_string()))?;
         if scale > 1 {

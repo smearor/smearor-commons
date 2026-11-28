@@ -13,6 +13,7 @@ use smearor_commons_fx::gtk::FxPlayOptions;
 use smearor_commons_fx::gtk::FxPlayer;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Size;
+use smearor_commons_geometry::WidgetSizeExt;
 use std::sync::OnceLock;
 use std::time::Duration;
 
@@ -51,7 +52,7 @@ fn snapshot_renders() {
 
     let buffer = smearor_commons_fx::gtk::snapshot(&label).unwrap_or_else(|e| panic!("snapshot failed: {e}"));
     let scale = label.scale_factor().max(1) as u32;
-    let expected = Size::new(label.width() as u32 * scale, label.height() as u32 * scale);
+    let expected = label.allocated_size().map(|v| v as u32 * scale);
     assert_eq!(buffer.size(), expected, "buffer size must be allocation x scale");
     assert!(buffer.pixels().as_chunks::<4>().0.iter().any(|p| p[3] > 0), "snapshot must contain non-transparent pixels");
 

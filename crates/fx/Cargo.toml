@@ -12,7 +12,7 @@ description = "Headless, serializable per-pixel effects for the Smearor ecosyste
 [features]
 default = []
 cairo = ["dep:cairo-rs", "dep:smearor-commons-drawing", "smearor-commons-drawing/cairo"]
-gtk4 = ["cairo", "smearor-commons-buffer/gtk4", "dep:gtk4"]
+gtk4 = ["cairo", "smearor-commons-buffer/gtk4", "smearor-commons-geometry/gtk4", "dep:gtk4"]
 schemars = ["dep:schemars", "smearor-commons-geometry/schemars", "smearor-commons-color/schemars"]
 rayon = ["dep:rayon"]
 
