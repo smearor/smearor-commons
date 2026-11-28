@@ -1,11 +1,11 @@
 //! Pointer wiring - `EventController` → `ctx.pointer` in uv space.
 
-use gtk4::prelude::Cast;
-use gtk4::prelude::WidgetExt;
-use gtk4::prelude::IsA;
-use gtk4::Widget;
 use gtk4::EventControllerMotion;
 use gtk4::GestureClick;
+use gtk4::Widget;
+use gtk4::prelude::Cast;
+use gtk4::prelude::IsA;
+use gtk4::prelude::WidgetExt;
 use smearor_commons_geometry::Vec2;
 use smearor_commons_geometry::WidgetSizeExt;
 use std::cell::Cell;
