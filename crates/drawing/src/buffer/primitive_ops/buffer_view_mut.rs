@@ -3,6 +3,7 @@
 
 use crate::buffer::raster::RasterOps;
 use crate::buffer::raster::blend_pixel;
+use crate::buffer::raster::for_each_row;
 use crate::ops::Cap;
 use crate::ops::DrawPrimitiveOps;
 use crate::ops::FillCircle;
@@ -44,11 +45,20 @@ impl<F: AlphaPixels> DrawPrimitiveOps for BufferViewMut<'_, F> {
                 let (x0, y0) = (clip.min.x.max(0), clip.min.y.max(0));
                 let size = self.size();
                 let (x1, y1) = (clip.max().x.min(size.x as i32), clip.max().y.min(size.y as i32));
-                for y in y0..y1 {
-                    for x in x0..x1 {
-                        let idx = y as usize * stride + x as usize * F::BYTES_PER_PIXEL;
-                        self.data_mut()[idx..idx + F::BYTES_PER_PIXEL].copy_from_slice(&pixel);
+                if x1 > x0 && y1 > y0 {
+                    // One patterned row memcpy'd per scanline — rows
+                    // are independent, so `for_each_row` can band them
+                    // across workers on large windows.
+                    let row_bytes = (x1 - x0) as usize * F::BYTES_PER_PIXEL;
+                    let mut row = vec![0; row_bytes];
+                    for chunk in row.chunks_exact_mut(F::BYTES_PER_PIXEL) {
+                        chunk.copy_from_slice(&pixel);
                     }
+                    let start = x0 as usize * F::BYTES_PER_PIXEL;
+                    let pixels = self.data_mut();
+                    for_each_row(pixels, stride, y0, y1, x1 - x0, |slice, _| {
+                        slice[start..start + row_bytes].copy_from_slice(&row);
+                    });
                 }
             }
             None => self.fill(&pixel),
@@ -91,16 +101,15 @@ impl<F: AlphaPixels> DrawPrimitiveOps for BufferViewMut<'_, F> {
             for chunk in row.chunks_exact_mut(F::BYTES_PER_PIXEL) {
                 F::write_pixel(chunk, color.r, color.g, color.b, color.a);
             }
-            for y in y0..y1 {
-                let start = y as usize * stride + row_start;
-                pixels[start..start + row_bytes].copy_from_slice(&row);
-            }
+            for_each_row(pixels, stride, y0, y1, x1 - x0, |slice, _| {
+                slice[row_start..row_start + row_bytes].copy_from_slice(&row);
+            });
         } else {
-            for y in y0..y1 {
+            for_each_row(pixels, stride, y0, y1, x1 - x0, |slice, _| {
                 for x in x0..x1 {
-                    blend_pixel::<F>(pixels, y as usize * stride + x as usize * F::BYTES_PER_PIXEL, color, alpha);
+                    blend_pixel::<F>(slice, x as usize * F::BYTES_PER_PIXEL, color, alpha);
                 }
-            }
+            });
         }
         Ok(())
     }
