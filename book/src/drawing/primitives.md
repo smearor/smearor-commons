@@ -5,7 +5,7 @@ each method takes a plain **spec struct**: geometry + `Color<f64>` +
 `Alpha`.
 
 <figure class="diagram">
-  <img src="img/primitives.svg" alt="Gallery of the primitive operations: fill_background, fill_rect, stroke_rect, fill_circle, fill_polygon, stroke_polyline, fill_sector, stroke_circle, stroke_arc, stroke_polygon, stroke_sector, fill_sectors">
+  <img src="img/primitives.svg" alt="Gallery of the primitive operations: fill_background, fill_rect, stroke_rect, fill_circle, fill_polygon, stroke_polyline, fill_sector, stroke_circle, stroke_arc, stroke_polygon, stroke_sector, fill_sectors, stroke_sectors, stroke_bezier">
   <figcaption>every spec = geometry + color + alpha — no builder, no state</figcaption>
 </figure>
 
@@ -36,9 +36,11 @@ target.fill_circle(FillCircle::new(circle, Color::new_rgba(0.86, 0.0, 0.45, 1.0)
 | `FillPolygon` | `Polygon<Pixels>` | even-odd fill |
 | `StrokePolygon` | `Polygon<Pixels>` | `line_width`; closed ring with a joined seam |
 | `StrokePolyline` | `Polyline<Pixels>` | `line_width`, `cap`; the path stays **open** |
+| `StrokeBezier` | `Vec<Vec2<Pixels>>` | de Casteljau `points` (2 line, 3 quad, 4 cubic); `cap` — cairo strokes quad/cubic natively, raster flattens via `BEZIER_SUBDIVISIONS` |
 | `FillSector` | `Annulus<Pixels>` + `Arc` | pie-ring wedges |
 | `StrokeSector` | `Annulus<Pixels>` + `Arc` | `line_width`; the closed sector boundary |
 | `FillSectors` | `Annulus<Pixels>` + `Arc` | `count` + `gap` partition via `Arc::segments`, `colors` cycled per sector |
+| `StrokeSectors` | `Annulus<Pixels>` + `Arc` | the batch twin: same partition, `line_width`, `colors` cycled |
 
 Open strokes end with a `Cap` — `Butt` (default, cut at the
 endpoint), `Round` (a semicircle past it — the progress-bar look) or
