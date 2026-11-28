@@ -16,6 +16,8 @@ impl BlitOps for PixelBuffer<Rgba> {
 mod tests {
     use super::*;
     use crate::ops::DrawPrimitiveOps;
+    use smearor_commons_buffer::PixelBuffer;
+    use smearor_commons_buffer::Rgba;
     use smearor_commons_color::Color;
     use smearor_commons_geometry::Size;
     use smearor_commons_geometry::Vec2;

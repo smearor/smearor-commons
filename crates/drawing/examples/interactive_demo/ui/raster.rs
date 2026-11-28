@@ -4,11 +4,9 @@
 use std::time::Duration;
 
 use cairo::Context;
-use cairo::Format;
-use cairo::ImageSurface;
+use smearor_commons_buffer::BgraPremultiplied;
 use smearor_commons_buffer::PixelBuffer;
-use smearor_commons_buffer::Rgba;
-use smearor_commons_drawing::copy_region_to_surface;
+use smearor_commons_drawing::ViewSurface;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::ScaleFactor;
 use smearor_commons_geometry::Size;
@@ -20,14 +18,13 @@ use crate::model::Demo;
 use crate::scene::SceneInput;
 use crate::scene::scene;
 
-/// A rasterized frame kept for re-blit — reused buffer, its uploaded
-/// surface and the zoom it was rendered for.
+/// A rasterized frame kept for re-blit — reused buffer and the zoom
+/// it was rendered for. The buffer is `BgraPremultiplied`, cairo's
+/// `ARgb32` layout, so a [`ViewSurface`] paints straight from its
+/// memory — no upload conversion at all.
 pub struct RasterFrame {
     /// The device-resolution pixels, reused while its size stays valid.
-    pub buffer: PixelBuffer<Rgba>,
-    /// The buffer's upload surface — kept across frames so damage
-    /// unions upload only their changed rows; `None` until rendered.
-    pub surface: Option<ImageSurface>,
+    pub buffer: PixelBuffer<BgraPremultiplied>,
     /// The zoom this frame was rendered at; a change forces a re-render.
     pub zoom: ScaleFactor,
     /// The inputs that produced `buffer` — diffed against the next
@@ -40,7 +37,6 @@ impl RasterFrame {
     pub fn new(device: Size<u32>) -> Self {
         Self {
             buffer: PixelBuffer::new(device),
-            surface: None,
             zoom: ScaleFactor::ONE,
             prev: None,
         }
@@ -80,27 +76,18 @@ impl RasterDraw<'_> {
                 _ => RasterFrame::new(device),
             };
             frame.zoom = self.zoom;
-            let dirty = scene(&mut frame.buffer, self.demo, self.secs, self.zoom, frame.prev.as_ref()).ok().flatten();
+            let _ = scene(&mut frame.buffer, self.demo, self.secs, self.zoom, frame.prev.as_ref());
             frame.prev = Some(SceneInput {
                 demo: *self.demo,
                 secs: self.secs,
                 z: self.zoom,
             });
-            if let Some(dirty) = dirty {
-                // Persistent surface — only the damage union is
-                // re-encoded; the rest keeps its accumulated pixels.
-                match frame.surface.as_ref() {
-                    Some(s) if s.width() == device.x as i32 && s.height() == device.y as i32 => {}
-                    _ => frame.surface = ImageSurface::create(Format::ARgb32, device.x as i32, device.y as i32).ok(),
-                }
-                if let Some(surface) = frame.surface.as_mut() {
-                    let _ = copy_region_to_surface(surface, &frame.buffer, dirty.to_i32_ceil());
-                }
-            }
             *self.cache = Some(frame);
         }
-        if let Some(surface) = self.cache.as_ref().and_then(|f| f.surface.as_ref())
-            && ctx.set_source_surface(surface, self.offset.x, self.offset.y).is_ok()
+        // Zero-copy blit: a ViewSurface over the buffer's memory.
+        if let Some(frame) = self.cache.as_mut()
+            && let Ok(view_surface) = ViewSurface::new(frame.buffer.view_mut())
+            && ctx.set_source_surface(view_surface.surface(), self.offset.x, self.offset.y).is_ok()
         {
             let _ = ctx.paint();
         }

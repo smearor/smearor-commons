@@ -3,13 +3,13 @@
 
 use crate::ops::DrawTextOps;
 use ab_glyph::FontVec;
+use smearor_commons_buffer::AlphaPixels;
 use smearor_commons_buffer::PixelBuffer;
-use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Vec2;
 
-impl DrawTextOps for PixelBuffer<Rgba> {
+impl<F: AlphaPixels> DrawTextOps for PixelBuffer<F> {
     fn draw_label(&mut self, font: Option<&FontVec>, text: &str, is_active: bool, text_color_override: Option<Color<f64>>) -> Result<(), Self::Error> {
         self.view_mut().draw_label(font, text, is_active, text_color_override)
     }
@@ -45,6 +45,7 @@ impl DrawTextOps for PixelBuffer<Rgba> {
 mod tests {
     use super::*;
     use smearor_commons_buffer::PixelBuffer;
+    use smearor_commons_buffer::Rgba;
     use smearor_commons_geometry::Size;
 
     #[test]

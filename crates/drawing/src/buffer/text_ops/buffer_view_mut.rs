@@ -9,15 +9,15 @@ use ab_glyph::FontVec;
 use ab_glyph::Glyph;
 use ab_glyph::PxScale;
 use ab_glyph::ScaleFont;
+use smearor_commons_buffer::AlphaPixels;
 use smearor_commons_buffer::BufferViewMut;
-use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Color;
 use smearor_commons_font::truncate_text_to_width;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Vec2;
 use tracing::debug;
 
-impl DrawTextOps for BufferViewMut<'_, Rgba> {
+impl<F: AlphaPixels> DrawTextOps for BufferViewMut<'_, F> {
     /// Draw a text label at the bottom of the image using the injected font.
     ///
     /// Falls back to the built-in bitmap renderer when `font` is `None`.
@@ -146,12 +146,13 @@ mod tests {
     use nerd_fonts_rs::fonts::label_font;
     use nerd_fonts_rs::fonts::nerd_font;
     use smearor_commons_buffer::PixelBuffer;
+    use smearor_commons_buffer::Rgba;
     use smearor_commons_geometry::Size;
 
     #[test]
     fn draw_label_renders_pixels() {
         let size = Size::new(96, 96);
-        let mut buf = PixelBuffer::new(size);
+        let mut buf = PixelBuffer::<Rgba>::new(size);
         buf.view_mut().draw_label(label_font().or_else(nerd_font), "hello", true, None);
 
         let non_zero = buf.pixels().as_chunks::<4>().0.iter().filter(|px| px.iter().any(|&b| b != 0)).count();
@@ -161,7 +162,7 @@ mod tests {
     #[test]
     fn draw_label_with_color_override() {
         let size = Size::new(96, 96);
-        let mut buf = PixelBuffer::new(size);
+        let mut buf = PixelBuffer::<Rgba>::new(size);
         let color = Color::<f64>::new(1.0, 0.0, 0.0);
         buf.view_mut().draw_label(label_font().or_else(nerd_font), "test", false, Some(color));
 
@@ -172,7 +173,7 @@ mod tests {
     #[test]
     fn draw_label_empty_string_does_not_render() {
         let size = Size::new(32, 32);
-        let mut buf = PixelBuffer::new(size);
+        let mut buf = PixelBuffer::<Rgba>::new(size);
         buf.view_mut().draw_label(label_font().or_else(nerd_font), "", false, None);
 
         assert!(buf.pixels().iter().all(|&p| p == 0), "no pixels should be rendered for empty string");
@@ -181,7 +182,7 @@ mod tests {
     #[test]
     fn draw_label_without_font_uses_bitmap_fallback() {
         let size = Size::new(64, 16);
-        let mut buf = PixelBuffer::new(size);
+        let mut buf = PixelBuffer::<Rgba>::new(size);
         buf.view_mut().draw_label(None, "AB", false, None).unwrap();
 
         let non_zero = buf.pixels().as_chunks::<4>().0.iter().filter(|px| px.iter().any(|&b| b != 0)).count();
@@ -191,7 +192,7 @@ mod tests {
     #[test]
     fn draw_text_centered_renders_pixels() {
         let size = Size::new(96, 96);
-        let mut buf = PixelBuffer::new(size);
+        let mut buf = PixelBuffer::<Rgba>::new(size);
         let color = Color::<u8>::new(255, 255, 255);
         buf.view_mut()
             .draw_text_centered(label_font().or_else(nerd_font), "center", Pixels::new(size.y as f32 / 2.0), Pixels::new(16.0), color);
@@ -203,7 +204,7 @@ mod tests {
     #[test]
     fn draw_text_centered_accepts_color_f64() {
         let size = Size::new(64, 64);
-        let mut buf = PixelBuffer::new(size);
+        let mut buf = PixelBuffer::<Rgba>::new(size);
         let color_f64 = Color::<f64>::new(0.0, 1.0, 0.0);
         buf.view_mut()
             .draw_text_centered(label_font().or_else(nerd_font), "abc", Pixels::new(32.0), Pixels::new(12.0), color_f64);
@@ -215,7 +216,7 @@ mod tests {
     #[test]
     fn draw_text_centered_empty_string_does_not_render() {
         let size = Size::new(32, 32);
-        let mut buf = PixelBuffer::new(size);
+        let mut buf = PixelBuffer::<Rgba>::new(size);
         let color = Color::<u8>::new(255, 255, 255);
         buf.view_mut()
             .draw_text_centered(label_font().or_else(nerd_font), "", Pixels::new(16.0), Pixels::new(12.0), color);
@@ -226,7 +227,7 @@ mod tests {
     #[test]
     fn draw_text_centered_truncates_long_text() {
         let size = Size::new(32, 32);
-        let mut buf = PixelBuffer::new(size);
+        let mut buf = PixelBuffer::<Rgba>::new(size);
         let color = Color::<u8>::new(255, 255, 255);
         let long_text = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
         buf.view_mut()
@@ -239,7 +240,7 @@ mod tests {
     #[test]
     fn draw_text_centered_without_font_uses_bitmap_fallback() {
         let size = Size::new(64, 16);
-        let mut buf = PixelBuffer::new(size);
+        let mut buf = PixelBuffer::<Rgba>::new(size);
         let color = Color::<u8>::new(255, 255, 255);
         buf.view_mut().draw_text_centered(None, "AB", Pixels::new(8.0), Pixels::new(12.0), color);
 

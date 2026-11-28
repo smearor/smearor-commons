@@ -65,12 +65,13 @@ use tracing::debug;
 /// use nerd_fonts_rs::fonts::label_font;
 /// use nerd_fonts_rs::fonts::nerd_font;
 /// use smearor_commons_buffer::PixelBuffer;
+/// use smearor_commons_buffer::Rgba;
 /// use smearor_commons_color::Color;
 /// use smearor_commons_drawing::RenderContext;
 /// use smearor_commons_geometry::Fraction;
 /// use smearor_commons_geometry::Size;
 ///
-/// let mut buf = PixelBuffer::new(Size::new(96, 96));
+/// let mut buf = PixelBuffer::<Rgba>::new(Size::new(96, 96));
 /// let mut ctx = RenderContext::new(&mut buf)
 ///     .icon_font(nerd_font())
 ///     .label_font(label_font())
@@ -458,6 +459,7 @@ mod tests {
     use nerd_fonts_rs::fonts::label_font;
     use nerd_fonts_rs::fonts::nerd_font;
     use smearor_commons_buffer::PixelBuffer;
+    use smearor_commons_buffer::Rgba;
 
     fn resolve_codepoint(name: &str) -> Option<char> {
         NerdFonts::codepoint(name).map(|c| c.as_char())
@@ -466,7 +468,7 @@ mod tests {
     #[test]
     fn render_context_fill_background_applies_configured_color() {
         let size = Size::new(4, 4);
-        let mut buf = PixelBuffer::new(size);
+        let mut buf = PixelBuffer::<Rgba>::new(size);
         let color = Color::<f64>::new(50.0 / 255.0, 60.0 / 255.0, 70.0 / 255.0);
         let expected: [u8; 4] = Color::<u8>::from(color).into();
 
@@ -480,7 +482,7 @@ mod tests {
 
     #[test]
     fn render_context_fill_background_noop_without_color() {
-        let mut buf = PixelBuffer::new(Size::new(2, 2));
+        let mut buf = PixelBuffer::<Rgba>::new(Size::new(2, 2));
         buf.pixels_mut().fill(10);
 
         let mut ctx = RenderContext::new(&mut buf);
@@ -491,7 +493,7 @@ mod tests {
 
     #[test]
     fn render_context_builder_methods_set_fields() {
-        let mut buf = PixelBuffer::new(Size::new(2, 2));
+        let mut buf = PixelBuffer::<Rgba>::new(Size::new(2, 2));
         let bg = Color::<f64>::new_rgba(1.0 / 255.0, 2.0 / 255.0, 3.0 / 255.0, 4.0 / 255.0);
         let ic = Color::<f64>::new_rgba(5.0 / 255.0, 6.0 / 255.0, 7.0 / 255.0, 8.0 / 255.0);
         let tc = Color::<f64>::new_rgba(9.0 / 255.0, 10.0 / 255.0, 11.0 / 255.0, 12.0 / 255.0);
@@ -515,7 +517,7 @@ mod tests {
 
     #[test]
     fn render_context_draw_icon_by_name_renders() {
-        let mut buf = PixelBuffer::new(Size::new(64, 64));
+        let mut buf = PixelBuffer::<Rgba>::new(Size::new(64, 64));
         let mut ctx = RenderContext::new(&mut buf).icon_font(nerd_font()).active(true);
         ctx.draw_icon_by_name("nf-fa-gamepad", resolve_codepoint).unwrap();
 
@@ -525,7 +527,7 @@ mod tests {
 
     #[test]
     fn render_context_draw_label_renders() {
-        let mut buf = PixelBuffer::new(Size::new(96, 96));
+        let mut buf = PixelBuffer::<Rgba>::new(Size::new(96, 96));
         let mut ctx = RenderContext::new(&mut buf).label_font(label_font().or_else(nerd_font));
         ctx.draw_label("hello").unwrap();
 
@@ -538,11 +540,12 @@ mod tests {
 mod generic_target_tests {
     use super::*;
     use smearor_commons_buffer::PixelBuffer;
+    use smearor_commons_buffer::Rgba;
 
     #[test]
     fn render_context_works_over_owned_view_target() {
         // T = BufferViewMut: the context owns the view, no &mut buffer borrow.
-        let mut buf = PixelBuffer::new(Size::new(8, 8));
+        let mut buf = PixelBuffer::<Rgba>::new(Size::new(8, 8));
         let color = Color::<f64>::new(1.0, 0.0, 0.0);
         {
             let mut ctx = RenderContext::new(buf.view_mut()).background(color);
@@ -558,7 +561,7 @@ mod generic_target_tests {
     fn render_context_works_over_mut_reference_target() {
         // T = &mut PixelBuffer: the &mut-T forwarding impls keep the
         // original constructor shape working.
-        let mut buf = PixelBuffer::new(Size::new(4, 4));
+        let mut buf = PixelBuffer::<Rgba>::new(Size::new(4, 4));
         let color = Color::<f64>::new(0.0, 1.0, 0.0);
         {
             let mut ctx = RenderContext::new(&mut buf).background(color);

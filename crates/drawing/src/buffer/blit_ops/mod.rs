@@ -47,7 +47,7 @@ pub(crate) fn blit_into_view(view: &mut BufferViewMut<'_, Rgba>, source: &PixelB
             };
             let color = Color::<u8>::new_rgba(sample[0], sample[1], sample[2], sample[3]);
             let idx = y as usize * stride + x as usize * Rgba::BYTES_PER_PIXEL;
-            blend_pixel(pixels, idx, color, Alpha::OPAQUE);
+            blend_pixel::<Rgba>(pixels, idx, color, Alpha::OPAQUE);
         }
     }
     Ok(())

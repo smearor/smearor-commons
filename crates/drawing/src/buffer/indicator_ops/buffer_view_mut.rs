@@ -5,9 +5,8 @@ use crate::ops::DrawIndicatorOps;
 use crate::ops::Gauge;
 use crate::ops::PROGRESS_BAR_BOTTOM_MARGIN;
 use crate::ops::ProgressBar;
+use smearor_commons_buffer::AlphaPixels;
 use smearor_commons_buffer::BufferViewMut;
-use smearor_commons_buffer::PixelFormat;
-use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Alpha;
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Annulus;
@@ -16,7 +15,7 @@ use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::RotationRad;
 use smearor_commons_geometry::Vec2;
 
-impl DrawIndicatorOps for BufferViewMut<'_, Rgba> {
+impl<F: AlphaPixels> DrawIndicatorOps for BufferViewMut<'_, F> {
     /// Draw `bar`'s strip at the bottom of the image.
     fn draw_progress_bar(&mut self, bar: ProgressBar) -> Result<(), Self::Error> {
         let ProgressBar { value, color, height } = bar;
@@ -27,15 +26,15 @@ impl DrawIndicatorOps for BufferViewMut<'_, Rgba> {
         let color: Color<u8> = color.into();
         let bar_y = size.y.saturating_sub(bar_height + PROGRESS_BAR_BOTTOM_MARGIN as u32);
         let fill_width = ((size.x as f64 * value.clamped().as_f64()) as u32).min(size.x);
-        let mut pixel = [0; Rgba::BYTES_PER_PIXEL];
-        let mut track = [0; Rgba::BYTES_PER_PIXEL];
-        Rgba::write_pixel(&mut pixel, color.r, color.g, color.b, color.a);
-        Rgba::write_pixel(&mut track, color.r / 3, color.g / 3, color.b / 3, 255);
+        let mut pixel = [0; 4];
+        let mut track = [0; 4];
+        F::write_pixel(&mut pixel, color.r, color.g, color.b, color.a);
+        F::write_pixel(&mut track, color.r / 3, color.g / 3, color.b / 3, 255);
 
         for y in bar_y..(bar_y + bar_height).min(size.y) {
             for x in 0..size.x {
-                let idx = y as usize * stride + x as usize * Rgba::BYTES_PER_PIXEL;
-                pixels[idx..idx + Rgba::BYTES_PER_PIXEL].copy_from_slice(if x < fill_width { &pixel } else { &track });
+                let idx = y as usize * stride + x as usize * F::BYTES_PER_PIXEL;
+                pixels[idx..idx + F::BYTES_PER_PIXEL].copy_from_slice(if x < fill_width { &pixel } else { &track });
             }
         }
         Ok(())
@@ -74,9 +73,9 @@ impl DrawIndicatorOps for BufferViewMut<'_, Rgba> {
             for x in x0..x1 {
                 let point = Vec2::<Pixels>::new(x as f64 + 0.5, y as f64 + 0.5);
                 if annulus.contains(&point) {
-                    let idx = y as usize * stride + x as usize * Rgba::BYTES_PER_PIXEL;
+                    let idx = y as usize * stride + x as usize * F::BYTES_PER_PIXEL;
                     let fill = if arc.contains((point - center).direction()) { color } else { track };
-                    blend_pixel(pixels, idx, fill, Alpha::default());
+                    blend_pixel::<F>(pixels, idx, fill, Alpha::default());
                 }
             }
         }
@@ -88,13 +87,15 @@ impl DrawIndicatorOps for BufferViewMut<'_, Rgba> {
 mod tests {
     use super::*;
     use smearor_commons_buffer::PixelBuffer;
+    use smearor_commons_buffer::PixelFormat;
+    use smearor_commons_buffer::Rgba;
     use smearor_commons_geometry::Fraction;
     use smearor_commons_geometry::Size;
 
     #[test]
     fn draw_progress_bar_full_fill() {
         let size = Size::new(8, 8);
-        let mut buf = PixelBuffer::new(size);
+        let mut buf = PixelBuffer::<Rgba>::new(size);
         let color = Color::<u8>::new(255, 0, 0);
         buf.view_mut()
             .draw_progress_bar(ProgressBar::new(Fraction::new(1.0), color, Pixels::new(4.0)))
@@ -115,7 +116,7 @@ mod tests {
     #[test]
     fn draw_progress_bar_half_fill() {
         let size = Size::new(8, 8);
-        let mut buf = PixelBuffer::new(size);
+        let mut buf = PixelBuffer::<Rgba>::new(size);
         let color = Color::<u8>::new(255, 0, 0);
         buf.view_mut()
             .draw_progress_bar(ProgressBar::new(Fraction::new(0.5), color, Pixels::new(4.0)))
@@ -142,7 +143,7 @@ mod tests {
     #[test]
     fn draw_progress_bar_zero_fill() {
         let size = Size::new(4, 8);
-        let mut buf = PixelBuffer::new(size);
+        let mut buf = PixelBuffer::<Rgba>::new(size);
         let color = Color::<u8>::new(100, 200, 50);
         buf.view_mut()
             .draw_progress_bar(ProgressBar::new(Fraction::new(0.0), color, Pixels::new(4.0)))
@@ -164,7 +165,7 @@ mod tests {
     #[test]
     fn draw_progress_bar_clamps_value_above_one() {
         let size = Size::new(4, 8);
-        let mut buf = PixelBuffer::new(size);
+        let mut buf = PixelBuffer::<Rgba>::new(size);
         let color = Color::<u8>::new(255, 255, 255);
         buf.view_mut()
             .draw_progress_bar(ProgressBar::new(Fraction::new(2.0), color, Pixels::new(4.0)))
@@ -185,7 +186,7 @@ mod tests {
     #[test]
     fn draw_progress_bar_clamps_negative_value() {
         let size = Size::new(4, 8);
-        let mut buf = PixelBuffer::new(size);
+        let mut buf = PixelBuffer::<Rgba>::new(size);
         let color = Color::<u8>::new(255, 255, 255);
         buf.view_mut()
             .draw_progress_bar(ProgressBar::new(Fraction::new(-1.0), color, Pixels::new(4.0)))
@@ -205,7 +206,7 @@ mod tests {
     #[test]
     fn draw_progress_bar_accepts_color_f64() {
         let size = Size::new(4, 8);
-        let mut buf = PixelBuffer::new(size);
+        let mut buf = PixelBuffer::<Rgba>::new(size);
         let color_f64 = Color::<f64>::new(1.0, 0.0, 0.0);
         buf.view_mut()
             .draw_progress_bar(ProgressBar::new(Fraction::new(1.0), color_f64, Pixels::new(4.0)))
@@ -234,6 +235,7 @@ mod tests {
 mod gauge_tests {
     use super::*;
     use smearor_commons_buffer::PixelBuffer;
+    use smearor_commons_buffer::Rgba;
     use smearor_commons_geometry::Fraction;
     use smearor_commons_geometry::Size;
 
@@ -244,7 +246,7 @@ mod gauge_tests {
 
     #[test]
     fn draw_gauge_renders_ring() {
-        let mut buf = PixelBuffer::new(Size::new(40, 40));
+        let mut buf = PixelBuffer::<Rgba>::new(Size::new(40, 40));
         buf.draw_gauge(Gauge::new(
             Vec2::<Pixels, f32>::new(20.0, 20.0),
             Pixels::new(14.0f32),
@@ -266,7 +268,7 @@ mod gauge_tests {
 
     #[test]
     fn draw_gauge_half_turn_splits_arc_and_track() {
-        let mut buf = PixelBuffer::new(Size::new(40, 40));
+        let mut buf = PixelBuffer::<Rgba>::new(Size::new(40, 40));
         buf.draw_gauge(Gauge::new(
             Vec2::<Pixels, f32>::new(20.0, 20.0),
             Pixels::new(14.0f32),
@@ -289,7 +291,7 @@ mod gauge_tests {
 
     #[test]
     fn draw_gauge_clamps_out_of_range_values() {
-        let mut buf = PixelBuffer::new(Size::new(40, 40));
+        let mut buf = PixelBuffer::<Rgba>::new(Size::new(40, 40));
         buf.draw_gauge(Gauge::new(
             Vec2::<Pixels, f32>::new(20.0, 20.0),
             Pixels::new(14.0f32),

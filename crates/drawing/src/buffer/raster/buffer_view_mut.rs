@@ -7,9 +7,8 @@ use crate::ops::DrawTarget;
 use ab_glyph::Font;
 use ab_glyph::FontVec;
 use ab_glyph::Glyph;
+use smearor_commons_buffer::AlphaPixels;
 use smearor_commons_buffer::BufferViewMut;
-use smearor_commons_buffer::PixelFormat;
-use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Alpha;
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Annulus;
@@ -20,7 +19,7 @@ use smearor_commons_geometry::Rect;
 use smearor_commons_geometry::Segment;
 use smearor_commons_geometry::Vec2;
 
-impl RasterOps for BufferViewMut<'_, Rgba> {
+impl<F: AlphaPixels> RasterOps for BufferViewMut<'_, F> {
     /// Draw a single glyph onto the view with alpha blending.
     fn draw_glyph(&mut self, font: &FontVec, glyph: &Glyph, color: Color<u8>) {
         let size = self.size();
@@ -37,8 +36,8 @@ impl RasterOps for BufferViewMut<'_, Rgba> {
             outline.draw(|gx, gy, coverage| {
                 let p = pos + Vec2::<Pixels, i32>::new(gx as i32, gy as i32);
                 if p.x >= clip.min.x && p.x < clip.max().x && p.y >= clip.min.y && p.y < clip.max().y {
-                    let idx = p.y as usize * stride + p.x as usize * Rgba::BYTES_PER_PIXEL;
-                    blend_pixel(pixels, idx, color, Alpha::new(f64::from(coverage)));
+                    let idx = p.y as usize * stride + p.x as usize * F::BYTES_PER_PIXEL;
+                    blend_pixel::<F>(pixels, idx, color, Alpha::new(f64::from(coverage)));
                 }
             });
         }
@@ -64,8 +63,8 @@ impl RasterOps for BufferViewMut<'_, Rgba> {
                     if x + dx < size.x && start.y + dy < size.y {
                         let (px, py) = ((x + dx) as i32, (start.y + dy) as i32);
                         if px >= clip.min.x && px < clip.max().x && py >= clip.min.y && py < clip.max().y {
-                            let idx = (start.y + dy) as usize * stride + (x + dx) as usize * Rgba::BYTES_PER_PIXEL;
-                            Rgba::write_pixel(&mut pixels[idx..idx + Rgba::BYTES_PER_PIXEL], color.r, color.g, color.b, color.a);
+                            let idx = (start.y + dy) as usize * stride + (x + dx) as usize * F::BYTES_PER_PIXEL;
+                            F::write_pixel(&mut pixels[idx..idx + F::BYTES_PER_PIXEL], color.r, color.g, color.b, color.a);
                         }
                     }
                 }
@@ -92,8 +91,8 @@ impl RasterOps for BufferViewMut<'_, Rgba> {
         for y in y0..y1 {
             for x in x0..x1 {
                 if shape(&Vec2::<Pixels>::new(x as f64 + 0.5, y as f64 + 0.5)) {
-                    let idx = y as usize * stride + x as usize * Rgba::BYTES_PER_PIXEL;
-                    blend_pixel(pixels, idx, color, alpha);
+                    let idx = y as usize * stride + x as usize * F::BYTES_PER_PIXEL;
+                    blend_pixel::<F>(pixels, idx, color, alpha);
                 }
             }
         }
@@ -146,7 +145,7 @@ impl RasterOps for BufferViewMut<'_, Rgba> {
                 if span1 <= span0 {
                     continue;
                 }
-                write_span(pixels, row + span0 as usize * Rgba::BYTES_PER_PIXEL, (span1 - span0) as usize, color, alpha);
+                write_span::<F>(pixels, row + span0 as usize * F::BYTES_PER_PIXEL, (span1 - span0) as usize, color, alpha);
             }
         }
     }
@@ -221,7 +220,7 @@ impl RasterOps for BufferViewMut<'_, Rgba> {
                 if full {
                     let (xs, xe) = (((span_lo - 0.5).ceil() as i32).max(x0), ((span_hi - 0.5).floor() as i32 + 1).min(x1));
                     if xe > xs {
-                        write_span(pixels, row + xs as usize * Rgba::BYTES_PER_PIXEL, (xe - xs) as usize, color, alpha);
+                        write_span::<F>(pixels, row + xs as usize * F::BYTES_PER_PIXEL, (xe - xs) as usize, color, alpha);
                     }
                     continue;
                 }
@@ -237,7 +236,7 @@ impl RasterOps for BufferViewMut<'_, Rgba> {
                         // translucent fill never blends a pixel twice.
                         let (xs, xe) = (((prev - 0.5).ceil() as i32).max(x0), ((boundary - 0.5).ceil() as i32).min(x1));
                         if xe > xs {
-                            write_span(pixels, row + xs as usize * Rgba::BYTES_PER_PIXEL, (xe - xs) as usize, color, alpha);
+                            write_span::<F>(pixels, row + xs as usize * F::BYTES_PER_PIXEL, (xe - xs) as usize, color, alpha);
                         }
                     }
                     prev = boundary;
@@ -321,7 +320,7 @@ impl RasterOps for BufferViewMut<'_, Rgba> {
             if hi >= lo {
                 let (xs, xe) = (((lo - 0.5).ceil() as i32).max(x0), ((hi - 0.5).floor() as i32 + 1).min(x1));
                 if xe > xs {
-                    write_span(pixels, y as usize * stride + xs as usize * Rgba::BYTES_PER_PIXEL, (xe - xs) as usize, color, alpha);
+                    write_span::<F>(pixels, y as usize * stride + xs as usize * F::BYTES_PER_PIXEL, (xe - xs) as usize, color, alpha);
                 }
             }
         }
@@ -332,6 +331,7 @@ impl RasterOps for BufferViewMut<'_, Rgba> {
 mod tests {
     use super::*;
     use smearor_commons_buffer::PixelBuffer;
+    use smearor_commons_buffer::Rgba;
     use smearor_commons_geometry::Size;
 
     #[test]

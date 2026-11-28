@@ -12,11 +12,11 @@ use crate::ops::StrokePolygon;
 use crate::ops::StrokePolyline;
 use crate::ops::StrokeRect;
 use crate::ops::StrokeSector;
+use smearor_commons_buffer::AlphaPixels;
 use smearor_commons_buffer::PixelBuffer;
-use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Color;
 
-impl DrawPrimitiveOps for PixelBuffer<Rgba> {
+impl<F: AlphaPixels> DrawPrimitiveOps for PixelBuffer<F> {
     fn fill_background(&mut self, color: impl Into<Color<u8>>) -> Result<(), Self::Error> {
         self.view_mut().fill_background(color)
     }

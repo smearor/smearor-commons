@@ -21,6 +21,7 @@ use smearor_commons_buffer::BgraPremultiplied;
 use smearor_commons_buffer::BufferViewMut;
 use smearor_commons_buffer::PixelBuffer;
 use smearor_commons_buffer::PixelFormat;
+use smearor_commons_buffer::PixelFormatId;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Rect;
 use smearor_commons_geometry::Size;
@@ -157,9 +158,15 @@ pub fn copy_region_to_surface<F: PixelFormat>(surface: &mut ImageSurface, buffer
         for y in y0..y1 {
             let src = &buffer.pixels()[y as usize * row_bytes + x0 as usize * F::BYTES_PER_PIXEL..];
             let dst = &mut data[y as usize * stride + x0 as usize * BgraPremultiplied::BYTES_PER_PIXEL..];
-            for (s, d) in src.chunks_exact(F::BYTES_PER_PIXEL).take(span).zip(dst.as_chunks_mut::<4>().0.iter_mut()) {
-                let [r, g, b, a] = F::read_pixel(s);
-                BgraPremultiplied::write_pixel(d, r, g, b, a);
+            if F::ID == PixelFormatId::BgraPremultiplied {
+                // Same layout — the damage row copies raw, no per-pixel
+                // roundtrip through the straight-alpha contract.
+                dst[..span * 4].copy_from_slice(&src[..span * 4]);
+            } else {
+                for (s, d) in src.chunks_exact(F::BYTES_PER_PIXEL).take(span).zip(dst.as_chunks_mut::<4>().0.iter_mut()) {
+                    let [r, g, b, a] = F::read_pixel(s);
+                    BgraPremultiplied::write_pixel(d, r, g, b, a);
+                }
             }
         }
     }

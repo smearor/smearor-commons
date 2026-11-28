@@ -15,9 +15,8 @@ use crate::ops::StrokePolygon;
 use crate::ops::StrokePolyline;
 use crate::ops::StrokeRect;
 use crate::ops::StrokeSector;
+use smearor_commons_buffer::AlphaPixels;
 use smearor_commons_buffer::BufferViewMut;
-use smearor_commons_buffer::PixelFormat;
-use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Alpha;
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Annulus;
@@ -27,7 +26,7 @@ use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Segment;
 use smearor_commons_geometry::Vec2;
 
-impl DrawPrimitiveOps for BufferViewMut<'_, Rgba> {
+impl<F: AlphaPixels> DrawPrimitiveOps for BufferViewMut<'_, F> {
     /// Fill the entire view with a solid background color.
     ///
     /// Packed views reinterpret the `&mut [u8]` data as `&mut [u32]` (RGBA
@@ -36,8 +35,8 @@ impl DrawPrimitiveOps for BufferViewMut<'_, Rgba> {
     /// and leave row padding untouched.
     fn fill_background(&mut self, color: impl Into<Color<u8>>) -> Result<(), Self::Error> {
         let color: Color<u8> = color.into();
-        let mut pixel = [0; Rgba::BYTES_PER_PIXEL];
-        Rgba::write_pixel(&mut pixel, color.r, color.g, color.b, color.a);
+        let mut pixel = [0; 4];
+        F::write_pixel(&mut pixel, color.r, color.g, color.b, color.a);
         match self.clip_bounds() {
             // Clipped: write the pixel inside the scissor rows only.
             Some(clip) => {
@@ -47,8 +46,8 @@ impl DrawPrimitiveOps for BufferViewMut<'_, Rgba> {
                 let (x1, y1) = (clip.max().x.min(size.x as i32), clip.max().y.min(size.y as i32));
                 for y in y0..y1 {
                     for x in x0..x1 {
-                        let idx = y as usize * stride + x as usize * Rgba::BYTES_PER_PIXEL;
-                        self.data_mut()[idx..idx + Rgba::BYTES_PER_PIXEL].copy_from_slice(&pixel);
+                        let idx = y as usize * stride + x as usize * F::BYTES_PER_PIXEL;
+                        self.data_mut()[idx..idx + F::BYTES_PER_PIXEL].copy_from_slice(&pixel);
                     }
                 }
             }
@@ -84,13 +83,13 @@ impl DrawPrimitiveOps for BufferViewMut<'_, Rgba> {
 
         let stride = self.stride().as_usize();
         let pixels = self.data_mut();
-        let row_start = x0 as usize * Rgba::BYTES_PER_PIXEL;
-        let row_bytes = (x1 - x0) as usize * Rgba::BYTES_PER_PIXEL;
+        let row_start = x0 as usize * F::BYTES_PER_PIXEL;
+        let row_bytes = (x1 - x0) as usize * F::BYTES_PER_PIXEL;
         if effective.is_opaque() {
             // memcpy path: one patterned row, blitted per scanline.
             let mut row = vec![0; row_bytes];
-            for chunk in row.as_chunks_mut::<{ Rgba::BYTES_PER_PIXEL }>().0 {
-                Rgba::write_pixel(chunk, color.r, color.g, color.b, color.a);
+            for chunk in row.chunks_exact_mut(F::BYTES_PER_PIXEL) {
+                F::write_pixel(chunk, color.r, color.g, color.b, color.a);
             }
             for y in y0..y1 {
                 let start = y as usize * stride + row_start;
@@ -99,7 +98,7 @@ impl DrawPrimitiveOps for BufferViewMut<'_, Rgba> {
         } else {
             for y in y0..y1 {
                 for x in x0..x1 {
-                    blend_pixel(pixels, y as usize * stride + x as usize * Rgba::BYTES_PER_PIXEL, color, alpha);
+                    blend_pixel::<F>(pixels, y as usize * stride + x as usize * F::BYTES_PER_PIXEL, color, alpha);
                 }
             }
         }
@@ -284,6 +283,7 @@ mod tests {
     use crate::ops::StrokeSectors;
     use smearor_commons_buffer::BufferMetadata;
     use smearor_commons_buffer::PixelBuffer;
+    use smearor_commons_buffer::Rgba;
     use smearor_commons_buffer::Stride;
     use smearor_commons_geometry::Annulus;
     use smearor_commons_geometry::Arc;
@@ -296,7 +296,7 @@ mod tests {
 
     #[test]
     fn fill_background_fills_all_pixels() {
-        let mut buf = PixelBuffer::new(Size::new(4, 3));
+        let mut buf = PixelBuffer::<Rgba>::new(Size::new(4, 3));
         let color = Color::<f64>::new(10.0 / 255.0, 20.0 / 255.0, 30.0 / 255.0);
         let expected: [u8; 4] = Color::<u8>::from(color).into();
         buf.view_mut().fill_background(color).unwrap();
@@ -308,7 +308,7 @@ mod tests {
 
     #[test]
     fn fill_background_single_pixel() {
-        let mut buf = PixelBuffer::new(Size::new(1, 1));
+        let mut buf = PixelBuffer::<Rgba>::new(Size::new(1, 1));
         let color = Color::<f64>::new_rgba(1.0, 0.0, 128.0 / 255.0, 200.0 / 255.0);
         let expected: [u8; 4] = Color::<u8>::from(color).into();
         buf.view_mut().fill_background(color).unwrap();
@@ -333,7 +333,7 @@ mod tests {
 
     #[test]
     fn fill_background_preserves_color_via_u32_round_trip() {
-        let mut buf = PixelBuffer::new(Size::new(2, 2));
+        let mut buf = PixelBuffer::<Rgba>::new(Size::new(2, 2));
         let color = Color::<f64>::new_rgba(0xAB as f64 / 255.0, 0xCD as f64 / 255.0, 0xEF as f64 / 255.0, 0x12 as f64 / 255.0);
         let expected_bytes: [u8; 4] = Color::<u8>::from(color).into();
         buf.view_mut().fill_background(color).unwrap();
@@ -351,7 +351,7 @@ mod tests {
 
     #[test]
     fn fill_rect_fills_only_inside() {
-        let mut buf = PixelBuffer::new(Size::new(10, 10));
+        let mut buf = PixelBuffer::<Rgba>::new(Size::new(10, 10));
         buf.fill_rect(FillRect::new(Rect::<Pixels>::from_xywh(2.0, 2.0, 4.0, 4.0), Color::<f64>::new(1.0, 0.0, 0.0), 1.0));
 
         assert_eq!(px(&buf, 3, 3), [255, 0, 0, 255]);
@@ -361,7 +361,7 @@ mod tests {
 
     #[test]
     fn fill_rect_blends_alpha_over_background() {
-        let mut buf = PixelBuffer::new(Size::new(4, 4));
+        let mut buf = PixelBuffer::<Rgba>::new(Size::new(4, 4));
         buf.fill_background(Color::<u8>::new(0, 0, 255)).unwrap();
         buf.fill_rect(FillRect::new(Rect::<Pixels>::from_xywh(0.0, 0.0, 4.0, 4.0), Color::<f64>::new(1.0, 0.0, 0.0), 0.5));
 
@@ -373,7 +373,7 @@ mod tests {
 
     #[test]
     fn stroke_rect_strokes_border_only() {
-        let mut buf = PixelBuffer::new(Size::new(10, 10));
+        let mut buf = PixelBuffer::<Rgba>::new(Size::new(10, 10));
         buf.stroke_rect(StrokeRect::new(
             Rect::<Pixels>::from_xywh(2.0, 2.0, 6.0, 6.0),
             Color::<f64>::new(0.0, 1.0, 0.0),
@@ -388,7 +388,7 @@ mod tests {
 
     #[test]
     fn fill_polygon_fills_interior() {
-        let mut buf = PixelBuffer::new(Size::new(10, 10));
+        let mut buf = PixelBuffer::<Rgba>::new(Size::new(10, 10));
         let triangle = Polygon::new(vec![Vec2::<Pixels>::new(2.0, 2.0), Vec2::<Pixels>::new(8.0, 2.0), Vec2::<Pixels>::new(5.0, 8.0)]);
         buf.fill_polygon(FillPolygon::new(triangle, Color::<f64>::new(1.0, 0.0, 0.0), 1.0));
 
@@ -399,7 +399,7 @@ mod tests {
 
     #[test]
     fn stroke_polyline_marks_segment_band() {
-        let mut buf = PixelBuffer::new(Size::new(10, 10));
+        let mut buf = PixelBuffer::<Rgba>::new(Size::new(10, 10));
         let line = Polyline::new(vec![Vec2::<Pixels>::new(1.0, 5.0), Vec2::<Pixels>::new(9.0, 5.0)]);
         buf.stroke_polyline(StrokePolyline::new(line, Color::<f64>::new(0.0, 0.0, 1.0), Pixels::new(2.0f32), 1.0));
 
@@ -412,7 +412,7 @@ mod tests {
         use smearor_commons_geometry::RotationRad;
         use std::f64::consts::FRAC_PI_2;
 
-        let mut buf = PixelBuffer::new(Size::new(16, 16));
+        let mut buf = PixelBuffer::<Rgba>::new(Size::new(16, 16));
         let annulus = Annulus::<Pixels>::new(Vec2::<Pixels>::new(8.0, 8.0), 3.0, 6.0);
         let arc = Arc::spanning(RotationRad::new(0.0), RotationRad::new(FRAC_PI_2));
         buf.fill_sector(FillSector::new(annulus, arc, Color::<f64>::new(0.0, 1.0, 0.0), 1.0));
@@ -425,7 +425,7 @@ mod tests {
 
     #[test]
     fn fill_circle_fills_inside_not_corners() {
-        let mut buf = PixelBuffer::new(Size::new(10, 10));
+        let mut buf = PixelBuffer::<Rgba>::new(Size::new(10, 10));
         buf.fill_circle(FillCircle::new(
             Circle::<Pixels>::new(Vec2::<Pixels>::new(5.0, 5.0), 3.0),
             Color::<f64>::new(0.0, 0.0, 1.0),
@@ -451,7 +451,7 @@ mod tests {
     }
     #[test]
     fn stroke_sectors_cycles_colors_over_partition() {
-        let mut buf = PixelBuffer::new(Size::new(40, 40));
+        let mut buf = PixelBuffer::<Rgba>::new(Size::new(40, 40));
         let annulus = Annulus::new(Vec2::<Pixels>::new(20.0, 20.0), 8.0, 18.0);
         let red = Color::<f64>::new(1.0, 0.0, 0.0);
         let blue = Color::<f64>::new(0.0, 0.0, 1.0);
@@ -466,7 +466,7 @@ mod tests {
 
     #[test]
     fn stroke_bezier_flattens_and_paints() {
-        let mut buf = PixelBuffer::new(Size::new(40, 40));
+        let mut buf = PixelBuffer::<Rgba>::new(Size::new(40, 40));
         let curve = vec![
             Vec2::<Pixels>::new(4.0, 34.0),
             Vec2::<Pixels>::new(12.0, 4.0),

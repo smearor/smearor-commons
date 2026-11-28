@@ -4,6 +4,7 @@ use cairo::Context;
 use cairo::Format;
 use cairo::ImageSurface;
 use smearor_commons_buffer::PixelBuffer;
+use smearor_commons_buffer::Rgba;
 use smearor_commons_drawing::CairoTarget;
 use smearor_commons_drawing::image_surface_from_buffer;
 use smearor_commons_geometry::ScaleFactor;
@@ -29,7 +30,7 @@ pub fn screenshot(demo: &Demo, secs: Duration, cairo_backend: bool, z: ScaleFact
         surface.write_to_png(&mut out).ok()?;
         Some(out)
     } else {
-        let mut buffer = PixelBuffer::new(device);
+        let mut buffer = PixelBuffer::<Rgba>::new(device);
         scene(&mut buffer, demo, secs, z, None).ok()?;
         let surface = image_surface_from_buffer(&buffer).ok()?;
         let mut out = Vec::new();

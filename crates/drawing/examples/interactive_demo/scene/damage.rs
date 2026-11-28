@@ -209,8 +209,8 @@ pub(super) fn damage(prev: &SceneInput, next_secs: Duration, next: &Specs<'_>, d
         mark(next.meter.bounds);
     }
     if prev_s.segment_gauge != next.segment_gauge {
-        mark(bleed(prev_s.segment_gauge.annulus.outer_circle().bounding_box(), 0.0));
-        mark(bleed(next.segment_gauge.annulus.outer_circle().bounding_box(), 0.0));
+        mark(bleed(prev_s.segment_gauge.annulus.outer_circle().bounding_box(), 1.0));
+        mark(bleed(next.segment_gauge.annulus.outer_circle().bounding_box(), 1.0));
     }
     if prev_s.spinner != next.spinner {
         mark(bleed(prev_s.spinner.circle.bounding_box(), prev_s.spinner.line_width.as_f64()));
@@ -229,16 +229,16 @@ pub(super) fn damage(prev: &SceneInput, next_secs: Duration, next: &Specs<'_>, d
         mark(bleed(next.badge.circle.bounding_box(), 2.0));
     }
     if prev_s.sparkline != next.sparkline {
-        mark(prev_s.sparkline.bounds);
-        mark(next.sparkline.bounds);
+        mark(bleed(prev_s.sparkline.bounds, prev_s.sparkline.line_width.as_f64()));
+        mark(bleed(next.sparkline.bounds, next.sparkline.line_width.as_f64()));
     }
     if prev_s.gauge != next.gauge {
         mark(bleed(gauge_box(&prev_s.gauge), prev_s.gauge.line_width.as_f64()));
         mark(bleed(gauge_box(&next.gauge), next.gauge.line_width.as_f64()));
     }
     if prev_s.sectors != next.sectors {
-        mark(bleed(prev_s.sectors.annulus.outer_circle().bounding_box(), 0.0));
-        mark(bleed(next.sectors.annulus.outer_circle().bounding_box(), 0.0));
+        mark(bleed(prev_s.sectors.annulus.outer_circle().bounding_box(), 1.0));
+        mark(bleed(next.sectors.annulus.outer_circle().bounding_box(), 1.0));
     }
     if prev_s.sector_outlines != next.sector_outlines {
         mark(bleed(

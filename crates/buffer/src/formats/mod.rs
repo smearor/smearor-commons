@@ -5,6 +5,7 @@
 //! Downstream formats (RGB565, YUV, ...) implement [`PixelFormat`]
 //! themselves - the set is deliberately open.
 
+mod alpha_pixels;
 mod bgr;
 mod bgra;
 mod bgra_premultiplied;
@@ -17,6 +18,7 @@ mod rgba;
 mod rgba_premultiplied;
 mod rgbx;
 
+pub use alpha_pixels::AlphaPixels;
 pub use bgr::Bgr;
 pub use bgra::Bgra;
 pub use bgra_premultiplied::BgraPremultiplied;

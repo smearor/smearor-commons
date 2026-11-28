@@ -4,10 +4,10 @@
 use crate::ops::DrawIndicatorOps;
 use crate::ops::Gauge;
 use crate::ops::ProgressBar;
+use smearor_commons_buffer::AlphaPixels;
 use smearor_commons_buffer::PixelBuffer;
-use smearor_commons_buffer::Rgba;
 
-impl DrawIndicatorOps for PixelBuffer<Rgba> {
+impl<F: AlphaPixels> DrawIndicatorOps for PixelBuffer<F> {
     fn draw_progress_bar(&mut self, bar: ProgressBar) -> Result<(), Self::Error> {
         self.view_mut().draw_progress_bar(bar)
     }

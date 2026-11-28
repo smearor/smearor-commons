@@ -4,8 +4,8 @@
 use crate::buffer::raster::RasterOps;
 use ab_glyph::FontVec;
 use ab_glyph::Glyph;
+use smearor_commons_buffer::AlphaPixels;
 use smearor_commons_buffer::PixelBuffer;
-use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Alpha;
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Annulus;
@@ -16,7 +16,7 @@ use smearor_commons_geometry::Rect;
 use smearor_commons_geometry::Segment;
 use smearor_commons_geometry::Vec2;
 
-impl RasterOps for PixelBuffer<Rgba> {
+impl<F: AlphaPixels> RasterOps for PixelBuffer<F> {
     fn draw_glyph(&mut self, font: &FontVec, glyph: &Glyph, color: Color<u8>) {
         self.view_mut().draw_glyph(font, glyph, color);
     }

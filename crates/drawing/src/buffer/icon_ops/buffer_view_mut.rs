@@ -9,9 +9,8 @@ use crate::ops::IconGrid;
 use crate::tech::glyph_fit_scale;
 use ab_glyph::Font;
 use ab_glyph::PxScale;
+use smearor_commons_buffer::AlphaPixels;
 use smearor_commons_buffer::BufferViewMut;
-use smearor_commons_buffer::PixelFormat;
-use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Color;
 use smearor_commons_font::centered_glyph;
 use smearor_commons_geometry::Circle;
@@ -19,7 +18,7 @@ use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Vec2;
 use tracing::debug;
 
-impl DrawIconOps for BufferViewMut<'_, Rgba> {
+impl<F: AlphaPixels> DrawIconOps for BufferViewMut<'_, F> {
     /// Draw an icon centered on the image, occupying the upper portion.
     ///
     /// The icon name is resolved to a codepoint via the caller-provided
@@ -79,8 +78,8 @@ impl DrawIconOps for BufferViewMut<'_, Rgba> {
         for y in 0..size.y as i32 {
             for x in 0..size.x as i32 {
                 if circle.contains(&Vec2::<Pixels>::new(x as f64, y as f64)) {
-                    let idx = y as usize * stride + x as usize * Rgba::BYTES_PER_PIXEL;
-                    Rgba::write_pixel(&mut pixels[idx..idx + Rgba::BYTES_PER_PIXEL], color.r, color.g, color.b, color.a);
+                    let idx = y as usize * stride + x as usize * F::BYTES_PER_PIXEL;
+                    F::write_pixel(&mut pixels[idx..idx + F::BYTES_PER_PIXEL], color.r, color.g, color.b, color.a);
                 }
             }
         }
@@ -147,6 +146,8 @@ mod tests {
     use nerd_fonts_rs::NerdFonts;
     use nerd_fonts_rs::fonts::nerd_font;
     use smearor_commons_buffer::PixelBuffer;
+    use smearor_commons_buffer::PixelFormat;
+    use smearor_commons_buffer::Rgba;
     use smearor_commons_geometry::Grid;
     use smearor_commons_geometry::Size;
 
@@ -157,7 +158,7 @@ mod tests {
     #[test]
     fn draw_icon_placeholder_draws_circle() {
         let size = Size::new(32, 32);
-        let mut buf = PixelBuffer::new(size);
+        let mut buf = PixelBuffer::<Rgba>::new(size);
         buf.view_mut().draw_icon_placeholder(false, None).unwrap();
 
         let color = buf.default_text_color(false);
@@ -181,7 +182,7 @@ mod tests {
     #[test]
     fn draw_icon_placeholder_active_uses_active_color() {
         let size = Size::new(16, 16);
-        let mut buf = PixelBuffer::new(size);
+        let mut buf = PixelBuffer::<Rgba>::new(size);
         buf.view_mut().draw_icon_placeholder(true, None).unwrap();
 
         let active_color = buf.default_text_color(true);
@@ -197,7 +198,7 @@ mod tests {
     #[test]
     fn draw_codepoint_renders_pixels() {
         let size = Size::new(64, 64);
-        let mut buf = PixelBuffer::new(size);
+        let mut buf = PixelBuffer::<Rgba>::new(size);
         let color = Color::<u8>::new(255, 255, 255);
         let font = nerd_font().expect("nerd font should be loaded");
         buf.view_mut().draw_codepoint(Codepoint::new(
@@ -215,7 +216,7 @@ mod tests {
     #[test]
     fn draw_codepoint_accepts_color_f64() {
         let size = Size::new(32, 32);
-        let mut buf = PixelBuffer::new(size);
+        let mut buf = PixelBuffer::<Rgba>::new(size);
         let color_f64 = Color::<f64>::new(1.0, 0.0, 0.0);
         let font = nerd_font().expect("nerd font should be loaded");
         buf.view_mut()
@@ -235,7 +236,7 @@ mod tests {
     #[test]
     fn draw_icon_with_valid_name_renders() {
         let size = Size::new(64, 64);
-        let mut buf = PixelBuffer::new(size);
+        let mut buf = PixelBuffer::<Rgba>::new(size);
         buf.view_mut()
             .draw_icon(Icon::new(nerd_font(), "nf-fa-gamepad", true, &resolve_codepoint, Some(Color::<f64>::new(1.0, 1.0, 1.0))));
 
@@ -246,7 +247,7 @@ mod tests {
     #[test]
     fn draw_icon_with_unknown_name_draws_placeholder() {
         let size = Size::new(32, 32);
-        let mut buf = PixelBuffer::new(size);
+        let mut buf = PixelBuffer::<Rgba>::new(size);
         buf.view_mut()
             .draw_icon(Icon::new(nerd_font(), "nf-xx-nonexistent", false, &resolve_codepoint, None))
             .unwrap();
@@ -264,7 +265,7 @@ mod tests {
     #[test]
     fn draw_icon_without_font_draws_placeholder() {
         let size = Size::new(32, 32);
-        let mut buf = PixelBuffer::new(size);
+        let mut buf = PixelBuffer::<Rgba>::new(size);
         buf.view_mut()
             .draw_icon(Icon::new(None, "nf-fa-gamepad", false, &resolve_codepoint, None))
             .unwrap();
@@ -286,7 +287,7 @@ mod tests {
     #[test]
     fn draw_icon_placeholder_uses_color_override() {
         let size = Size::new(32, 32);
-        let mut buf = PixelBuffer::new(size);
+        let mut buf = PixelBuffer::<Rgba>::new(size);
         let red = Color::<f64>::new(1.0, 0.0, 0.0);
         buf.view_mut()
             .draw_icon(Icon::new(nerd_font(), "nf-xx-nonexistent", false, &resolve_codepoint, Some(red)));
@@ -301,7 +302,7 @@ mod tests {
     #[test]
     fn draw_icon_with_none_color_uses_default() {
         let size = Size::new(64, 64);
-        let mut buf = PixelBuffer::new(size);
+        let mut buf = PixelBuffer::<Rgba>::new(size);
         buf.view_mut()
             .draw_icon(Icon::new(nerd_font(), "nf-fa-gamepad", true, &resolve_codepoint, None))
             .unwrap();
@@ -313,7 +314,7 @@ mod tests {
     #[test]
     fn draw_icon_grid_renders_multiple_icons() {
         let size = Size::new(96, 96);
-        let mut buf = PixelBuffer::new(size);
+        let mut buf = PixelBuffer::<Rgba>::new(size);
         let icons = ["nf-fa-gamepad", "nf-fa-star", "nf-fa-heart", "nf-fa-bug"];
         let font = nerd_font().expect("nerd font should be loaded");
         buf.view_mut()
@@ -326,7 +327,7 @@ mod tests {
     #[test]
     fn draw_icon_grid_with_empty_icons_does_not_panic() {
         let size = Size::new(32, 32);
-        let mut buf = PixelBuffer::new(size);
+        let mut buf = PixelBuffer::<Rgba>::new(size);
         let icons: [&str; 0] = [];
         let font = nerd_font().expect("nerd font should be loaded");
         buf.view_mut()
@@ -338,7 +339,7 @@ mod tests {
     #[test]
     fn draw_icon_grid_with_unknown_icons_skips_them() {
         let size = Size::new(64, 64);
-        let mut buf = PixelBuffer::new(size);
+        let mut buf = PixelBuffer::<Rgba>::new(size);
         let icons = ["nf-xx-nonexistent", "nf-yy-also-nonexistent"];
         let font = nerd_font().expect("nerd font should be loaded");
         buf.view_mut()

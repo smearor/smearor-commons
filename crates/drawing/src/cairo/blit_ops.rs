@@ -38,6 +38,8 @@ mod tests {
     use cairo::Context;
     use cairo::Format;
     use cairo::ImageSurface;
+    use smearor_commons_buffer::PixelBuffer;
+    use smearor_commons_buffer::Rgba;
     use smearor_commons_color::Color;
     use smearor_commons_geometry::Size;
     use smearor_commons_geometry::Vec2;

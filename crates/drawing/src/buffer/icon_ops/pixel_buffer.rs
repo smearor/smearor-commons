@@ -5,11 +5,11 @@ use crate::ops::Codepoint;
 use crate::ops::DrawIconOps;
 use crate::ops::Icon;
 use crate::ops::IconGrid;
+use smearor_commons_buffer::AlphaPixels;
 use smearor_commons_buffer::PixelBuffer;
-use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Color;
 
-impl DrawIconOps for PixelBuffer<Rgba> {
+impl<F: AlphaPixels> DrawIconOps for PixelBuffer<F> {
     fn draw_icon(&mut self, icon: Icon<'_>) -> Result<(), Self::Error> {
         self.view_mut().draw_icon(icon)
     }

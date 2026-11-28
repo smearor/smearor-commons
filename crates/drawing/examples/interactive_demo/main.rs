@@ -33,8 +33,9 @@ use nerd_fonts_rs::init;
 use gtk4::glib;
 use gtk4::prelude::*;
 use libadwaita as adw;
+use smearor_commons_buffer::BgraPremultiplied;
 use smearor_commons_buffer::PixelBuffer;
-use smearor_commons_drawing::copy_region_to_surface;
+use smearor_commons_drawing::ViewSurface;
 use smearor_commons_geometry::Fraction;
 use smearor_commons_geometry::ScaleFactor;
 use smearor_commons_geometry::Size;
@@ -67,8 +68,7 @@ fn main() -> Result<glib::ExitCode> {
         let device = Size::new((f64::from(CANVAS.x) * z.as_f64()) as u32, (f64::from(CANVAS.y) * z.as_f64()) as u32);
         let demo = sample_demo();
         let upload = std::env::var_os("DEMO_UPLOAD").is_some();
-        let mut buffer = PixelBuffer::new(device);
-        let mut surface: Option<cairo::ImageSurface> = None;
+        let mut buffer = PixelBuffer::<BgraPremultiplied>::new(device);
         let mut upload_ns = 0u128;
         let mut prev: Option<SceneInput> = None;
         let start = Instant::now();
@@ -76,20 +76,17 @@ fn main() -> Result<glib::ExitCode> {
             let secs = Duration::from_secs_f64(f64::from(i) / 60.0);
             let dirty = scene(&mut buffer, &demo, secs, z, prev.as_ref()).ok().flatten();
             prev = Some(SceneInput { demo, secs, z });
-            if upload && let Some(d) = dirty {
-                if surface.is_none() {
-                    surface = cairo::ImageSurface::create(cairo::Format::ARgb32, device.x as i32, device.y as i32).ok();
-                }
-                if let Some(s) = surface.as_mut() {
-                    let t0 = Instant::now();
-                    let _ = copy_region_to_surface(s, &buffer, d.to_i32_ceil());
-                    upload_ns += t0.elapsed().as_nanos();
-                }
+            // The live upload: a ViewSurface handle over the buffer's
+            // own memory — no pixel conversion at all.
+            if upload && dirty.is_some() {
+                let t0 = Instant::now();
+                let _ = ViewSurface::new(buffer.view_mut());
+                upload_ns += t0.elapsed().as_nanos();
             }
         }
         if upload {
             let up = upload_ns as f64 / 1e6 / f64::from(frames);
-            println!("damage-region upload: {up:.3} ms/frame");
+            println!("view-surface upload: {up:.4} ms/frame");
         }
         let elapsed = start.elapsed();
         println!("{frames} raster frames in {elapsed:.3?} — {:.3} ms/frame", elapsed.as_secs_f64() * 1e3 / f64::from(frames));
@@ -107,19 +104,31 @@ fn main() -> Result<glib::ExitCode> {
         let z = demo_zoom();
         let device = Size::new((f64::from(CANVAS.x) * z.as_f64()) as u32, (f64::from(CANVAS.y) * z.as_f64()) as u32);
         let demo = sample_demo();
-        let mut clipped = PixelBuffer::new(device);
+        let mut clipped = PixelBuffer::<BgraPremultiplied>::new(device);
         let mut prev: Option<SceneInput> = None;
         let mut divergent_frames = 0u32;
         for i in 0..frames {
             let secs = Duration::from_secs_f64(f64::from(i) / 60.0);
-            let mut full = PixelBuffer::new(device);
+            let mut full = PixelBuffer::<BgraPremultiplied>::new(device);
             let _ = scene(&mut full, &demo, secs, z, None);
             let _ = scene(&mut clipped, &demo, secs, z, prev.as_ref());
             prev = Some(SceneInput { demo, secs, z });
-            let diff = full.view().data().iter().zip(clipped.view().data().iter()).filter(|(a, b)| a != b).count();
+            let mut diff = 0usize;
+            let mut lo = (usize::MAX, usize::MAX);
+            let mut hi = (0usize, 0usize);
+            for (idx, (a, b)) in full.view().data().iter().zip(clipped.view().data().iter()).enumerate() {
+                if a != b {
+                    diff += 1;
+                    let (px, py) = (idx / 4 % device.x as usize, idx / 4 / device.x as usize);
+                    lo = (lo.0.min(px), lo.1.min(py));
+                    hi = (hi.0.max(px), hi.1.max(py));
+                }
+            }
             if diff > 0 {
                 divergent_frames += 1;
-                println!("frame {i}: {diff} divergent bytes");
+                if i < 4 {
+                    println!("frame {i}: {diff} divergent bytes in x:{}..{} y:{}..{}", lo.0, hi.0, lo.1, hi.1);
+                }
             }
         }
         println!("{frames} frames verified — {divergent_frames} with damage-diff divergence");

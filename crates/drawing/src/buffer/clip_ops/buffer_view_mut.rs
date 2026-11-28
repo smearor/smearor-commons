@@ -1,11 +1,11 @@
 use crate::ops::ClipOps;
+use smearor_commons_buffer::AlphaPixels;
 use smearor_commons_buffer::BufferViewMut;
-use smearor_commons_buffer::Rgba;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Rect;
 use std::convert::Infallible;
 
-impl ClipOps for BufferViewMut<'_, Rgba> {
+impl<F: AlphaPixels> ClipOps for BufferViewMut<'_, F> {
     /// Ceils `bounds` to integer pixels and pushes it intersected
     /// with the effective clip — the stack lives on the view.
     fn push_clip(&mut self, bounds: Rect<Pixels>) -> Result<(), Infallible> {
@@ -25,6 +25,7 @@ mod tests {
     use crate::ops::DrawPrimitiveOps;
     use crate::ops::FillRect;
     use smearor_commons_buffer::PixelBuffer;
+    use smearor_commons_buffer::Rgba;
     use smearor_commons_color::Color;
     use smearor_commons_geometry::Size;
     use smearor_commons_geometry::Vec2;

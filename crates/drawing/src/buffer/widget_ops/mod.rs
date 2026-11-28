@@ -4,10 +4,10 @@
 //! primitive ops do all the work.
 
 use crate::ops::DrawControlOps;
+use smearor_commons_buffer::AlphaPixels;
 use smearor_commons_buffer::BufferViewMut;
 use smearor_commons_buffer::PixelBuffer;
-use smearor_commons_buffer::Rgba;
 
-impl DrawControlOps for BufferViewMut<'_, Rgba> {}
+impl<F: AlphaPixels> DrawControlOps for BufferViewMut<'_, F> {}
 
-impl DrawControlOps for PixelBuffer<Rgba> {}
+impl<F: AlphaPixels> DrawControlOps for PixelBuffer<F> {}

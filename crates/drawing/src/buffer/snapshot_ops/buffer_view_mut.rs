@@ -5,20 +5,29 @@
 
 use crate::buffer::snapshot_ops::encode_rgba_png;
 use crate::ops::SnapshotOps;
+use smearor_commons_buffer::AlphaPixels;
 use smearor_commons_buffer::BufferViewMut;
 use smearor_commons_buffer::PixelFormat;
+use smearor_commons_buffer::PixelFormatId;
 use smearor_commons_buffer::Rgba;
 use smearor_commons_geometry::Pixels;
 
-impl SnapshotOps for BufferViewMut<'_, Rgba> {
-    /// Concatenates the padding-free rows ([`BufferViewMut::row`]) into
-    /// one packed frame and encodes it as PNG.
+impl<F: AlphaPixels> SnapshotOps for BufferViewMut<'_, F> {
+    /// Packs the rows as straight-alpha RGBA — `Rgba` buffers copy
+    /// raw, other formats convert through `read_pixel` — and encodes
+    /// the frame as PNG.
     fn snapshot_png(&self) -> Result<Vec<u8>, Self::Error> {
         let size = self.size();
         let mut packed = Vec::with_capacity(size.x as usize * size.y as usize * Rgba::BYTES_PER_PIXEL);
         for y in 0..size.y {
             if let Some(row) = self.row(Pixels::new(y)) {
-                packed.extend_from_slice(row);
+                if F::ID == PixelFormatId::Rgba {
+                    packed.extend_from_slice(row);
+                } else {
+                    for px in row.chunks_exact(F::BYTES_PER_PIXEL) {
+                        packed.extend_from_slice(&F::read_pixel(px));
+                    }
+                }
             }
         }
         Ok(encode_rgba_png(size, &packed))
@@ -31,6 +40,7 @@ mod tests {
     use crate::ops::DrawPrimitiveOps;
     use smearor_commons_buffer::BufferMetadata;
     use smearor_commons_buffer::PixelBuffer;
+    use smearor_commons_buffer::Rgba;
     use smearor_commons_buffer::Stride;
     use smearor_commons_color::Color;
     use smearor_commons_geometry::Size;
