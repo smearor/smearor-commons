@@ -81,14 +81,22 @@ impl FrameMeter {
     /// first sample, so displays can show a placeholder rather than a
     /// bogus instantaneous value.
     pub fn sample(&self) -> Option<FrameRate> {
+        self.sample_total(self.frames())
+    }
+
+    /// Like [`Self::sample`], but for callers who own a monotonic
+    /// frame counter outside the meter (an engine metrics struct, a
+    /// compositor counter): pass the current `total`, the meter keeps
+    /// the baseline. When the count lives inside the meter, use
+    /// [`Self::sample`].
+    pub fn sample_total(&self, total: u64) -> Option<FrameRate> {
         let elapsed_nanos = self.epoch.elapsed().as_nanos() as u64;
-        let total = self.frames.load(Ordering::Relaxed);
         let prev_nanos = self.prev_sample_nanos.swap(elapsed_nanos, Ordering::Relaxed);
         let prev_frames = self.prev_sample_frames.swap(total, Ordering::Relaxed);
         if prev_nanos == u64::MAX {
             return None;
         }
-        let rate = FrameRate::new(total.saturating_sub(prev_frames) as f64 / (elapsed_nanos.saturating_sub(prev_nanos) as f64 / 1e9).max(1e-9));
+        let rate = FrameRate::new(total.saturating_sub(prev_frames) as f64 / (elapsed_nanos.saturating_sub(prev_nanos) as f64 / 1e-9).max(1e-9));
         self.last_rate_bits.store(rate.as_f64().to_bits(), Ordering::Relaxed);
         Some(rate)
     }
@@ -158,6 +166,16 @@ mod tests {
         let rate = meter.sample().map(|r| r.as_f64());
         assert!(rate.is_some_and(|r| r > 0.0 && r < 10_000.0), "rate {rate:?} must reflect 5 frames over the sleep window");
         assert_eq!(rate, meter.last_rate().map(|r| r.as_f64()), "last_rate mirrors the sample");
+    }
+
+    #[test]
+    fn sample_total_meters_an_external_counter() {
+        let meter = FrameMeter::new();
+        assert!(meter.sample_total(100).is_none(), "baseline sample");
+        std::thread::sleep(Duration::from_millis(10));
+        let rate = meter.sample_total(105).map(|r| r.as_f64());
+        assert!(rate.is_some_and(|r| r > 0.0), "rate {rate:?} must reflect the 5-frame gain");
+        assert_eq!(meter.frames(), 0, "external totals do not touch the internal count");
     }
 
     #[test]
