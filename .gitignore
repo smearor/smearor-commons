@@ -28,3 +28,8 @@ book/book/
 logs/
 
 concepts/
+
+widget_gallery_cairo.png
+widget_gallery_raster.png
+interactive_demo_cairo.png
+interactive_demo_raster.png
