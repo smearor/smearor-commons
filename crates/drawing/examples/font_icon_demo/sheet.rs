@@ -29,6 +29,9 @@ use std::error::Error;
 pub const CELL: u32 = 104;
 /// Width of the left column carrying the row caption.
 const LABEL_W: u32 = 96;
+/// The caption band at each cell's top — scenes render in the region
+/// below it so view-filling ops never overlap the label.
+const CAPTION_H: u32 = 16;
 /// Sheet background.
 const BACKGROUND: Color<f64> = Color::<f64>::new(0.09, 0.10, 0.13);
 /// Cell background — slightly lifted from the sheet.
@@ -74,7 +77,7 @@ fn resolve_codepoint(name: &str) -> Option<char> {
     NerdFonts::codepoint(name).map(|c| c.as_char())
 }
 
-type Scene<T> = fn(&mut T, &Content<'_>) -> Result<(), Box<dyn Error>>;
+type Scene<T> = (&'static str, fn(&mut T, &Content<'_>) -> Result<(), Box<dyn Error>>);
 
 /// The op name at a cell's top edge — itself a `draw_text` exercise.
 fn caption<T>(t: &mut T, c: &Content<'_>, text: &str) -> Result<(), Box<dyn Error>>
@@ -102,13 +105,12 @@ where
     T: DrawOps,
     T::Error: Error + 'static,
 {
-    caption(t, c, "draw_text")?;
     let z = c.z.as_f64();
-    t.draw_text(label_font(), Vec2::new((6.0 * z) as f32, (44.0 * z) as f32), c.text, Pixels::new((18.0 * z) as f32), ACCENT)?;
-    t.draw_text(label_font(), Vec2::new((6.0 * z) as f32, (66.0 * z) as f32), "and 11px", Pixels::new((11.0 * z) as f32), TEAL)?;
+    t.draw_text(label_font(), Vec2::new((6.0 * z) as f32, (34.0 * z) as f32), c.text, Pixels::new((18.0 * z) as f32), ACCENT)?;
+    t.draw_text(label_font(), Vec2::new((6.0 * z) as f32, (56.0 * z) as f32), "and 11px", Pixels::new((11.0 * z) as f32), TEAL)?;
     t.draw_text(
         label_font(),
-        Vec2::new((6.0 * z) as f32, (90.0 * z) as f32),
+        Vec2::new((6.0 * z) as f32, (70.0 * z) as f32),
         "u8 colors too",
         Pixels::new((13.0 * z) as f32),
         AMBER,
@@ -121,10 +123,9 @@ where
     T: DrawOps,
     T::Error: Error + 'static,
 {
-    caption(t, c, "text_centered")?;
     let z = c.z.as_f64();
-    t.draw_text_centered(label_font(), c.text, Pixels::new((52.0 * z) as f32), Pixels::new((16.0 * z) as f32), ACCENT)?;
-    t.draw_text_centered(label_font(), "runs", Pixels::new((76.0 * z) as f32), Pixels::new((12.0 * z) as f32), TEAL)?;
+    t.draw_text_centered(label_font(), c.text, Pixels::new((40.0 * z) as f32), Pixels::new((16.0 * z) as f32), ACCENT)?;
+    t.draw_text_centered(label_font(), "runs", Pixels::new((62.0 * z) as f32), Pixels::new((12.0 * z) as f32), TEAL)?;
     Ok(())
 }
 
@@ -133,10 +134,9 @@ where
     T: DrawOps,
     T::Error: Error + 'static,
 {
-    caption(t, c, "text_extent")?;
     let z = c.z.as_f64();
     let extent = t.text_extent(label_font(), c.text, Pixels::new((14.0 * z) as f32))?;
-    let origin = Vec2::<Pixels>::new(10.0 * z, 50.0 * z);
+    let origin = Vec2::<Pixels>::new(10.0 * z, 46.0 * z);
     t.stroke_rect(StrokeRect::new(
         Rect::new(origin - Vec2::<Pixels>::new(0.0, extent.y * 0.8), extent + Vec2::<Pixels>::new(4.0 * z, extent.y * 0.25)),
         TEAL,
@@ -158,10 +158,9 @@ where
     T: DrawOps,
     T::Error: Error + 'static,
 {
-    caption(t, c, "bitmap fallback")?;
     let z = c.z.as_f64();
     // `None` font drops to the built-in bitmap renderer.
-    t.draw_text(None, Vec2::new((6.0 * z) as f32, (60.0 * z) as f32), "no font", Pixels::new((14.0 * z) as f32), TEAL)?;
+    t.draw_text(None, Vec2::new((6.0 * z) as f32, (48.0 * z) as f32), "no font", Pixels::new((14.0 * z) as f32), TEAL)?;
     Ok(())
 }
 
@@ -170,37 +169,33 @@ where
     T: DrawOps,
     T::Error: Error + 'static,
 {
-    caption(t, c, "draw_label")?;
     t.draw_label(label_font(), c.text, true, None)?;
     Ok(())
 }
 
-fn scene_label_truncated<T>(t: &mut T, c: &Content<'_>) -> Result<(), Box<dyn Error>>
+fn scene_label_truncated<T>(t: &mut T, _c: &Content<'_>) -> Result<(), Box<dyn Error>>
 where
     T: DrawOps,
     T::Error: Error + 'static,
 {
-    caption(t, c, "label trunc.")?;
     t.draw_label(label_font(), "a label far too wide for this cell no matter the zoom", true, None)?;
     Ok(())
 }
 
-fn scene_label_states<T>(t: &mut T, c: &Content<'_>) -> Result<(), Box<dyn Error>>
+fn scene_label_states<T>(t: &mut T, _c: &Content<'_>) -> Result<(), Box<dyn Error>>
 where
     T: DrawOps,
     T::Error: Error + 'static,
 {
-    caption(t, c, "label states")?;
     t.draw_label(label_font(), "amber", true, Some(AMBER))?;
     Ok(())
 }
 
-fn scene_label_bitmap<T>(t: &mut T, c: &Content<'_>) -> Result<(), Box<dyn Error>>
+fn scene_label_bitmap<T>(t: &mut T, _c: &Content<'_>) -> Result<(), Box<dyn Error>>
 where
     T: DrawOps,
     T::Error: Error + 'static,
 {
-    caption(t, c, "label bitmap")?;
     t.draw_label(None, "no font", true, None)?;
     Ok(())
 }
@@ -210,7 +205,6 @@ where
     T: DrawOps,
     T::Error: Error + 'static,
 {
-    caption(t, c, "icons in text")?;
     let z = c.z.as_f64();
     t.draw_text(
         nerd_font(),
@@ -231,60 +225,54 @@ where
     T: DrawOps,
     T::Error: Error + 'static,
 {
-    caption(t, c, "draw_icon")?;
     // The toolbar icon name — resolving a bogus name falls back to the
     // placeholder, so type "nf-zzz" to watch the fallback live.
     t.draw_icon(Icon::new(nerd_font(), c.icon_name, true, &resolve_codepoint, Some(AMBER)))?;
     Ok(())
 }
 
-fn scene_icon_inactive<T>(t: &mut T, c: &Content<'_>) -> Result<(), Box<dyn Error>>
+fn scene_icon_inactive<T>(t: &mut T, _c: &Content<'_>) -> Result<(), Box<dyn Error>>
 where
     T: DrawOps,
     T::Error: Error + 'static,
 {
-    caption(t, c, "icon inactive")?;
     t.draw_icon(Icon::new(nerd_font(), "nf-fa-heart", false, &resolve_codepoint, None))?;
     Ok(())
 }
 
-fn scene_icon_default<T>(t: &mut T, c: &Content<'_>) -> Result<(), Box<dyn Error>>
+fn scene_icon_default<T>(t: &mut T, _c: &Content<'_>) -> Result<(), Box<dyn Error>>
 where
     T: DrawOps,
     T::Error: Error + 'static,
 {
-    caption(t, c, "icon default")?;
     t.draw_icon(Icon::new(nerd_font(), "nf-fa-gamepad", true, &resolve_codepoint, None))?;
     Ok(())
 }
 
-fn scene_icon_unknown<T>(t: &mut T, c: &Content<'_>) -> Result<(), Box<dyn Error>>
+fn scene_icon_unknown<T>(t: &mut T, _c: &Content<'_>) -> Result<(), Box<dyn Error>>
 where
     T: DrawOps,
     T::Error: Error + 'static,
 {
-    caption(t, c, "icon unknown")?;
     // An unresolvable name falls back to the placeholder.
     t.draw_icon(Icon::new(nerd_font(), "nf-zzz-missing", true, &resolve_codepoint, None))?;
     Ok(())
 }
 
-fn scene_icon_no_font<T>(t: &mut T, c: &Content<'_>) -> Result<(), Box<dyn Error>>
+fn scene_icon_no_font<T>(t: &mut T, _c: &Content<'_>) -> Result<(), Box<dyn Error>>
 where
     T: DrawOps,
     T::Error: Error + 'static,
 {
-    caption(t, c, "icon no font")?;
     t.draw_icon(Icon::new(None, "nf-fa-star", true, &resolve_codepoint, None))?;
     Ok(())
 }
 
-fn scene_placeholder<T>(t: &mut T, c: &Content<'_>) -> Result<(), Box<dyn Error>>
+fn scene_placeholder<T>(t: &mut T, _c: &Content<'_>) -> Result<(), Box<dyn Error>>
 where
     T: DrawOps,
     T::Error: Error + 'static,
 {
-    caption(t, c, "placeholder")?;
     t.draw_icon_placeholder(true, Some(TEAL))?;
     Ok(())
 }
@@ -294,20 +282,19 @@ where
     T: DrawOps,
     T::Error: Error + 'static,
 {
-    caption(t, c, "codepoint")?;
     let z = c.z.as_f64();
     if let Some(font) = nerd_font() {
         t.draw_codepoint(Codepoint::new(
             font,
             '\u{F11B}',
-            Vec2::<Pixels, f32>::new((f64::from(CELL) * z / 2.0 - 10.0 * z) as f32, (58.0 * z) as f32),
+            Vec2::<Pixels, f32>::new((f64::from(CELL) * z / 2.0 - 10.0 * z) as f32, (44.0 * z) as f32),
             Pixels::new((34.0 * z) as f32),
             ACCENT,
         ))?;
         t.draw_codepoint(Codepoint::new(
             font,
             '\u{E795}',
-            Vec2::<Pixels, f32>::new((f64::from(CELL) * z - 26.0 * z) as f32, (76.0 * z) as f32),
+            Vec2::<Pixels, f32>::new((f64::from(CELL) * z - 26.0 * z) as f32, (64.0 * z) as f32),
             Pixels::new((18.0 * z) as f32),
             TEAL,
         ))?;
@@ -315,24 +302,22 @@ where
     Ok(())
 }
 
-fn scene_grid_2x2<T>(t: &mut T, c: &Content<'_>) -> Result<(), Box<dyn Error>>
+fn scene_grid_2x2<T>(t: &mut T, _c: &Content<'_>) -> Result<(), Box<dyn Error>>
 where
     T: DrawOps,
     T::Error: Error + 'static,
 {
-    caption(t, c, "grid 2x2")?;
     if let Some(font) = nerd_font() {
         t.draw_icon_grid(IconGrid::new(font, GRID_ICONS_2X2, Grid::for_items(4, 2), true, &resolve_codepoint))?;
     }
     Ok(())
 }
 
-fn scene_grid_3x3<T>(t: &mut T, c: &Content<'_>) -> Result<(), Box<dyn Error>>
+fn scene_grid_3x3<T>(t: &mut T, _c: &Content<'_>) -> Result<(), Box<dyn Error>>
 where
     T: DrawOps,
     T::Error: Error + 'static,
 {
-    caption(t, c, "grid 3x3")?;
     if let Some(font) = nerd_font() {
         t.draw_icon_grid(IconGrid::new(font, GRID_ICONS_3X3, Grid::for_items(9, 3), true, &resolve_codepoint))?;
     }
@@ -349,15 +334,15 @@ where
     T::Error: Error + 'static,
 {
     vec![
-        scene_draw_text::<T>,
-        scene_text_centered::<T>,
-        scene_text_extent::<T>,
-        scene_bitmap_fallback::<T>,
-        scene_label::<T>,
-        scene_label_truncated::<T>,
-        scene_label_states::<T>,
-        scene_label_bitmap::<T>,
-        scene_icons_in_text::<T>,
+        ("draw_text", scene_draw_text::<T>),
+        ("text_centered", scene_text_centered::<T>),
+        ("text_extent", scene_text_extent::<T>),
+        ("bitmap fallback", scene_bitmap_fallback::<T>),
+        ("draw_label", scene_label::<T>),
+        ("label trunc.", scene_label_truncated::<T>),
+        ("label states", scene_label_states::<T>),
+        ("label bitmap", scene_label_bitmap::<T>),
+        ("icons in text", scene_icons_in_text::<T>),
     ]
 }
 
@@ -367,15 +352,15 @@ where
     T::Error: Error + 'static,
 {
     vec![
-        scene_icon::<T>,
-        scene_icon_inactive::<T>,
-        scene_icon_default::<T>,
-        scene_icon_unknown::<T>,
-        scene_icon_no_font::<T>,
-        scene_placeholder::<T>,
-        scene_codepoint::<T>,
-        scene_grid_2x2::<T>,
-        scene_grid_3x3::<T>,
+        ("draw_icon", scene_icon::<T>),
+        ("icon inactive", scene_icon_inactive::<T>),
+        ("icon default", scene_icon_default::<T>),
+        ("icon unknown", scene_icon_unknown::<T>),
+        ("icon no font", scene_icon_no_font::<T>),
+        ("placeholder", scene_placeholder::<T>),
+        ("codepoint", scene_codepoint::<T>),
+        ("grid 2x2", scene_grid_2x2::<T>),
+        ("grid 3x3", scene_grid_3x3::<T>),
     ]
 }
 
@@ -421,14 +406,28 @@ pub fn render_sheet_raster(buffer: &mut PixelBuffer<BgraPremultiplied>, content:
     buffer.fill_background(BACKGROUND)?;
     row_captions(buffer, z)?;
 
-    let cell_px = (f64::from(CELL) * z.as_f64()).ceil() as u32;
+    let zf = z.as_f64();
+    let cell_px = (f64::from(CELL) * zf).ceil() as u32;
+    let band_px = (f64::from(CAPTION_H) * zf).ceil() as u32;
+    let tile_px = cell_px - band_px;
     for (row, scenes) in [text_scenes::<PixelBuffer<Rgba>>(), icon_scenes::<PixelBuffer<Rgba>>()].into_iter().enumerate() {
-        for (col, scene) in scenes.iter().enumerate() {
+        for (col, (name, scene)) in scenes.iter().enumerate() {
             let mut cell = PixelBuffer::<Rgba>::new(Size::new(cell_px, cell_px));
             cell.fill_background(CELL_BG)?;
-            scene(&mut cell, content).map_err(|e| std::boxed::Box::<dyn Error>::from(format!("cell {col}: {e}")))?;
+            caption(&mut cell, content, name)?;
+
+            // Scenes render below the caption band — view-filling ops
+            // (icons, grids) would otherwise overlap the label.
+            let mut tile = PixelBuffer::<Rgba>::new(Size::new(cell_px, tile_px));
+            tile.fill_background(CELL_BG)?;
+            scene(&mut tile, content).map_err(|e| std::boxed::Box::<dyn Error>::from(format!("cell {col}: {e}")))?;
+            cell.view_mut().draw_buffer(
+                &tile,
+                Rect::new(Vec2::<Pixels>::new(0.0, f64::from(band_px)), Vec2::<Pixels>::new(f64::from(cell_px), f64::from(tile_px))),
+            )?;
+
             let rect = cell_rect(col as u32, row as u32);
-            let dest = Rect::new(rect.min * z.as_f64(), rect.size * z.as_f64());
+            let dest = Rect::new(rect.min * zf, rect.size * zf);
             buffer.view_mut().draw_buffer(&cell, dest)?;
         }
     }
@@ -440,12 +439,19 @@ pub fn render_sheet_raster(buffer: &mut PixelBuffer<BgraPremultiplied>, content:
 /// a translated `CairoTarget` — the same cell path the raster tiles
 /// take, but vector-direct.
 pub fn render_sheet_cairo(target: &mut CairoTarget, content: &Content<'_>) -> Result<(), Box<dyn Error>> {
+    // The cairo path carries the zoom on the context — scenes must
+    // render at `z = 1` or their positions would scale twice.
+    let unscaled = Content {
+        text: content.text,
+        icon_name: content.icon_name,
+        z: ScaleFactor::ONE,
+    };
     target.fill_background(BACKGROUND)?;
     row_captions(target, ScaleFactor::ONE)?;
 
     let ctx = target.context();
     for (row, scenes) in [text_scenes::<CairoTarget>(), icon_scenes::<CairoTarget>()].into_iter().enumerate() {
-        for (col, scene) in scenes.iter().enumerate() {
+        for (col, (name, scene)) in scenes.iter().enumerate() {
             let rect = cell_rect(col as u32, row as u32);
             ctx.save()?;
             ctx.translate(rect.min.x, rect.min.y);
@@ -457,7 +463,11 @@ pub fn render_sheet_cairo(target: &mut CairoTarget, content: &Content<'_>) -> Re
                 CELL_BG,
                 1.0,
             ))?;
-            scene(&mut cell, content).map_err(|e| std::boxed::Box::<dyn Error>::from(format!("cell {col}: {e}")))?;
+            caption(&mut cell, &unscaled, name)?;
+
+            ctx.translate(0.0, f64::from(CAPTION_H));
+            let mut tile = CairoTarget::new(ctx, Size::new(CELL, CELL - CAPTION_H));
+            scene(&mut tile, &unscaled).map_err(|e| std::boxed::Box::<dyn Error>::from(format!("cell {col}: {e}")))?;
             ctx.restore()?;
         }
     }

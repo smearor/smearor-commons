@@ -157,7 +157,7 @@ fn build_toolbar(ui: &Rc<Ui>, area: &DrawingArea, status: &Label) -> HeaderBar {
             let content = Content {
                 text: text.as_str(),
                 icon_name: icon_name.as_str(),
-                z: ScaleFactor::ONE,
+                z: ui.zoom.get(),
             };
             let name = if *ui.backend_cairo.borrow() {
                 "font_icon_cairo.png"
@@ -177,10 +177,13 @@ fn build_toolbar(ui: &Rc<Ui>, area: &DrawingArea, status: &Label) -> HeaderBar {
 /// Renders the current sheet to a PNG file — raster via a tile
 /// buffer, cairo via a temporary surface.
 fn screenshot(content: &Content<'_>, name: &str) -> Result<(), std::boxed::Box<dyn std::error::Error>> {
-    let size = sheet_size();
+    let z = content.z.as_f64();
+    let logical = sheet_size();
+    let size = Size::new((f64::from(logical.x) * z).ceil() as u32, (f64::from(logical.y) * z).ceil() as u32);
     if name.contains("cairo") {
         let surface = cairo::ImageSurface::create(cairo::Format::ARgb32, size.x as i32, size.y as i32)?;
         let context = cairo::Context::new(&surface)?;
+        context.scale(z, z);
         {
             let mut target = CairoTarget::new(&context, size);
             render_sheet_cairo(&mut target, content).map_err(|e| std::boxed::Box::<dyn std::error::Error>::from(format!("{e}")))?;
