@@ -80,78 +80,86 @@
 <a href=#80 id=80 data-nosnippet>80</a>        <span class="kw">let </span>min = (position * <span class="self">self</span>.device_scale()).to_i32_round().with_unit();
 <a href=#81 id=81 data-nosnippet>81</a>        Rect::new(min, <span class="self">self</span>.device_size().to_i32().with_unit())
 <a href=#82 id=82 data-nosnippet>82</a>    }
-<a href=#83 id=83 data-nosnippet>83</a>}
-<a href=#84 id=84 data-nosnippet>84</a>
-<a href=#85 id=85 data-nosnippet>85</a><span class="attr">#[cfg(feature = <span class="string">"gtk4"</span>)]
-<a href=#86 id=86 data-nosnippet>86</a></span><span class="kw">impl</span>&lt;W: gtk4::prelude::IsA&lt;gtk4::Widget&gt;&gt; WidgetSizeExt <span class="kw">for </span>W {
-<a href=#87 id=87 data-nosnippet>87</a>    <span class="kw">fn </span>allocated_size(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; Size&lt;i32&gt; {
-<a href=#88 id=88 data-nosnippet>88</a>        <span class="kw">use </span>gtk4::prelude::Cast;
-<a href=#89 id=89 data-nosnippet>89</a>        <span class="kw">use </span>gtk4::prelude::WidgetExt;
-<a href=#90 id=90 data-nosnippet>90</a>        <span class="kw">let </span>widget = <span class="self">self</span>.upcast_ref::&lt;gtk4::Widget&gt;();
-<a href=#91 id=91 data-nosnippet>91</a>        Size::new(widget.width(), widget.height())
-<a href=#92 id=92 data-nosnippet>92</a>    }
-<a href=#93 id=93 data-nosnippet>93</a>
-<a href=#94 id=94 data-nosnippet>94</a>    <span class="kw">fn </span>measure_size(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; (Size&lt;i32&gt;, Size&lt;i32&gt;) {
-<a href=#95 id=95 data-nosnippet>95</a>        <span class="kw">use </span>gtk4::prelude::Cast;
-<a href=#96 id=96 data-nosnippet>96</a>        <span class="kw">use </span>gtk4::prelude::WidgetExt;
-<a href=#97 id=97 data-nosnippet>97</a>        <span class="kw">let </span>widget = <span class="self">self</span>.upcast_ref::&lt;gtk4::Widget&gt;();
-<a href=#98 id=98 data-nosnippet>98</a>        <span class="kw">let </span>(min_w, nat_w, <span class="kw">_</span>, <span class="kw">_</span>) = widget.measure(gtk4::Orientation::Horizontal, -<span class="number">1</span>);
-<a href=#99 id=99 data-nosnippet>99</a>        <span class="kw">let </span>(min_h, nat_h, <span class="kw">_</span>, <span class="kw">_</span>) = widget.measure(gtk4::Orientation::Vertical, -<span class="number">1</span>);
-<a href=#100 id=100 data-nosnippet>100</a>        (Size::new(min_w, min_h), Size::new(nat_w, nat_h))
-<a href=#101 id=101 data-nosnippet>101</a>    }
-<a href=#102 id=102 data-nosnippet>102</a>
-<a href=#103 id=103 data-nosnippet>103</a>    <span class="kw">fn </span>measure_axis(<span class="kw-2">&amp;</span><span class="self">self</span>, orientation: gtk4::Orientation, for_size: i32) -&gt; Vec2&lt;(), i32&gt; {
-<a href=#104 id=104 data-nosnippet>104</a>        <span class="kw">use </span>gtk4::prelude::Cast;
-<a href=#105 id=105 data-nosnippet>105</a>        <span class="kw">use </span>gtk4::prelude::WidgetExt;
-<a href=#106 id=106 data-nosnippet>106</a>        <span class="kw">let </span>widget = <span class="self">self</span>.upcast_ref::&lt;gtk4::Widget&gt;();
-<a href=#107 id=107 data-nosnippet>107</a>        <span class="kw">let </span>(minimum, natural, <span class="kw">_</span>, <span class="kw">_</span>) = widget.measure(orientation, for_size);
-<a href=#108 id=108 data-nosnippet>108</a>        Vec2::new(minimum, natural)
+<a href=#83 id=83 data-nosnippet>83</a>
+<a href=#84 id=84 data-nosnippet>84</a>    <span class="doccomment">/// The device-pixel `extent` as a logical extent - the inverse of
+<a href=#85 id=85 data-nosnippet>85</a>    /// [`device_size`](Self::device_size), rounded to whole pixels.
+<a href=#86 id=86 data-nosnippet>86</a>    /// `measure` uses it to report a device-pixel texture as the
+<a href=#87 id=87 data-nosnippet>87</a>    /// widget's natural logical size.
+<a href=#88 id=88 data-nosnippet>88</a>    </span><span class="kw">fn </span>logical_size(<span class="kw-2">&amp;</span><span class="self">self</span>, extent: Size&lt;u32&gt;) -&gt; Size&lt;i32&gt; {
+<a href=#89 id=89 data-nosnippet>89</a>        (extent.map(f64::from) / <span class="self">self</span>.device_scale()).to_i32_round()
+<a href=#90 id=90 data-nosnippet>90</a>    }
+<a href=#91 id=91 data-nosnippet>91</a>}
+<a href=#92 id=92 data-nosnippet>92</a>
+<a href=#93 id=93 data-nosnippet>93</a><span class="attr">#[cfg(feature = <span class="string">"gtk4"</span>)]
+<a href=#94 id=94 data-nosnippet>94</a></span><span class="kw">impl</span>&lt;W: gtk4::prelude::IsA&lt;gtk4::Widget&gt;&gt; WidgetSizeExt <span class="kw">for </span>W {
+<a href=#95 id=95 data-nosnippet>95</a>    <span class="kw">fn </span>allocated_size(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; Size&lt;i32&gt; {
+<a href=#96 id=96 data-nosnippet>96</a>        <span class="kw">use </span>gtk4::prelude::Cast;
+<a href=#97 id=97 data-nosnippet>97</a>        <span class="kw">use </span>gtk4::prelude::WidgetExt;
+<a href=#98 id=98 data-nosnippet>98</a>        <span class="kw">let </span>widget = <span class="self">self</span>.upcast_ref::&lt;gtk4::Widget&gt;();
+<a href=#99 id=99 data-nosnippet>99</a>        Size::new(widget.width(), widget.height())
+<a href=#100 id=100 data-nosnippet>100</a>    }
+<a href=#101 id=101 data-nosnippet>101</a>
+<a href=#102 id=102 data-nosnippet>102</a>    <span class="kw">fn </span>measure_size(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; (Size&lt;i32&gt;, Size&lt;i32&gt;) {
+<a href=#103 id=103 data-nosnippet>103</a>        <span class="kw">use </span>gtk4::prelude::Cast;
+<a href=#104 id=104 data-nosnippet>104</a>        <span class="kw">use </span>gtk4::prelude::WidgetExt;
+<a href=#105 id=105 data-nosnippet>105</a>        <span class="kw">let </span>widget = <span class="self">self</span>.upcast_ref::&lt;gtk4::Widget&gt;();
+<a href=#106 id=106 data-nosnippet>106</a>        <span class="kw">let </span>(min_w, nat_w, <span class="kw">_</span>, <span class="kw">_</span>) = widget.measure(gtk4::Orientation::Horizontal, -<span class="number">1</span>);
+<a href=#107 id=107 data-nosnippet>107</a>        <span class="kw">let </span>(min_h, nat_h, <span class="kw">_</span>, <span class="kw">_</span>) = widget.measure(gtk4::Orientation::Vertical, -<span class="number">1</span>);
+<a href=#108 id=108 data-nosnippet>108</a>        (Size::new(min_w, min_h), Size::new(nat_w, nat_h))
 <a href=#109 id=109 data-nosnippet>109</a>    }
 <a href=#110 id=110 data-nosnippet>110</a>
-<a href=#111 id=111 data-nosnippet>111</a>    <span class="kw">fn </span>device_scale(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; ScaleFactor {
+<a href=#111 id=111 data-nosnippet>111</a>    <span class="kw">fn </span>measure_axis(<span class="kw-2">&amp;</span><span class="self">self</span>, orientation: gtk4::Orientation, for_size: i32) -&gt; Vec2&lt;(), i32&gt; {
 <a href=#112 id=112 data-nosnippet>112</a>        <span class="kw">use </span>gtk4::prelude::Cast;
 <a href=#113 id=113 data-nosnippet>113</a>        <span class="kw">use </span>gtk4::prelude::WidgetExt;
 <a href=#114 id=114 data-nosnippet>114</a>        <span class="kw">let </span>widget = <span class="self">self</span>.upcast_ref::&lt;gtk4::Widget&gt;();
-<a href=#115 id=115 data-nosnippet>115</a>        ScaleFactor::new(f64::from(widget.scale_factor().max(<span class="number">1</span>)))
-<a href=#116 id=116 data-nosnippet>116</a>    }
-<a href=#117 id=117 data-nosnippet>117</a>}
+<a href=#115 id=115 data-nosnippet>115</a>        <span class="kw">let </span>(minimum, natural, <span class="kw">_</span>, <span class="kw">_</span>) = widget.measure(orientation, for_size);
+<a href=#116 id=116 data-nosnippet>116</a>        Vec2::new(minimum, natural)
+<a href=#117 id=117 data-nosnippet>117</a>    }
 <a href=#118 id=118 data-nosnippet>118</a>
-<a href=#119 id=119 data-nosnippet>119</a><span class="comment">// ---------------------------------------------------------------------------
-<a href=#120 id=120 data-nosnippet>120</a>// smithay gate — utils::Size conversions
-<a href=#121 id=121 data-nosnippet>121</a>//
-<a href=#122 id=122 data-nosnippet>122</a>// `Size` is space-erased like [`crate::Position`]: it converts into
-<a href=#123 id=123 data-nosnippet>123</a>// `Size&lt;N, K&gt;` for any coordinate space `K`.
-<a href=#124 id=124 data-nosnippet>124</a>// ---------------------------------------------------------------------------
-<a href=#125 id=125 data-nosnippet>125</a>
-<a href=#126 id=126 data-nosnippet>126</a></span><span class="doccomment">/// The `i32` size as a smithay size of the given space kind.
-<a href=#127 id=127 data-nosnippet>127</a></span><span class="attr">#[cfg(feature = <span class="string">"smithay"</span>)]
-<a href=#128 id=128 data-nosnippet>128</a></span><span class="kw">impl</span>&lt;K&gt; From&lt;Size&lt;i32&gt;&gt; <span class="kw">for </span>smithay::utils::Size&lt;i32, K&gt; {
-<a href=#129 id=129 data-nosnippet>129</a>    <span class="kw">fn </span>from(size: Size&lt;i32&gt;) -&gt; <span class="self">Self </span>{
-<a href=#130 id=130 data-nosnippet>130</a>        <span class="self">Self</span>::new(size.x, size.y)
-<a href=#131 id=131 data-nosnippet>131</a>    }
-<a href=#132 id=132 data-nosnippet>132</a>}
+<a href=#119 id=119 data-nosnippet>119</a>    <span class="kw">fn </span>device_scale(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; ScaleFactor {
+<a href=#120 id=120 data-nosnippet>120</a>        <span class="kw">use </span>gtk4::prelude::Cast;
+<a href=#121 id=121 data-nosnippet>121</a>        <span class="kw">use </span>gtk4::prelude::WidgetExt;
+<a href=#122 id=122 data-nosnippet>122</a>        <span class="kw">let </span>widget = <span class="self">self</span>.upcast_ref::&lt;gtk4::Widget&gt;();
+<a href=#123 id=123 data-nosnippet>123</a>        ScaleFactor::new(f64::from(widget.scale_factor().max(<span class="number">1</span>)))
+<a href=#124 id=124 data-nosnippet>124</a>    }
+<a href=#125 id=125 data-nosnippet>125</a>}
+<a href=#126 id=126 data-nosnippet>126</a>
+<a href=#127 id=127 data-nosnippet>127</a><span class="comment">// ---------------------------------------------------------------------------
+<a href=#128 id=128 data-nosnippet>128</a>// smithay gate — utils::Size conversions
+<a href=#129 id=129 data-nosnippet>129</a>//
+<a href=#130 id=130 data-nosnippet>130</a>// `Size` is space-erased like [`crate::Position`]: it converts into
+<a href=#131 id=131 data-nosnippet>131</a>// `Size&lt;N, K&gt;` for any coordinate space `K`.
+<a href=#132 id=132 data-nosnippet>132</a>// ---------------------------------------------------------------------------
 <a href=#133 id=133 data-nosnippet>133</a>
-<a href=#134 id=134 data-nosnippet>134</a><span class="doccomment">/// The `i32` size as a smithay size of the given space kind.
+<a href=#134 id=134 data-nosnippet>134</a></span><span class="doccomment">/// The `i32` size as a smithay size of the given space kind.
 <a href=#135 id=135 data-nosnippet>135</a></span><span class="attr">#[cfg(feature = <span class="string">"smithay"</span>)]
-<a href=#136 id=136 data-nosnippet>136</a></span><span class="kw">impl</span>&lt;K&gt; From&lt;<span class="kw-2">&amp;</span>Size&lt;i32&gt;&gt; <span class="kw">for </span>smithay::utils::Size&lt;i32, K&gt; {
-<a href=#137 id=137 data-nosnippet>137</a>    <span class="kw">fn </span>from(size: <span class="kw-2">&amp;</span>Size&lt;i32&gt;) -&gt; <span class="self">Self </span>{
+<a href=#136 id=136 data-nosnippet>136</a></span><span class="kw">impl</span>&lt;K&gt; From&lt;Size&lt;i32&gt;&gt; <span class="kw">for </span>smithay::utils::Size&lt;i32, K&gt; {
+<a href=#137 id=137 data-nosnippet>137</a>    <span class="kw">fn </span>from(size: Size&lt;i32&gt;) -&gt; <span class="self">Self </span>{
 <a href=#138 id=138 data-nosnippet>138</a>        <span class="self">Self</span>::new(size.x, size.y)
 <a href=#139 id=139 data-nosnippet>139</a>    }
 <a href=#140 id=140 data-nosnippet>140</a>}
 <a href=#141 id=141 data-nosnippet>141</a>
-<a href=#142 id=142 data-nosnippet>142</a><span class="doccomment">/// A smithay `i32` size as a unit-erased [`Size`].
+<a href=#142 id=142 data-nosnippet>142</a><span class="doccomment">/// The `i32` size as a smithay size of the given space kind.
 <a href=#143 id=143 data-nosnippet>143</a></span><span class="attr">#[cfg(feature = <span class="string">"smithay"</span>)]
-<a href=#144 id=144 data-nosnippet>144</a></span><span class="kw">impl</span>&lt;K&gt; From&lt;smithay::utils::Size&lt;i32, K&gt;&gt; <span class="kw">for </span>Size&lt;i32&gt; {
-<a href=#145 id=145 data-nosnippet>145</a>    <span class="kw">fn </span>from(size: smithay::utils::Size&lt;i32, K&gt;) -&gt; <span class="self">Self </span>{
-<a href=#146 id=146 data-nosnippet>146</a>        <span class="self">Self</span>::new(size.w, size.h)
+<a href=#144 id=144 data-nosnippet>144</a></span><span class="kw">impl</span>&lt;K&gt; From&lt;<span class="kw-2">&amp;</span>Size&lt;i32&gt;&gt; <span class="kw">for </span>smithay::utils::Size&lt;i32, K&gt; {
+<a href=#145 id=145 data-nosnippet>145</a>    <span class="kw">fn </span>from(size: <span class="kw-2">&amp;</span>Size&lt;i32&gt;) -&gt; <span class="self">Self </span>{
+<a href=#146 id=146 data-nosnippet>146</a>        <span class="self">Self</span>::new(size.x, size.y)
 <a href=#147 id=147 data-nosnippet>147</a>    }
 <a href=#148 id=148 data-nosnippet>148</a>}
 <a href=#149 id=149 data-nosnippet>149</a>
 <a href=#150 id=150 data-nosnippet>150</a><span class="doccomment">/// A smithay `i32` size as a unit-erased [`Size`].
 <a href=#151 id=151 data-nosnippet>151</a></span><span class="attr">#[cfg(feature = <span class="string">"smithay"</span>)]
-<a href=#152 id=152 data-nosnippet>152</a></span><span class="kw">impl</span>&lt;K&gt; From&lt;<span class="kw-2">&amp;</span>smithay::utils::Size&lt;i32, K&gt;&gt; <span class="kw">for </span>Size&lt;i32&gt; {
-<a href=#153 id=153 data-nosnippet>153</a>    <span class="kw">fn </span>from(size: <span class="kw-2">&amp;</span>smithay::utils::Size&lt;i32, K&gt;) -&gt; <span class="self">Self </span>{
+<a href=#152 id=152 data-nosnippet>152</a></span><span class="kw">impl</span>&lt;K&gt; From&lt;smithay::utils::Size&lt;i32, K&gt;&gt; <span class="kw">for </span>Size&lt;i32&gt; {
+<a href=#153 id=153 data-nosnippet>153</a>    <span class="kw">fn </span>from(size: smithay::utils::Size&lt;i32, K&gt;) -&gt; <span class="self">Self </span>{
 <a href=#154 id=154 data-nosnippet>154</a>        <span class="self">Self</span>::new(size.w, size.h)
 <a href=#155 id=155 data-nosnippet>155</a>    }
 <a href=#156 id=156 data-nosnippet>156</a>}
+<a href=#157 id=157 data-nosnippet>157</a>
+<a href=#158 id=158 data-nosnippet>158</a><span class="doccomment">/// A smithay `i32` size as a unit-erased [`Size`].
+<a href=#159 id=159 data-nosnippet>159</a></span><span class="attr">#[cfg(feature = <span class="string">"smithay"</span>)]
+<a href=#160 id=160 data-nosnippet>160</a></span><span class="kw">impl</span>&lt;K&gt; From&lt;<span class="kw-2">&amp;</span>smithay::utils::Size&lt;i32, K&gt;&gt; <span class="kw">for </span>Size&lt;i32&gt; {
+<a href=#161 id=161 data-nosnippet>161</a>    <span class="kw">fn </span>from(size: <span class="kw-2">&amp;</span>smithay::utils::Size&lt;i32, K&gt;) -&gt; <span class="self">Self </span>{
+<a href=#162 id=162 data-nosnippet>162</a>        <span class="self">Self</span>::new(size.w, size.h)
+<a href=#163 id=163 data-nosnippet>163</a>    }
+<a href=#164 id=164 data-nosnippet>164</a>}
 </code></pre></div></section></main></body></html>
