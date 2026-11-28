@@ -169,15 +169,17 @@ fn resolve_codepoint(name: &str) -> Option<char> {
     NerdFonts::codepoint(name).map(|c| c.as_char())
 }
 
-fn rect(x: f64, y: f64, w: f64, h: f64) -> Rect<Pixels> {
-    Rect::new(Vec2::<Pixels>::new(x, y), Vec2::<Pixels>::new(w, h))
-}
-
 /// Builds every spec for this frame — `state`/`accent`/shared values
 /// flow in exactly once, so `scene` is pure trait calls.
-fn specs<'a>(demo: &Demo, secs: f64, badge_label: &'a str, samples: &'a [f64]) -> Specs<'a> {
+fn specs<'a>(demo: &Demo, secs: f64, badge_label: &'a str, samples: &'a [f64], z: f64) -> Specs<'a> {
     let accent = demo.accent();
     let w = f64::from(CANVAS.x);
+    // Logical → device: raster renders at `CANVAS * z`, all coords are scaled.
+    let px = |v: f64| Pixels::new((v * z) as f32);
+    let pt = |x: f64, y: f64| Vec2::<Pixels>::new(x * z, y * z);
+    let r = |x: f64, y: f64, w: f64, h: f64| Rect::new(pt(x, y), pt(w, h));
+    let c = |x: f64, y: f64, radius: f64| Circle::new(pt(x, y), radius * z);
+    let ann = |x: f64, y: f64, inner: f64, outer: f64| Annulus::new(pt(x, y), inner * z, outer * z);
     let state_of = |hit: Hit| {
         if demo.pressed == Some(hit) {
             ControlState::Pressed
@@ -194,33 +196,27 @@ fn specs<'a>(demo: &Demo, secs: f64, badge_label: &'a str, samples: &'a [f64]) -
     };
 
     let mut specs = Specs {
-        panel: Panel::new(rect(12.0, 12.0, w - 24.0, 536.0), Color::<f64>::new(0.08, 0.10, 0.14))
-            .with_border(Color::<f64>::new(0.20, 0.23, 0.30), Pixels::new(1.0))
-            .with_corner_radius(Pixels::new(10.0))
-            .with_title_height(Pixels::new(30.0)),
+        panel: Panel::new(r(12.0, 12.0, w - 24.0, 536.0), Color::<f64>::new(0.08, 0.10, 0.14))
+            .with_border(Color::<f64>::new(0.20, 0.23, 0.30), px(1.0))
+            .with_corner_radius(px(10.0))
+            .with_title_height(px(30.0)),
         title: "smearor commons drawing — widget playground",
-        button: Button::new(rect(40.0, 68.0, 100.0, 34.0), "Apply", state_of(Hit::Apply), accent).with_corner_radius(Pixels::new(8.0)),
-        icon_button: IconButton::new(
-            rect(152.0, 68.0, 34.0, 34.0),
-            ButtonShape::Circle,
-            IconInput::Named("nf-fa-play"),
-            state_of(Hit::Play),
-            accent,
-        )
-        .with_resolver(&resolve_codepoint),
-        toggle: Toggle::new(rect(198.0, 71.0, 60.0, 28.0), Fraction::new(demo.toggle), state_of(Hit::Toggle), accent, TRACK),
-        checkbox: Checkbox::new(rect(272.0, 70.0, 30.0, 30.0), Fraction::new(demo.checked), state_of(Hit::Check), accent),
+        button: Button::new(r(40.0, 68.0, 100.0, 34.0), "Apply", state_of(Hit::Apply), accent).with_corner_radius(px(8.0)),
+        icon_button: IconButton::new(r(152.0, 68.0, 34.0, 34.0), ButtonShape::Circle, IconInput::Named("nf-fa-play"), state_of(Hit::Play), accent)
+            .with_resolver(&resolve_codepoint),
+        toggle: Toggle::new(r(198.0, 71.0, 60.0, 28.0), Fraction::new(demo.toggle), state_of(Hit::Toggle), accent, TRACK),
+        checkbox: Checkbox::new(r(272.0, 70.0, 30.0, 30.0), Fraction::new(demo.checked), state_of(Hit::Check), accent),
         segmented: SegmentedControl::new(
-            rect(318.0, 68.0, 190.0, 34.0),
+            r(318.0, 68.0, 190.0, 34.0),
             Orientation::Horizontal,
             &ACCENT_LABELS,
             demo.accent_ix,
             ControlState::Normal,
             accent,
         ),
-        stepper: Stepper::new(rect(524.0, 68.0, 172.0, 34.0), demo.pages, stepper_state, accent),
+        stepper: Stepper::new(r(524.0, 68.0, 172.0, 34.0), demo.pages, stepper_state, accent),
         slider: Slider::new(
-            rect(40.0, 168.0, 280.0, 20.0),
+            r(40.0, 168.0, 280.0, 20.0),
             Orientation::Horizontal,
             Fraction::new(demo.slider),
             state_of(Hit::Slider),
@@ -228,16 +224,16 @@ fn specs<'a>(demo: &Demo, secs: f64, badge_label: &'a str, samples: &'a [f64]) -
             TRACK,
         ),
         dial: Dial::new(
-            Circle::new(Vec2::<Pixels>::new(395.0, 178.0), 26.0),
+            c(395.0, 178.0, 26.0),
             Arc::new(RotationRad::new(-2.4), RotationRad::new(4.8)),
             Fraction::new(demo.dial),
             state_of(Hit::Dial),
             accent,
             TRACK,
-            Pixels::new(4.0),
+            px(4.0),
         ),
         scrollbar: ScrollBar::new(
-            rect(460.0, 175.0, 220.0, 12.0),
+            r(460.0, 175.0, 220.0, 12.0),
             Orientation::Horizontal,
             Fraction::new(demo.slider),
             Fraction::new(0.25),
@@ -245,54 +241,24 @@ fn specs<'a>(demo: &Demo, secs: f64, badge_label: &'a str, samples: &'a [f64]) -
             accent,
             TRACK,
         ),
-        meter: Meter::new(
-            rect(40.0, 256.0, 180.0, 18.0),
-            Orientation::Horizontal,
-            16,
-            Pixels::new(2.0),
-            Fraction::new(demo.slider),
-            accent,
-            TRACK,
-        ),
-        segment_gauge: SegmentGauge::new(
-            Annulus::new(Vec2::<Pixels>::new(300.0, 264.0), 15.0, 27.0),
-            Arc::FULL,
-            14,
-            RotationRad::new(0.06),
-            Fraction::new(demo.dial),
-            accent,
-            TRACK,
-        ),
-        spinner: Spinner::new(
-            Circle::new(Vec2::<Pixels>::new(375.0, 264.0), 14.0),
-            RotationRad::new(secs * 2.4),
-            Fraction::new(0.28),
-            accent,
-            Pixels::new(3.5),
-        )
-        .with_track(TRACK),
-        status_dot: StatusDot::new(Circle::new(Vec2::<Pixels>::new(445.0, 264.0), 8.0), if demo.status_on { accent } else { TRACK }),
-        page_dots: PageDots::new(rect(480.0, 256.0, 90.0, 16.0), PAGES, demo.page(), accent, TRACK),
-        badge: Badge::new(Circle::new(Vec2::<Pixels>::new(615.0, 264.0), 13.0), badge_label, accent, Color::<f64>::new(1.0, 1.0, 1.0)),
-        callout: Callout::new(
-            rect(700.0, 166.0, 140.0, 36.0),
-            Vec2::<Pixels>::new(770.0, 156.0),
-            "try the widgets",
-            ControlState::Normal,
-            accent,
-        )
-        .with_corner_radius(Pixels::new(8.0)),
-        sparkline: Sparkline::new(rect(410.0, 352.0, 190.0, 52.0), samples, accent, Pixels::new(1.8)).with_fill(accent.fade(0.18)),
+        meter: Meter::new(r(40.0, 256.0, 180.0, 18.0), Orientation::Horizontal, 16, px(2.0), Fraction::new(demo.slider), accent, TRACK),
+        segment_gauge: SegmentGauge::new(ann(300.0, 264.0, 15.0, 27.0), Arc::FULL, 14, RotationRad::new(0.06), Fraction::new(demo.dial), accent, TRACK),
+        spinner: Spinner::new(c(375.0, 264.0, 14.0), RotationRad::new(secs * 2.4), Fraction::new(0.28), accent, px(3.5)).with_track(TRACK),
+        status_dot: StatusDot::new(c(445.0, 264.0, 8.0), if demo.status_on { accent } else { TRACK }),
+        page_dots: PageDots::new(r(480.0, 256.0, 90.0, 16.0), PAGES, demo.page(), accent, TRACK),
+        badge: Badge::new(c(615.0, 264.0, 13.0), badge_label, accent, Color::<f64>::new(1.0, 1.0, 1.0)),
+        callout: Callout::new(r(700.0, 166.0, 140.0, 36.0), pt(770.0, 156.0), "try the widgets", ControlState::Normal, accent).with_corner_radius(px(8.0)),
+        sparkline: Sparkline::new(r(410.0, 352.0, 190.0, 52.0), samples, accent, px(1.8)).with_fill(accent.fade(0.18)),
         gauge: Gauge::new(
-            Vec2::<Pixels, f32>::new(90.0, 390.0),
-            Pixels::new(36.0),
-            Pixels::new(7.0),
+            Vec2::<Pixels, f32>::new((90.0 * z) as f32, (390.0 * z) as f32),
+            Pixels::new((36.0 * z) as f32),
+            Pixels::new((7.0 * z) as f32),
             Fraction::new(demo.slider),
             accent,
             TRACK,
         ),
         sectors: FillSectors::new(
-            Annulus::new(Vec2::<Pixels>::new(225.0, 390.0), 20.0, 38.0),
+            ann(225.0, 390.0, 20.0, 38.0),
             Arc::FULL,
             8,
             RotationRad::new(0.05),
@@ -300,26 +266,16 @@ fn specs<'a>(demo: &Demo, secs: f64, badge_label: &'a str, samples: &'a [f64]) -
             1.0,
         ),
         sector_outlines: StrokeSectors::new(
-            Annulus::new(Vec2::<Pixels>::new(325.0, 390.0), 20.0, 38.0),
+            ann(325.0, 390.0, 20.0, 38.0),
             Arc::FULL,
             8,
             RotationRad::new(0.05),
             &[accent, Color::<f64>::new(0.9, 0.3, 0.5), Color::<f64>::new(0.35, 0.8, 0.8)],
-            Pixels::new(1.5),
+            px(1.5),
             1.0,
         ),
-        swoosh: StrokeBezier::new(
-            vec![
-                Vec2::<Pixels>::new(650.0, 445.0),
-                Vec2::<Pixels>::new(690.0, 335.0),
-                Vec2::<Pixels>::new(760.0, 445.0),
-                Vec2::<Pixels>::new(830.0, 340.0),
-            ],
-            accent.fade(0.8),
-            Pixels::new(2.5),
-            1.0,
-        ),
-        progress: ProgressBar::new(Fraction::new(demo.slider), accent, Pixels::new(4.0)),
+        swoosh: StrokeBezier::new(vec![pt(650.0, 445.0), pt(690.0, 335.0), pt(760.0, 445.0), pt(830.0, 340.0)], accent.fade(0.8), px(2.5), 1.0),
+        progress: ProgressBar::new(Fraction::new(demo.slider), accent, px(4.0)),
     };
     specs.button.font = label_font();
     specs.icon_button.font = nerd_font();
@@ -331,63 +287,69 @@ fn specs<'a>(demo: &Demo, secs: f64, badge_label: &'a str, samples: &'a [f64]) -
 }
 
 /// Left-aligned section caption.
-fn caption<T: DrawTextOps>(t: &mut T, text: &str, x: f64, baseline_y: f64) -> Result<(), T::Error> {
+fn caption<T: DrawTextOps>(t: &mut T, text: &str, x: f64, baseline_y: f64, z: f64) -> Result<(), T::Error> {
     t.draw_text(
         label_font().or_else(nerd_font),
-        Vec2::<Pixels, f32>::new(x as f32, baseline_y as f32),
+        Vec2::<Pixels, f32>::new((x * z) as f32, (baseline_y * z) as f32),
         text,
-        Pixels::new(11.0),
+        Pixels::new((11.0 * z) as f32),
         CAPTION_COLOR,
     )
 }
 
 /// Widget tag centered under a control — measured via `text_extent`.
-fn tag<T: DrawTextOps>(t: &mut T, text: &str, center_x: f64, baseline_y: f64) -> Result<(), T::Error> {
+fn tag<T: DrawTextOps>(t: &mut T, text: &str, center_x: f64, baseline_y: f64, z: f64) -> Result<(), T::Error> {
     let font = label_font().or_else(nerd_font);
-    let size = Pixels::new(9.5);
+    let size = Pixels::new((9.5 * z) as f32);
     let extent = t.text_extent(font, text, size)?;
-    let pen = Vec2::<Pixels, f32>::new((center_x - extent.x / 2.0) as f32, baseline_y as f32);
+    let pen = Vec2::<Pixels, f32>::new((center_x * z - extent.x / 2.0) as f32, (baseline_y * z) as f32);
     t.draw_text(font, pen, text, size, LABEL_COLOR)
 }
 
 /// Renders the dashboard — identical on both backends, only the
 /// target differs.
-fn scene<T: DrawOps>(t: &mut T, demo: &Demo, secs: f64) -> Result<(), T::Error> {
+fn scene<T: DrawOps>(t: &mut T, demo: &Demo, secs: f64, z: f64) -> Result<(), T::Error> {
     t.fill_background(BACKGROUND)?;
     let badge_label = demo.pages.to_string();
     let samples: Vec<f64> = (0..64)
         .map(|i| (secs * 1.4 + i as f64 * 0.35).sin() * 0.6 + (secs * 0.7 + i as f64 * 0.13).cos() * 0.4 + 1.0)
         .collect();
-    let s = specs(demo, secs, &badge_label, &samples);
+    let s = specs(demo, secs, &badge_label, &samples, z);
 
     t.draw_panel(s.panel)?;
-    t.draw_text_centered(label_font().or_else(nerd_font), s.title, Pixels::new(27.0), Pixels::new(12.0), CAPTION_COLOR)?;
+    t.draw_text_centered(
+        label_font().or_else(nerd_font),
+        s.title,
+        Pixels::new((27.0 * z) as f32),
+        Pixels::new((12.0 * z) as f32),
+        CAPTION_COLOR,
+    )?;
 
-    caption(t, "controls", 40.0, 58.0)?;
+    caption(t, "controls", 40.0, 58.0, z)?;
     t.draw_button(s.button)?;
     t.draw_icon_button(s.icon_button)?;
     t.draw_toggle(s.toggle)?;
     t.draw_checkbox(s.checkbox)?;
     t.draw_segmented(s.segmented)?;
     t.draw_stepper(s.stepper)?;
-    tag(t, "button", 90.0, 124.0)?;
-    tag(t, "icon button", 169.0, 124.0)?;
-    tag(t, "toggle", 228.0, 124.0)?;
-    tag(t, "checkbox", 287.0, 124.0)?;
-    tag(t, "segmented control", 413.0, 124.0)?;
-    tag(t, "stepper", 610.0, 124.0)?;
+    tag(t, "button", 90.0, 124.0, z)?;
+    tag(t, "icon button", 169.0, 124.0, z)?;
+    tag(t, "toggle", 228.0, 124.0, z)?;
+    tag(t, "checkbox", 287.0, 124.0, z)?;
+    tag(t, "segmented control", 413.0, 124.0, z)?;
+    tag(t, "stepper", 610.0, 124.0, z)?;
 
-    caption(t, "adjust", 40.0, 152.0)?;
+    caption(t, "adjust", 40.0, 152.0, z)?;
     t.draw_slider(s.slider)?;
     t.draw_dial(s.dial)?;
     t.draw_scrollbar(s.scrollbar)?;
     t.draw_callout(s.callout)?;
-    tag(t, "slider", 180.0, 208.0)?;
-    tag(t, "dial", 395.0, 216.0)?;
-    tag(t, "scroll bar", 570.0, 208.0)?;
-    tag(t, "callout", 770.0, 216.0)?;
+    tag(t, "slider", 180.0, 208.0, z)?;
+    tag(t, "dial", 395.0, 216.0, z)?;
+    tag(t, "scroll bar", 570.0, 208.0, z)?;
+    tag(t, "callout", 770.0, 216.0, z)?;
 
-    caption(t, "indicators", 40.0, 240.0)?;
+    caption(t, "indicators", 40.0, 240.0, z)?;
     t.draw_meter(s.meter)?;
     t.draw_segment_gauge(s.segment_gauge)?;
     t.draw_spinner(s.spinner)?;
@@ -398,26 +360,26 @@ fn scene<T: DrawOps>(t: &mut T, demo: &Demo, secs: f64) -> Result<(), T::Error> 
     })?;
     t.draw_page_dots(s.page_dots)?;
     t.draw_badge(s.badge)?;
-    tag(t, "meter", 130.0, 292.0)?;
-    tag(t, "segment gauge", 300.0, 302.0)?;
-    tag(t, "spinner", 375.0, 292.0)?;
-    tag(t, "status dot", 445.0, 292.0)?;
-    tag(t, "page dots", 525.0, 288.0)?;
-    tag(t, "badge", 615.0, 292.0)?;
+    tag(t, "meter", 130.0, 292.0, z)?;
+    tag(t, "segment gauge", 300.0, 302.0, z)?;
+    tag(t, "spinner", 375.0, 292.0, z)?;
+    tag(t, "status dot", 445.0, 292.0, z)?;
+    tag(t, "page dots", 525.0, 288.0, z)?;
+    tag(t, "badge", 615.0, 292.0, z)?;
 
-    caption(t, "primitives", 40.0, 336.0)?;
+    caption(t, "primitives", 40.0, 336.0, z)?;
     t.draw_gauge(s.gauge)?;
     t.fill_sectors(s.sectors)?;
     t.stroke_sectors(s.sector_outlines)?;
     t.draw_sparkline(s.sparkline)?;
     t.stroke_bezier(s.swoosh)?;
-    tag(t, "gauge", 90.0, 442.0)?;
-    tag(t, "fill sectors", 225.0, 444.0)?;
-    tag(t, "stroke sectors", 325.0, 444.0)?;
-    tag(t, "sparkline", 505.0, 418.0)?;
-    tag(t, "stroke bezier", 740.0, 452.0)?;
+    tag(t, "gauge", 90.0, 442.0, z)?;
+    tag(t, "fill sectors", 225.0, 444.0, z)?;
+    tag(t, "stroke sectors", 325.0, 444.0, z)?;
+    tag(t, "sparkline", 505.0, 418.0, z)?;
+    tag(t, "stroke bezier", 740.0, 452.0, z)?;
 
-    tag(t, "progress bar", 440.0, 534.0)?;
+    tag(t, "progress bar", 440.0, 534.0, z)?;
     t.draw_progress_bar(s.progress)
 }
 
@@ -480,7 +442,8 @@ fn main() -> Result<glib::ExitCode> {
             hover: Some(Hit::Toggle),
             pressed: None,
         };
-        if let Some(png) = screenshot(&demo, 1.25, !path.ends_with(".raster.png")) {
+        let z = std::env::var("DEMO_ZOOM").ok().and_then(|v| v.parse().ok()).unwrap_or(1.0);
+        if let Some(png) = screenshot(&demo, 1.25, !path.ends_with(".raster.png"), z) {
             let _ = std::fs::write(&path, &png);
         }
         return Ok(glib::ExitCode::SUCCESS);
@@ -493,18 +456,23 @@ fn main() -> Result<glib::ExitCode> {
 
 /// Renders the current frame to PNG bytes on the active backend —
 /// the same `scene` the drawing area shows.
-fn screenshot(demo: &Demo, secs: f64, cairo_backend: bool) -> Option<Vec<u8>> {
+/// Renders the scene at the current zoom — WYSIWYG with the live view:
+/// raster goes through the same device-resolution path, cairo draws
+/// its vector scene scaled into a `CANVAS * z` surface.
+fn screenshot(demo: &Demo, secs: f64, cairo_backend: bool, z: f64) -> Option<Vec<u8>> {
+    let device = Size::new((f64::from(CANVAS.x) * z) as u32, (f64::from(CANVAS.y) * z) as u32);
     if cairo_backend {
-        let surface = cairo::ImageSurface::create(cairo::Format::ARgb32, CANVAS.x as i32, CANVAS.y as i32).ok()?;
+        let surface = cairo::ImageSurface::create(cairo::Format::ARgb32, device.x as i32, device.y as i32).ok()?;
         let ctx = cairo::Context::new(&surface).ok()?;
+        ctx.scale(z, z);
         let mut target = CairoTarget::new(&ctx, CANVAS);
-        scene(&mut target, demo, secs).ok()?;
+        scene(&mut target, demo, secs, 1.0).ok()?;
         let mut out = Vec::new();
         surface.write_to_png(&mut out).ok()?;
         Some(out)
     } else {
-        let mut buffer = PixelBuffer::new(CANVAS);
-        scene(&mut buffer, demo, secs).ok()?;
+        let mut buffer = PixelBuffer::new(device);
+        scene(&mut buffer, demo, secs, z).ok()?;
         let surface = image_surface_from_buffer(&buffer).ok()?;
         let mut out = Vec::new();
         surface.write_to_png(&mut out).ok()?;
@@ -593,15 +561,17 @@ fn build_ui(app: &Application) {
     shot_btn.connect_clicked({
         let demo = demo.clone();
         let backend_cairo = backend_cairo.clone();
+        let zoom = zoom.clone();
         let status = status.clone();
         move |_| {
             let cairo_backend = *backend_cairo.borrow();
+            let z = zoom.get();
             let name = if cairo_backend {
                 "interactive_demo_cairo.png"
             } else {
                 "interactive_demo_raster.png"
             };
-            match screenshot(&demo.borrow(), start.elapsed().as_secs_f64(), cairo_backend).and_then(|png| std::fs::write(name, png).ok()) {
+            match screenshot(&demo.borrow(), start.elapsed().as_secs_f64(), cairo_backend, z).and_then(|png| std::fs::write(name, png).ok()) {
                 Some(()) => status.set_label(&format!("saved {name}")),
                 None => status.set_label(&format!("could not write {name}")),
             }
@@ -631,16 +601,16 @@ fn build_ui(app: &Application) {
             let point = canvas_point(&area, zoom.get(), x, y);
             match d.pressed {
                 Some(Hit::Slider) => {
-                    let s = specs(&d, 0.0, "", &[]);
+                    let s = specs(&d, 0.0, "", &[], 1.0);
                     d.slider = s.slider.fraction_at(point).clamped().as_f64();
                 }
                 Some(Hit::Dial) => {
-                    let s = specs(&d, 0.0, "", &[]);
+                    let s = specs(&d, 0.0, "", &[], 1.0);
                     d.dial = s.dial.value_at(point).clamped().as_f64();
                 }
                 _ => {}
             }
-            let s = specs(&d, 0.0, "", &[]);
+            let s = specs(&d, 0.0, "", &[], 1.0);
             d.hover = hit_at(&s, point);
             area.queue_draw();
         }
@@ -663,7 +633,7 @@ fn build_ui(app: &Application) {
         let zoom = zoom.clone();
         move |_, _, x, y| {
             let mut d = demo.borrow_mut();
-            let s = specs(&d, 0.0, "", &[]);
+            let s = specs(&d, 0.0, "", &[], 1.0);
             d.pressed = hit_at(&s, canvas_point(&area, zoom.get(), x, y));
             area.queue_draw();
         }
@@ -675,7 +645,7 @@ fn build_ui(app: &Application) {
         move |_, _, x, y| {
             let mut d = demo.borrow_mut();
             let point = canvas_point(&area, zoom.get(), x, y);
-            let s = specs(&d, 0.0, "", &[]);
+            let s = specs(&d, 0.0, "", &[], 1.0);
             let released_on = hit_at(&s, point);
             if released_on == d.pressed {
                 match released_on {
@@ -728,23 +698,21 @@ fn build_ui(app: &Application) {
                     ctx.translate(dx.max(0.0), dy.max(0.0));
                     ctx.scale(z, z);
                     let mut target = CairoTarget::new(ctx, CANVAS);
-                    let _ = scene(&mut target, &demo, secs);
+                    let _ = scene(&mut target, &demo, secs, 1.0);
                     let _ = ctx.restore();
                 }
                 return;
             }
 
-            let mut buffer = PixelBuffer::new(CANVAS);
-            let _ = scene(&mut buffer, &demo, secs);
-            if ctx.save().is_ok()
-                && let Ok(surface) = image_surface_from_buffer(&buffer)
+            // Raster at device resolution — `scene` scales the specs
+            // by `z`, so the blit is 1:1 and stays crisp at any zoom.
+            let device = Size::new((f64::from(CANVAS.x) * z) as u32, (f64::from(CANVAS.y) * z) as u32);
+            let mut buffer = PixelBuffer::new(device);
+            let _ = scene(&mut buffer, &demo, secs, z);
+            if let Ok(surface) = image_surface_from_buffer(&buffer)
+                && ctx.set_source_surface(&surface, dx.max(0.0), dy.max(0.0)).is_ok()
             {
-                ctx.translate(dx.max(0.0), dy.max(0.0));
-                ctx.scale(z, z);
-                if ctx.set_source_surface(&surface, 0.0, 0.0).is_ok() {
-                    let _ = ctx.paint();
-                }
-                let _ = ctx.restore();
+                let _ = ctx.paint();
             }
         }
     });
