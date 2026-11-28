@@ -22,14 +22,14 @@ impl DrawIndicatorOps for CairoTarget {
         let fill_width = (f64::from(size.x) * value.clamped().as_f64()).min(f64::from(size.x));
         let rgba: Color<u8> = color.into();
 
-        Color::<f64>::from(rgba).apply(&self.ctx);
+        Color::<f64>::from(rgba).apply_rgba(&self.ctx);
         self.ctx.rectangle(0.0, bar_y, fill_width, bar_height);
         self.ctx.fill()?;
 
         let rest_width = f64::from(size.x) - fill_width;
         if rest_width > 0.0 {
             let track = Color::<u8>::new_rgba(rgba.r / 3, rgba.g / 3, rgba.b / 3, 255);
-            Color::<f64>::from(track).apply(&self.ctx);
+            Color::<f64>::from(track).apply_rgba(&self.ctx);
             self.ctx.rectangle(fill_width, bar_y, rest_width, bar_height);
             self.ctx.fill()?;
         }
@@ -55,13 +55,13 @@ impl DrawIndicatorOps for CairoTarget {
         }
         self.ctx.set_line_width(line_width);
 
-        track.apply(&self.ctx);
+        track.apply_rgba(&self.ctx);
         self.ctx.arc(center.x, center.y, radius, 0.0, TAU);
         self.ctx.stroke()?;
 
         let sweep = value.clamped().as_f64() * TAU;
         if sweep > 0.0 {
-            color.apply(&self.ctx);
+            color.apply_rgba(&self.ctx);
             self.ctx.arc(center.x, center.y, radius, -FRAC_PI_2, -FRAC_PI_2 + sweep);
             self.ctx.stroke()?;
         }

@@ -435,14 +435,20 @@ fn default_icon_button<T: DrawControlOps + DrawPrimitiveOps + DrawIconOps + ?Siz
     let center = button.bounds.center();
     let size = Pixels::new((button.bounds.height().min(button.bounds.width()) * 0.6) as f32);
     let center_f32 = Vec2::<Pixels, f32>::new(center.x as f32, center.y as f32);
-    match button.icon {
-        IconInput::Named(name) => {
-            target.draw_icon(crate::ops::Icon::new(button.font, name, true, button.resolve.unwrap_or(&|_| None), Some(colors.ink)))?;
+    let codepoint = match button.icon {
+        IconInput::Named(name) => button.resolve.and_then(|resolve| resolve(name)),
+        IconInput::Codepoint(codepoint) => Some(codepoint),
+    };
+    match (button.font, codepoint) {
+        (Some(font), Some(codepoint)) => {
+            target.draw_codepoint(Codepoint::new(font, codepoint, center_f32, size, colors.ink))?;
         }
-        IconInput::Codepoint(codepoint) => {
-            if let Some(font) = button.font {
-                target.draw_codepoint(Codepoint::new(font, codepoint, center_f32, size, colors.ink))?;
-            }
+        // Unresolvable glyph or missing font: the placeholder disc, at
+        // button scale (not `draw_icon` — that op fills the whole
+        // target, it is meant for icon-driven tiles).
+        _ => {
+            let placeholder = smearor_commons_geometry::Circle::new(center, f64::from(size.as_raw()) * 0.55);
+            target.fill_circle(FillCircle::new(placeholder, colors.ink, 0.35))?;
         }
     }
     Ok(())

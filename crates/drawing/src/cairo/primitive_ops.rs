@@ -38,7 +38,10 @@ impl DrawPrimitiveOps for CairoTarget {
     }
 
     fn fill_rect(&mut self, spec: FillRect) -> Result<(), Self::Error> {
-        spec.color.apply_alpha(&self.ctx, spec.alpha);
+        spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
+        // `fill` preserves the path — start fresh so stale subpaths
+        // from earlier ops are not repainted.
+        self.ctx.new_path();
         self.ctx.rectangle(spec.rect.min.x, spec.rect.min.y, spec.rect.width(), spec.rect.height());
         self.ctx.fill()
     }
@@ -50,7 +53,8 @@ impl DrawPrimitiveOps for CairoTarget {
         if spec.line_width.as_raw() <= 0.0 {
             return Ok(());
         }
-        spec.color.apply_alpha(&self.ctx, spec.alpha);
+        spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
+        self.ctx.new_path();
         self.ctx.rectangle(spec.rect.min.x, spec.rect.min.y, spec.rect.width(), spec.rect.height());
         self.ctx.set_line_width(f64::from(spec.line_width.as_raw()));
         self.ctx.stroke()
@@ -60,7 +64,7 @@ impl DrawPrimitiveOps for CairoTarget {
         if spec.line_width.as_raw() <= 0.0 {
             return Ok(());
         }
-        spec.color.apply_alpha(&self.ctx, spec.alpha);
+        spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
         self.ctx.new_path();
         self.ctx.arc(spec.circle.center.x, spec.circle.center.y, spec.circle.radius, 0.0, TAU);
         self.ctx.set_line_width(f64::from(spec.line_width.as_raw()));
@@ -71,7 +75,7 @@ impl DrawPrimitiveOps for CairoTarget {
         if spec.line_width.as_raw() <= 0.0 {
             return Ok(());
         }
-        spec.color.apply_alpha(&self.ctx, spec.alpha);
+        spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
         self.ctx.new_path();
         polyline_path(&self.ctx, &spec.polygon);
         self.ctx.close_path();
@@ -80,7 +84,7 @@ impl DrawPrimitiveOps for CairoTarget {
     }
 
     fn fill_circle(&mut self, spec: FillCircle) -> Result<(), Self::Error> {
-        spec.color.apply_alpha(&self.ctx, spec.alpha);
+        spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
         // `arc` chains onto a stale current point with a stray chord -
         // each spec is a self-contained primitive like on the buffer
         // backend, so it starts on a fresh path.
@@ -93,7 +97,7 @@ impl DrawPrimitiveOps for CairoTarget {
         if spec.line_width.as_raw() <= 0.0 {
             return Ok(());
         }
-        spec.color.apply_alpha(&self.ctx, spec.alpha);
+        spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
         self.ctx.new_path();
         self.ctx.arc(
             spec.circle.center.x,
@@ -108,7 +112,8 @@ impl DrawPrimitiveOps for CairoTarget {
     }
 
     fn fill_polygon(&mut self, spec: FillPolygon) -> Result<(), Self::Error> {
-        spec.color.apply_alpha(&self.ctx, spec.alpha);
+        spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
+        self.ctx.new_path();
         polyline_path(&self.ctx, &spec.polygon);
         self.ctx.close_path();
         self.ctx.fill()
@@ -120,7 +125,8 @@ impl DrawPrimitiveOps for CairoTarget {
         if spec.line_width.as_raw() <= 0.0 {
             return Ok(());
         }
-        spec.color.apply_alpha(&self.ctx, spec.alpha);
+        spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
+        self.ctx.new_path();
         polyline_path(&self.ctx, spec.polyline.points());
         self.ctx.set_line_width(f64::from(spec.line_width.as_raw()));
         self.ctx.set_line_cap(spec.cap.into());
@@ -135,7 +141,7 @@ impl DrawPrimitiveOps for CairoTarget {
         if spec.line_width.as_raw() <= 0.0 || spec.points.len() < 2 {
             return Ok(());
         }
-        spec.color.apply_alpha(&self.ctx, spec.alpha);
+        spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
         let p = spec.points.as_slice();
         self.ctx.new_path();
         self.ctx.move_to(p[0].x, p[0].y);
@@ -167,7 +173,7 @@ impl DrawPrimitiveOps for CairoTarget {
         if spec.line_width.as_raw() <= 0.0 {
             return Ok(());
         }
-        spec.color.apply_alpha(&self.ctx, spec.alpha);
+        spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
         let center = spec.annulus.center;
         let (start, end) = (spec.arc.start.as_f64(), spec.arc.start.as_f64() + spec.arc.width.as_f64());
         self.ctx.new_path();
@@ -184,7 +190,7 @@ impl DrawPrimitiveOps for CairoTarget {
     /// is a self-contained primitive: it starts on a fresh path so a
     /// stale current point can't chain a stray chord into the sector.
     fn fill_sector(&mut self, spec: FillSector) -> Result<(), Self::Error> {
-        spec.color.apply_alpha(&self.ctx, spec.alpha);
+        spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
         let center = spec.annulus.center;
         let (start, end) = (spec.arc.start.as_f64(), spec.arc.start.as_f64() + spec.arc.width.as_f64());
         self.ctx.new_path();
@@ -308,5 +314,48 @@ mod tests {
             let data = render(Size::new(48, 48), |target| target.stroke_bezier(StrokeBezier::new(points, orange, Pixels::new(2.0), 1.0)));
             assert!(data.iter().any(|byte| *byte > 0));
         }
+    }
+
+    /// cairo `fill`/`stroke` preserve the current path — every op must
+    /// open a fresh one, or later fills repaint earlier shapes.
+    #[test]
+    fn ops_do_not_repaint_stale_paths() {
+        let red = Color::<f64>::new(1.0, 0.0, 0.0);
+        let green = Color::<f64>::new(0.0, 1.0, 0.0);
+        let blue = Color::<f64>::new(0.0, 0.0, 1.0);
+        let data = render(Size::new(96, 48), |target| {
+            target.fill_circle(FillCircle::new(Circle::new(Vec2::<Pixels>::new(12.0, 12.0), 6.0), red, 1.0))?;
+            target.stroke_polyline(StrokePolyline::new(
+                smearor_commons_geometry::Polyline::new(vec![Vec2::<Pixels>::new(24.0, 24.0), Vec2::<Pixels>::new(36.0, 24.0)]),
+                red,
+                Pixels::new(3.0),
+                1.0,
+            ))?;
+            target.fill_rect(FillRect::new(Rect::new(Vec2::<Pixels>::new(48.0, 8.0), Vec2::<Pixels>::new(12.0, 12.0)), blue, 1.0))?;
+            target.fill_polygon(FillPolygon::new(
+                smearor_commons_geometry::Polygon::new(vec![
+                    Vec2::<Pixels>::new(70.0, 20.0),
+                    Vec2::<Pixels>::new(82.0, 20.0),
+                    Vec2::<Pixels>::new(76.0, 8.0),
+                ]),
+                green,
+                1.0,
+            ))?;
+            target.stroke_rect(StrokeRect::new(
+                Rect::new(Vec2::<Pixels>::new(60.0, 30.0), Vec2::<Pixels>::new(12.0, 12.0)),
+                blue,
+                Pixels::new(2.0),
+                1.0,
+            ))
+        });
+        // BGRA premultiplied: the circle stays red, the polyline stays
+        // red — nothing downstream repaints them in blue or green.
+        let px = |x: usize, y: usize| &data[(y * 96 + x) * 4..(y * 96 + x) * 4 + 4];
+        let circle = px(12, 12);
+        assert!(circle[2] > 200 && circle[1] < 40, "circle repainted: {circle:?}");
+        let polyline = px(30, 24);
+        assert!(polyline[2] > 200 && polyline[0] < 40, "polyline restroked: {polyline:?}");
+        let rect = px(54, 14);
+        assert!(rect[0] > 200 && rect[2] < 40, "rect repainted: {rect:?}");
     }
 }

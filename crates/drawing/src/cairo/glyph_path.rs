@@ -29,6 +29,8 @@ pub(crate) fn fill_glyph(ctx: &Context, font: &FontVec, glyph: &Glyph) -> Result
         return Ok(());
     };
     let scale_factor = font.as_scaled(glyph.scale).scale_factor();
+    // `fill` preserves the path — drop stale subpaths from earlier ops.
+    ctx.new_path();
     glyph_outline_path(ctx, &outline, scale_factor, glyph.position);
     ctx.fill()
 }

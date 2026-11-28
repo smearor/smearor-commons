@@ -12,8 +12,12 @@ impl ClipOps for CairoTarget {
     fn push_clip(&mut self, bounds: Rect<Pixels>) -> Result<(), Self::Error> {
         let ctx = &self.ctx;
         ctx.save()?;
+        ctx.new_path();
         ctx.rectangle(bounds.min.x, bounds.min.y, bounds.width(), bounds.height());
         ctx.clip();
+        // `clip` keeps the rect on the current path — clear it so the
+        // next op does not repaint it.
+        ctx.new_path();
         Ok(())
     }
 

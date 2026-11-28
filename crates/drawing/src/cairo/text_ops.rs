@@ -51,7 +51,7 @@ impl DrawTextOps for CairoTarget {
         };
 
         let color: Color<f64> = text_color_override.unwrap_or_else(|| self.default_text_color(is_active).into());
-        color.apply(&self.ctx);
+        color.apply_rgba(&self.ctx);
 
         let font_size = Pixels::new((size.y as f32 * 0.22).max(8.0));
         let scale = PxScale::from(font_size.as_raw());
@@ -108,7 +108,7 @@ impl DrawTextOps for CairoTarget {
         let total_width = Pixels::new(truncated.chars().map(|c| scaled_font.h_advance(font.glyph_id(c))).sum::<f32>());
         let start_x = Pixels::new(((size.x as f32 - total_width.as_raw()) / 2.0).max(0.0));
         let color: Color<f64> = color.into().into();
-        color.apply(&self.ctx);
+        color.apply_rgba(&self.ctx);
 
         let mut pen = Vec2::<Pixels, f32>::new(start_x.as_raw(), baseline_y.as_raw());
         for ch in truncated.chars() {
@@ -137,7 +137,7 @@ impl DrawTextOps for CairoTarget {
         let font = match font {
             Some(f) => f,
             None => {
-                color.apply(&self.ctx);
+                color.apply_rgba(&self.ctx);
                 self.ctx.select_font_face("Sans", FontSlant::Normal, FontWeight::Normal);
                 self.ctx.set_font_size(f64::from(font_size.as_raw()));
                 self.ctx.move_to(f64::from(position.x), f64::from(position.y));
@@ -148,7 +148,7 @@ impl DrawTextOps for CairoTarget {
 
         let scale = PxScale::from(font_size.as_raw());
         let scaled_font = font.as_scaled(scale);
-        color.apply(&self.ctx);
+        color.apply_rgba(&self.ctx);
         let mut pen = position;
         for ch in text.chars() {
             let glyph_id = font.glyph_id(ch);
@@ -203,7 +203,7 @@ impl CairoTarget {
     pub fn show_rotated_text(&mut self, spec: Text) -> Result<(), cairo::Error> {
         self.ctx.select_font_face(&spec.font.face, spec.font.slant, spec.font.weight);
         self.ctx.set_font_size(f64::from(spec.font.size.as_raw()));
-        spec.color.apply_alpha(&self.ctx, spec.alpha);
+        spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
         self.draw_rotated_text(&spec.text, spec.at, spec.angle)
     }
 
@@ -224,9 +224,9 @@ impl CairoTarget {
         self.ctx.text_path(text);
         self.ctx.set_line_join(cairo::LineJoin::Round);
         self.ctx.set_line_width((font_height * 0.28).max(0.8));
-        halo.apply(&self.ctx);
+        halo.apply_rgba(&self.ctx);
         let stroke_result = self.ctx.stroke_preserve();
-        ink.apply(&self.ctx);
+        ink.apply_rgba(&self.ctx);
         let fill_result = self.ctx.fill();
         self.ctx.restore()?;
         stroke_result.and(fill_result)
