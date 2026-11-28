@@ -1,6 +1,7 @@
 //! The [`DrawPrimitiveOps`] implementation for `BufferViewMut<Rgba>`:
 //! the actual software-raster logic shared behind a shape-scan helper.
 
+use crate::buffer::raster::RasterOps;
 use crate::buffer::raster::blend_pixel;
 use crate::ops::Cap;
 use crate::ops::DrawPrimitiveOps;
@@ -21,102 +22,8 @@ use smearor_commons_color::Alpha;
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Circle;
 use smearor_commons_geometry::Pixels;
-use smearor_commons_geometry::Polygon;
-use smearor_commons_geometry::Rect;
 use smearor_commons_geometry::Segment;
 use smearor_commons_geometry::Vec2;
-
-/// Blend `color` at `alpha` onto every pixel whose center lies in
-/// `bounds ∩ shape`, sampled at pixel centers like the other raster ops.
-fn blend_scanned<F>(view: &mut BufferViewMut<'_, Rgba>, bounds: Rect<Pixels, i32>, color: Color<f64>, alpha: impl Into<Alpha>, shape: F)
-where
-    F: Fn(&Vec2<Pixels, f64>) -> bool,
-{
-    let size = view.size();
-    let stride = view.stride().as_usize();
-    // The scissor stack narrows the scan window — pixel-level, so
-    // arbitrary shapes clip correctly.
-    let bounds = match view.clip_bounds() {
-        Some(clip) => bounds.intersection(&clip).unwrap_or_default(),
-        None => bounds,
-    };
-    let pixels = view.data_mut();
-    let color: Color<u8> = color.into();
-    let alpha = alpha.into();
-    let (x0, y0) = (bounds.min.x.max(0), bounds.min.y.max(0));
-    let (x1, y1) = (bounds.max().x.min(size.x as i32), bounds.max().y.min(size.y as i32));
-
-    for y in y0..y1 {
-        for x in x0..x1 {
-            if shape(&Vec2::<Pixels>::new(x as f64 + 0.5, y as f64 + 0.5)) {
-                let idx = y as usize * stride + x as usize * Rgba::BYTES_PER_PIXEL;
-                blend_pixel(pixels, idx, color, alpha);
-            }
-        }
-    }
-}
-
-/// Even-odd scanline polygon fill: per scanline the edge/scanline
-/// crossings sort into x spans, so each covered pixel costs a span
-/// write instead of a full point-in-polygon walk — the dominant cost
-/// of `blend_scanned` on large polygons. Matches
-/// `Polygon::contains`' pixel-center, strictly-right-crossing
-/// semantics: a pixel `x` is inside iff `x + 0.5` falls in a
-/// `[crossing_2k, crossing_2k+1)` interval.
-fn blend_spans(view: &mut BufferViewMut<'_, Rgba>, bounds: Rect<Pixels, i32>, polygon: &Polygon<Pixels>, color: Color<f64>, alpha: impl Into<Alpha>) {
-    let bounds = match view.clip_bounds() {
-        Some(clip) => match bounds.intersection(&clip) {
-            Some(b) => b,
-            None => return,
-        },
-        None => bounds,
-    };
-    let color: Color<u8> = color.into();
-    let alpha: Alpha = alpha.into();
-    let effective = Alpha::from(color.a) * f64::from(alpha);
-    if effective.is_transparent() {
-        return;
-    }
-    let size = view.size();
-    let (x0, y0) = (bounds.min.x.max(0), bounds.min.y.max(0));
-    let (x1, y1) = (bounds.max().x.min(size.x as i32), bounds.max().y.min(size.y as i32));
-    if x1 <= x0 || y1 <= y0 {
-        return;
-    }
-    let stride = view.stride().as_usize();
-    let pixels = view.data_mut();
-    let opaque = effective.is_opaque();
-    let mut crossings: Vec<f64> = Vec::new();
-    for y in y0..y1 {
-        let y_center = y as f64 + 0.5;
-        crossings.clear();
-        for edge in polygon.segments() {
-            let (a, b) = (edge.from, edge.to);
-            if (a.y > y_center) != (b.y > y_center) {
-                crossings.push(a.x + (b.x - a.x) * (y_center - a.y) / (b.y - a.y));
-            }
-        }
-        crossings.sort_unstable_by(|l, r| l.partial_cmp(r).unwrap_or(std::cmp::Ordering::Equal));
-        let row = y as usize * stride;
-        for pair in crossings.as_chunks::<2>().0 {
-            let span0 = ((pair[0] - 0.5).ceil() as i32).max(x0);
-            let span1 = ((pair[1] - 0.5).ceil() as i32).min(x1);
-            if span1 <= span0 {
-                continue;
-            }
-            if opaque {
-                let span = &mut pixels[row + span0 as usize * Rgba::BYTES_PER_PIXEL..row + span1 as usize * Rgba::BYTES_PER_PIXEL];
-                for chunk in span.as_chunks_mut::<{ Rgba::BYTES_PER_PIXEL }>().0 {
-                    Rgba::write_pixel(chunk, color.r, color.g, color.b, color.a);
-                }
-            } else {
-                for x in span0..span1 {
-                    blend_pixel(pixels, row + x as usize * Rgba::BYTES_PER_PIXEL, color, alpha);
-                }
-            }
-        }
-    }
-}
 
 impl DrawPrimitiveOps for BufferViewMut<'_, Rgba> {
     /// Fill the entire view with a solid background color.
@@ -208,13 +115,13 @@ impl DrawPrimitiveOps for BufferViewMut<'_, Rgba> {
         let outer = spec.rect.inset(-half);
         let inner = spec.rect.inset(half);
         let bounds = outer.to_i32_ceil();
-        blend_scanned(self, bounds, spec.color, spec.alpha, |p| outer.contains(p) && !inner.contains(p));
+        self.blend_scanned(bounds, spec.color, spec.alpha, |p| outer.contains(p) && !inner.contains(p));
         Ok(())
     }
 
     fn fill_circle(&mut self, spec: FillCircle) -> Result<(), Self::Error> {
         let bounds = spec.circle.bounding_box().to_i32_ceil();
-        blend_scanned(self, bounds, spec.color, spec.alpha, |p| spec.circle.contains(p));
+        self.blend_scanned(bounds, spec.color, spec.alpha, |p| spec.circle.contains(p));
         Ok(())
     }
 
@@ -227,9 +134,7 @@ impl DrawPrimitiveOps for BufferViewMut<'_, Rgba> {
         }
         let bounds = spec.circle.bounding_box().outset(Pixels::new(half)).to_i32_ceil();
         let center = spec.circle.center;
-        blend_scanned(self, bounds, spec.color, spec.alpha, |p| {
-            ((*p - center).magnitude().as_raw() - spec.circle.radius).abs() <= half
-        });
+        self.blend_scanned(bounds, spec.color, spec.alpha, |p| ((*p - center).magnitude().as_raw() - spec.circle.radius).abs() <= half);
         Ok(())
     }
 
@@ -242,7 +147,7 @@ impl DrawPrimitiveOps for BufferViewMut<'_, Rgba> {
         }
         for segment in spec.polygon.segments() {
             let bounds = segment.bounding_box().outset(Pixels::new(half)).to_i32_ceil();
-            blend_scanned(self, bounds, spec.color, spec.alpha, |p| segment.distance(p).as_raw() <= half);
+            self.blend_scanned(bounds, spec.color, spec.alpha, |p| segment.distance(p).as_raw() <= half);
         }
         Ok(())
     }
@@ -251,7 +156,7 @@ impl DrawPrimitiveOps for BufferViewMut<'_, Rgba> {
         let Some(bounds) = spec.polygon.bounding_box() else {
             return Ok(());
         };
-        blend_spans(self, bounds.to_i32_ceil(), &spec.polygon, spec.color, spec.alpha);
+        self.blend_spans(bounds.to_i32_ceil(), &spec.polygon, spec.color, spec.alpha);
         Ok(())
     }
 
@@ -264,7 +169,7 @@ impl DrawPrimitiveOps for BufferViewMut<'_, Rgba> {
         }
         for segment in spec.polyline.segments() {
             let bounds = segment.bounding_box().outset(Pixels::new(half)).to_i32_ceil();
-            blend_scanned(self, bounds, spec.color, spec.alpha, |p| segment.distance(p).as_raw() <= half);
+            self.blend_scanned(bounds, spec.color, spec.alpha, |p| segment.distance(p).as_raw() <= half);
         }
         match spec.cap {
             Cap::Butt => {}
@@ -273,7 +178,7 @@ impl DrawPrimitiveOps for BufferViewMut<'_, Rgba> {
             Cap::Round => {
                 for endpoint in [spec.polyline.points().first(), spec.polyline.points().last()].into_iter().flatten() {
                     let bounds = Circle::new(*endpoint, half).bounding_box().to_i32_ceil();
-                    blend_scanned(self, bounds, spec.color, spec.alpha, |p| p.distance(endpoint).as_raw() <= half);
+                    self.blend_scanned(bounds, spec.color, spec.alpha, |p| p.distance(endpoint).as_raw() <= half);
                 }
             }
             // The `half`-long band beyond each open end, scanned
@@ -295,7 +200,7 @@ impl DrawPrimitiveOps for BufferViewMut<'_, Rgba> {
                         Segment::new(segment.from - axis * half, segment.from)
                     };
                     let bounds = cap.bounding_box().outset(Pixels::new(half)).to_i32_ceil();
-                    blend_scanned(self, bounds, spec.color, spec.alpha, |p| cap.interior_distance(p).is_some_and(|d| d.as_raw() <= half));
+                    self.blend_scanned(bounds, spec.color, spec.alpha, |p| cap.interior_distance(p).is_some_and(|d| d.as_raw() <= half));
                 }
             }
         }
@@ -312,7 +217,7 @@ impl DrawPrimitiveOps for BufferViewMut<'_, Rgba> {
         }
         let (center, radius) = (spec.circle.center, spec.circle.radius);
         let bounds = spec.circle.bounding_box().outset(Pixels::new(half)).to_i32_ceil();
-        blend_scanned(self, bounds, spec.color, spec.alpha, |p| {
+        self.blend_scanned(bounds, spec.color, spec.alpha, |p| {
             (p.distance(&center).as_raw() - radius).abs() <= half && spec.arc.contains((*p - center).direction())
         });
         for (index, end) in [spec.arc.start, spec.arc.end()].iter().enumerate() {
@@ -322,7 +227,7 @@ impl DrawPrimitiveOps for BufferViewMut<'_, Rgba> {
                 Cap::Butt => {}
                 Cap::Round => {
                     let cap_bounds = Circle::new(endpoint, half).bounding_box().to_i32_ceil();
-                    blend_scanned(self, cap_bounds, spec.color, spec.alpha, |p| p.distance(&endpoint).as_raw() <= half);
+                    self.blend_scanned(cap_bounds, spec.color, spec.alpha, |p| p.distance(&endpoint).as_raw() <= half);
                 }
                 // The tangent continuation: forward past `arc.end`,
                 // backward past `arc.start`.
@@ -330,7 +235,7 @@ impl DrawPrimitiveOps for BufferViewMut<'_, Rgba> {
                     let tangent = radial.perpendicular() * if index == 0 { -half } else { half };
                     let cap = Segment::new(endpoint, endpoint + tangent);
                     let cap_bounds = cap.bounding_box().outset(Pixels::new(half)).to_i32_ceil();
-                    blend_scanned(self, cap_bounds, spec.color, spec.alpha, |p| cap.interior_distance(p).is_some_and(|d| d.as_raw() <= half));
+                    self.blend_scanned(cap_bounds, spec.color, spec.alpha, |p| cap.interior_distance(p).is_some_and(|d| d.as_raw() <= half));
                 }
             }
         }
@@ -346,7 +251,7 @@ impl DrawPrimitiveOps for BufferViewMut<'_, Rgba> {
         }
         let (center, inner, outer) = (spec.annulus.center, spec.annulus.inner, spec.annulus.outer);
         let bounds = spec.annulus.outer_circle().bounding_box().outset(Pixels::new(half)).to_i32_ceil();
-        blend_scanned(self, bounds, spec.color, spec.alpha, |p| {
+        self.blend_scanned(bounds, spec.color, spec.alpha, |p| {
             spec.arc.contains((*p - center).direction())
                 && ((p.distance(&center).as_raw() - outer).abs() <= half || (p.distance(&center).as_raw() - inner).abs() <= half)
         });
@@ -354,7 +259,7 @@ impl DrawPrimitiveOps for BufferViewMut<'_, Rgba> {
             let radial = Vec2::<Pixels>::new(1.0, 0.0).rotated(direction);
             let edge = Segment::new(center + radial * inner, center + radial * outer);
             let edge_bounds = edge.bounding_box().outset(Pixels::new(half)).to_i32_ceil();
-            blend_scanned(self, edge_bounds, spec.color, spec.alpha, |p| edge.distance(p).as_raw() <= half);
+            self.blend_scanned(edge_bounds, spec.color, spec.alpha, |p| edge.distance(p).as_raw() <= half);
         }
         Ok(())
     }
@@ -363,9 +268,7 @@ impl DrawPrimitiveOps for BufferViewMut<'_, Rgba> {
     fn fill_sector(&mut self, spec: FillSector) -> Result<(), Self::Error> {
         let bounds = spec.annulus.outer_circle().bounding_box().to_i32_ceil();
         let center = spec.annulus.center;
-        blend_scanned(self, bounds, spec.color, spec.alpha, |p| {
-            spec.annulus.contains(p) && spec.arc.contains((*p - center).direction())
-        });
+        self.blend_scanned(bounds, spec.color, spec.alpha, |p| spec.annulus.contains(p) && spec.arc.contains((*p - center).direction()));
         Ok(())
     }
 }

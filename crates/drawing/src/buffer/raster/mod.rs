@@ -13,7 +13,12 @@ pub(super) use blend::blend_pixel;
 
 use ab_glyph::FontVec;
 use ab_glyph::Glyph;
+use smearor_commons_color::Alpha;
 use smearor_commons_color::Color;
+use smearor_commons_geometry::Pixels;
+use smearor_commons_geometry::Polygon;
+use smearor_commons_geometry::Rect;
+use smearor_commons_geometry::Vec2;
 
 /// Internal raster primitives shared by the buffer implementations of
 /// the capability traits.
@@ -22,4 +27,14 @@ pub(super) trait RasterOps {
     fn draw_glyph(&mut self, font: &FontVec, glyph: &Glyph, color: Color<u8>);
     /// Simple bitmap text renderer used when no font is available.
     fn draw_text_bitmap(&mut self, text: &str, is_active: bool);
+    /// Blend `color` into every pixel of `bounds` whose center satisfies
+    /// `shape`, clipped to `clip_bounds` and the surface — the generic
+    /// scan for fills and strokes whose shape has no cheaper span form.
+    fn blend_scanned(&mut self, bounds: Rect<Pixels, i32>, color: Color<f64>, alpha: impl Into<Alpha>, shape: impl Fn(&Vec2<Pixels, f64>) -> bool);
+    /// Even-odd scanline polygon fill: per scanline the edge/scanline
+    /// crossings sort into x spans, so each covered pixel costs a span
+    /// write instead of a full point-in-polygon walk — matches
+    /// `Polygon::contains`' pixel-center, strictly-right-crossing
+    /// semantics.
+    fn blend_spans(&mut self, bounds: Rect<Pixels, i32>, polygon: &Polygon<Pixels>, color: Color<f64>, alpha: impl Into<Alpha>);
 }

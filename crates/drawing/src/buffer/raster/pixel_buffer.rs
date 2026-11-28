@@ -6,7 +6,12 @@ use ab_glyph::FontVec;
 use ab_glyph::Glyph;
 use smearor_commons_buffer::PixelBuffer;
 use smearor_commons_buffer::Rgba;
+use smearor_commons_color::Alpha;
 use smearor_commons_color::Color;
+use smearor_commons_geometry::Pixels;
+use smearor_commons_geometry::Polygon;
+use smearor_commons_geometry::Rect;
+use smearor_commons_geometry::Vec2;
 
 impl RasterOps for PixelBuffer<Rgba> {
     fn draw_glyph(&mut self, font: &FontVec, glyph: &Glyph, color: Color<u8>) {
@@ -15,5 +20,13 @@ impl RasterOps for PixelBuffer<Rgba> {
 
     fn draw_text_bitmap(&mut self, text: &str, is_active: bool) {
         self.view_mut().draw_text_bitmap(text, is_active);
+    }
+
+    fn blend_scanned(&mut self, bounds: Rect<Pixels, i32>, color: Color<f64>, alpha: impl Into<Alpha>, shape: impl Fn(&Vec2<Pixels, f64>) -> bool) {
+        self.view_mut().blend_scanned(bounds, color, alpha, shape);
+    }
+
+    fn blend_spans(&mut self, bounds: Rect<Pixels, i32>, polygon: &Polygon<Pixels>, color: Color<f64>, alpha: impl Into<Alpha>) {
+        self.view_mut().blend_spans(bounds, polygon, color, alpha);
     }
 }
