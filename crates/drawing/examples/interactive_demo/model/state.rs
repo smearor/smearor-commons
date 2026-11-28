@@ -24,6 +24,7 @@ pub enum Hit {
 
 /// The live dashboard state — pointer status plus the values the
 /// widgets and indicators share.
+#[derive(Clone, Copy)]
 pub struct Demo {
     /// Slider value driving meter, gauge, scrollbar and sparkline.
     pub slider: Fraction,

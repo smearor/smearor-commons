@@ -16,8 +16,8 @@ use smearor_commons_geometry::Annulus;
 use smearor_commons_geometry::Arc;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Polygon;
-use smearor_commons_geometry::Segment;
 use smearor_commons_geometry::Rect;
+use smearor_commons_geometry::Segment;
 use smearor_commons_geometry::Vec2;
 
 impl RasterOps for BufferViewMut<'_, Rgba> {
@@ -318,7 +318,6 @@ impl RasterOps for BufferViewMut<'_, Rgba> {
             }
         }
     }
-
 }
 
 #[cfg(test)]

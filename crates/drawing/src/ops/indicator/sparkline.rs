@@ -16,7 +16,7 @@ use smearor_commons_geometry::Vec2;
 /// The value range auto-derives from `samples` unless `with_range`
 /// pins it — a flat series centers on the midline rather than
 /// collapsing to a degenerate band.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Sparkline<'a> {
     /// Bounding box the curve is stretched into.
     pub bounds: Rect<Pixels>,

@@ -4,7 +4,7 @@
 /// font-registered name resolved through the consumer's resolver, or
 /// a raw Unicode codepoint for fonts where the consumer already
 /// knows the slot.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IconInput<'a> {
     /// Icon name resolved through the spec's `resolve` function —
     /// unresolvable names draw the backend's placeholder.
