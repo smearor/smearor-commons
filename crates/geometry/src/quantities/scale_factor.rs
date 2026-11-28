@@ -103,6 +103,16 @@ impl<U> Mul<ScaleFactor> for Vec2<U> {
     }
 }
 
+impl<U> Div<ScaleFactor> for Vec2<U> {
+    type Output = Vec2<U>;
+
+    /// Scales the vector by the inverse factor (`v / factor` undoes
+    /// `v * factor`) - e.g. logical extents from device pixels.
+    fn div(self, factor: ScaleFactor) -> Vec2<U> {
+        self / factor.0
+    }
+}
+
 impl Mul<ScaleFactor> for Millimeters {
     type Output = Millimeters;
 
@@ -200,6 +210,13 @@ mod tests {
         let v = Vec2::<Pixels>::new(4.0, -2.0) * ScaleFactor::new(0.5);
         assert_eq!(v.x, 2.0);
         assert_eq!(v.y, -1.0);
+    }
+
+    /// `v / factor` unscales - the inverse of `v * factor`.
+    #[test]
+    fn vec_div_unscales() {
+        let v = Vec2::<Pixels>::new(8.0, -4.0);
+        assert_eq!(v * ScaleFactor::new(2.0) / ScaleFactor::new(2.0), v);
     }
 
     /// Unit lengths scale uniformly too.
