@@ -21,6 +21,7 @@ use smearor_commons_color::Alpha;
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Circle;
 use smearor_commons_geometry::Pixels;
+use smearor_commons_geometry::Polygon;
 use smearor_commons_geometry::Rect;
 use smearor_commons_geometry::Segment;
 use smearor_commons_geometry::Vec2;
@@ -50,6 +51,68 @@ where
             if shape(&Vec2::<Pixels>::new(x as f64 + 0.5, y as f64 + 0.5)) {
                 let idx = y as usize * stride + x as usize * Rgba::BYTES_PER_PIXEL;
                 blend_pixel(pixels, idx, color, alpha);
+            }
+        }
+    }
+}
+
+/// Even-odd scanline polygon fill: per scanline the edge/scanline
+/// crossings sort into x spans, so each covered pixel costs a span
+/// write instead of a full point-in-polygon walk — the dominant cost
+/// of `blend_scanned` on large polygons. Matches
+/// `Polygon::contains`' pixel-center, strictly-right-crossing
+/// semantics: a pixel `x` is inside iff `x + 0.5` falls in a
+/// `[crossing_2k, crossing_2k+1)` interval.
+fn blend_spans(view: &mut BufferViewMut<'_, Rgba>, bounds: Rect<Pixels, i32>, polygon: &Polygon<Pixels>, color: Color<f64>, alpha: impl Into<Alpha>) {
+    let bounds = match view.clip_bounds() {
+        Some(clip) => match bounds.intersection(&clip) {
+            Some(b) => b,
+            None => return,
+        },
+        None => bounds,
+    };
+    let color: Color<u8> = color.into();
+    let alpha: Alpha = alpha.into();
+    let effective = Alpha::from(color.a) * f64::from(alpha);
+    if effective.is_transparent() {
+        return;
+    }
+    let size = view.size();
+    let (x0, y0) = (bounds.min.x.max(0), bounds.min.y.max(0));
+    let (x1, y1) = (bounds.max().x.min(size.x as i32), bounds.max().y.min(size.y as i32));
+    if x1 <= x0 || y1 <= y0 {
+        return;
+    }
+    let stride = view.stride().as_usize();
+    let pixels = view.data_mut();
+    let opaque = effective.is_opaque();
+    let mut crossings: Vec<f64> = Vec::new();
+    for y in y0..y1 {
+        let y_center = y as f64 + 0.5;
+        crossings.clear();
+        for edge in polygon.segments() {
+            let (a, b) = (edge.from, edge.to);
+            if (a.y > y_center) != (b.y > y_center) {
+                crossings.push(a.x + (b.x - a.x) * (y_center - a.y) / (b.y - a.y));
+            }
+        }
+        crossings.sort_unstable_by(|l, r| l.partial_cmp(r).unwrap_or(std::cmp::Ordering::Equal));
+        let row = y as usize * stride;
+        for pair in crossings.as_chunks::<2>().0 {
+            let span0 = ((pair[0] - 0.5).ceil() as i32).max(x0);
+            let span1 = ((pair[1] - 0.5).ceil() as i32).min(x1);
+            if span1 <= span0 {
+                continue;
+            }
+            if opaque {
+                let span = &mut pixels[row + span0 as usize * Rgba::BYTES_PER_PIXEL..row + span1 as usize * Rgba::BYTES_PER_PIXEL];
+                for chunk in span.as_chunks_mut::<{ Rgba::BYTES_PER_PIXEL }>().0 {
+                    Rgba::write_pixel(chunk, color.r, color.g, color.b, color.a);
+                }
+            } else {
+                for x in span0..span1 {
+                    blend_pixel(pixels, row + x as usize * Rgba::BYTES_PER_PIXEL, color, alpha);
+                }
             }
         }
     }
@@ -85,9 +148,52 @@ impl DrawPrimitiveOps for BufferViewMut<'_, Rgba> {
         Ok(())
     }
 
+    /// Axis-aligned fast path: pixel-center containment resolves to a
+    /// single contiguous scan window — no per-pixel shape closure.
+    /// Opaque rows take a memcpy fill (like `fill_background`);
+    /// translucent ones fall back to per-pixel blending.
     fn fill_rect(&mut self, spec: FillRect) -> Result<(), Self::Error> {
-        let bounds = spec.rect.to_i32_ceil();
-        blend_scanned(self, bounds, spec.color, spec.alpha, |p| spec.rect.contains(p));
+        // `contains` is inclusive, so pixel x is inside iff
+        // `min.x <= x + 0.5 <= right` — the pixel range directly.
+        let (mut x0, mut y0) = ((spec.rect.min.x - 0.5).ceil() as i32, (spec.rect.min.y - 0.5).ceil() as i32);
+        let (mut x1, mut y1) = ((spec.rect.right() - 0.5).floor() as i32 + 1, (spec.rect.bottom() - 0.5).floor() as i32 + 1);
+        if let Some(clip) = self.clip_bounds() {
+            (x0, y0, x1, y1) = (x0.max(clip.min.x), y0.max(clip.min.y), x1.min(clip.max().x), y1.min(clip.max().y));
+        }
+        let size = self.size();
+        let (x0, y0, x1, y1) = (x0.max(0), y0.max(0), x1.min(size.x as i32), y1.min(size.y as i32));
+        if x1 <= x0 || y1 <= y0 {
+            return Ok(());
+        }
+
+        let color: Color<u8> = spec.color.into();
+        let alpha: Alpha = spec.alpha;
+        let effective = Alpha::from(color.a) * f64::from(alpha);
+        if effective.is_transparent() {
+            return Ok(());
+        }
+
+        let stride = self.stride().as_usize();
+        let pixels = self.data_mut();
+        let row_start = x0 as usize * Rgba::BYTES_PER_PIXEL;
+        let row_bytes = (x1 - x0) as usize * Rgba::BYTES_PER_PIXEL;
+        if effective.is_opaque() {
+            // memcpy path: one patterned row, blitted per scanline.
+            let mut row = vec![0; row_bytes];
+            for chunk in row.as_chunks_mut::<{ Rgba::BYTES_PER_PIXEL }>().0 {
+                Rgba::write_pixel(chunk, color.r, color.g, color.b, color.a);
+            }
+            for y in y0..y1 {
+                let start = y as usize * stride + row_start;
+                pixels[start..start + row_bytes].copy_from_slice(&row);
+            }
+        } else {
+            for y in y0..y1 {
+                for x in x0..x1 {
+                    blend_pixel(pixels, y as usize * stride + x as usize * Rgba::BYTES_PER_PIXEL, color, alpha);
+                }
+            }
+        }
         Ok(())
     }
 
@@ -145,7 +251,7 @@ impl DrawPrimitiveOps for BufferViewMut<'_, Rgba> {
         let Some(bounds) = spec.polygon.bounding_box() else {
             return Ok(());
         };
-        blend_scanned(self, bounds.to_i32_ceil(), spec.color, spec.alpha, |p| spec.polygon.contains(p));
+        blend_spans(self, bounds.to_i32_ceil(), &spec.polygon, spec.color, spec.alpha);
         Ok(())
     }
 

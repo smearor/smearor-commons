@@ -37,7 +37,11 @@ use smearor_commons_geometry::RotationRad;
 use smearor_commons_geometry::ScaleFactor;
 use smearor_commons_geometry::Vec2;
 
+use std::cell::RefCell;
+use std::collections::BTreeMap;
+use std::sync::OnceLock;
 use std::time::Duration;
+use std::time::Instant;
 
 use crate::model::ACCENT_LABELS;
 use crate::model::CANVAS;
@@ -254,69 +258,116 @@ pub fn scene<T: DrawOps>(t: &mut T, demo: &Demo, secs: Duration, z: ScaleFactor)
         .collect();
     let s = specs(demo, secs, &badge_label, &samples, z);
 
-    t.draw_panel(s.panel)?;
-    t.draw_text_centered(
-        label_font().or_else(nerd_font),
-        s.title,
-        Pixels::new((27.0 * z.as_f64()) as f32),
-        Pixels::new((12.0 * z.as_f64()) as f32),
-        color(DemoColor::Caption),
-    )?;
-
-    caption(t, "controls", pos(40.0, 58.0), z)?;
-    t.draw_button(s.button)?;
-    t.draw_icon_button(s.icon_button)?;
-    t.draw_toggle(s.toggle)?;
-    t.draw_checkbox(s.checkbox)?;
-    t.draw_segmented(s.segmented)?;
-    t.draw_stepper(s.stepper)?;
-    tag(t, "button", pos(90.0, 124.0), z)?;
-    tag(t, "icon button", pos(169.0, 124.0), z)?;
-    tag(t, "toggle", pos(228.0, 124.0), z)?;
-    tag(t, "checkbox", pos(287.0, 124.0), z)?;
-    tag(t, "segmented control", pos(413.0, 124.0), z)?;
-    tag(t, "stepper", pos(610.0, 124.0), z)?;
-
-    caption(t, "adjust", pos(40.0, 152.0), z)?;
-    t.draw_slider(s.slider)?;
-    t.draw_dial(s.dial)?;
-    t.draw_scrollbar(s.scrollbar)?;
-    t.draw_callout(s.callout)?;
-    tag(t, "slider", pos(180.0, 208.0), z)?;
-    tag(t, "dial", pos(395.0, 216.0), z)?;
-    tag(t, "scroll bar", pos(570.0, 208.0), z)?;
-    tag(t, "callout", pos(770.0, 216.0), z)?;
-
-    caption(t, "indicators", pos(40.0, 240.0), z)?;
-    t.draw_meter(s.meter)?;
-    t.draw_segment_gauge(s.segment_gauge)?;
-    t.draw_spinner(s.spinner)?;
-    t.draw_status_dot(if demo.status_on {
-        s.status_dot.with_halo(s.badge.color.fade(0.15 + 0.25 * (0.5 + 0.5 * (t_secs * 2.0).sin())))
-    } else {
-        s.status_dot
+    timed(t, "draw_panel", |t| t.draw_panel(s.panel))?;
+    timed(t, "draw_text", |t| {
+        t.draw_text_centered(
+            label_font().or_else(nerd_font),
+            s.title,
+            Pixels::new((27.0 * z.as_f64()) as f32),
+            Pixels::new((12.0 * z.as_f64()) as f32),
+            color(DemoColor::Caption),
+        )
     })?;
-    t.draw_page_dots(s.page_dots)?;
-    t.draw_badge(s.badge)?;
-    tag(t, "meter", pos(130.0, 292.0), z)?;
-    tag(t, "segment gauge", pos(300.0, 302.0), z)?;
-    tag(t, "spinner", pos(375.0, 292.0), z)?;
-    tag(t, "status dot", pos(445.0, 292.0), z)?;
-    tag(t, "page dots", pos(525.0, 288.0), z)?;
-    tag(t, "badge", pos(615.0, 292.0), z)?;
 
-    caption(t, "primitives", pos(40.0, 336.0), z)?;
-    t.draw_gauge(s.gauge)?;
-    t.fill_sectors(s.sectors)?;
-    t.stroke_sectors(s.sector_outlines)?;
-    t.draw_sparkline(s.sparkline)?;
-    t.stroke_bezier(s.swoosh)?;
-    tag(t, "gauge", pos(90.0, 442.0), z)?;
-    tag(t, "fill sectors", pos(225.0, 444.0), z)?;
-    tag(t, "stroke sectors", pos(325.0, 444.0), z)?;
-    tag(t, "sparkline", pos(505.0, 418.0), z)?;
-    tag(t, "stroke bezier", pos(740.0, 452.0), z)?;
+    timed(t, "caption", |t| caption(t, "controls", pos(40.0, 58.0), z))?;
+    timed(t, "draw_button", |t| t.draw_button(s.button))?;
+    timed(t, "draw_icon_button", |t| t.draw_icon_button(s.icon_button))?;
+    timed(t, "draw_toggle", |t| t.draw_toggle(s.toggle))?;
+    timed(t, "draw_checkbox", |t| t.draw_checkbox(s.checkbox))?;
+    timed(t, "draw_segmented", |t| t.draw_segmented(s.segmented))?;
+    timed(t, "draw_stepper", |t| t.draw_stepper(s.stepper))?;
+    timed(t, "tag", |t| tag(t, "button", pos(90.0, 124.0), z))?;
+    timed(t, "tag", |t| tag(t, "icon button", pos(169.0, 124.0), z))?;
+    timed(t, "tag", |t| tag(t, "toggle", pos(228.0, 124.0), z))?;
+    timed(t, "tag", |t| tag(t, "checkbox", pos(287.0, 124.0), z))?;
+    timed(t, "tag", |t| tag(t, "segmented control", pos(413.0, 124.0), z))?;
+    timed(t, "tag", |t| tag(t, "stepper", pos(610.0, 124.0), z))?;
 
-    tag(t, "progress bar", pos(440.0, 534.0), z)?;
-    t.draw_progress_bar(s.progress)
+    timed(t, "caption", |t| caption(t, "adjust", pos(40.0, 152.0), z))?;
+    timed(t, "draw_slider", |t| t.draw_slider(s.slider))?;
+    timed(t, "draw_dial", |t| t.draw_dial(s.dial))?;
+    timed(t, "draw_scrollbar", |t| t.draw_scrollbar(s.scrollbar))?;
+    timed(t, "draw_callout", |t| t.draw_callout(s.callout))?;
+    timed(t, "tag", |t| tag(t, "slider", pos(180.0, 208.0), z))?;
+    timed(t, "tag", |t| tag(t, "dial", pos(395.0, 216.0), z))?;
+    timed(t, "tag", |t| tag(t, "scroll bar", pos(570.0, 208.0), z))?;
+    timed(t, "tag", |t| tag(t, "callout", pos(770.0, 216.0), z))?;
+
+    timed(t, "caption", |t| caption(t, "indicators", pos(40.0, 240.0), z))?;
+    timed(t, "draw_meter", |t| t.draw_meter(s.meter))?;
+    timed(t, "draw_segment_gauge", |t| t.draw_segment_gauge(s.segment_gauge))?;
+    timed(t, "draw_spinner", |t| t.draw_spinner(s.spinner))?;
+    timed(t, "draw_status_dot", |t| {
+        t.draw_status_dot(if demo.status_on {
+            s.status_dot.with_halo(s.badge.color.fade(0.15 + 0.25 * (0.5 + 0.5 * (t_secs * 2.0).sin())))
+        } else {
+            s.status_dot
+        })
+    })?;
+    timed(t, "draw_page_dots", |t| t.draw_page_dots(s.page_dots))?;
+    timed(t, "draw_badge", |t| t.draw_badge(s.badge))?;
+    timed(t, "tag", |t| tag(t, "meter", pos(130.0, 292.0), z))?;
+    timed(t, "tag", |t| tag(t, "segment gauge", pos(300.0, 302.0), z))?;
+    timed(t, "tag", |t| tag(t, "spinner", pos(375.0, 292.0), z))?;
+    timed(t, "tag", |t| tag(t, "status dot", pos(445.0, 292.0), z))?;
+    timed(t, "tag", |t| tag(t, "page dots", pos(525.0, 288.0), z))?;
+    timed(t, "tag", |t| tag(t, "badge", pos(615.0, 292.0), z))?;
+
+    timed(t, "caption", |t| caption(t, "primitives", pos(40.0, 336.0), z))?;
+    timed(t, "draw_gauge", |t| t.draw_gauge(s.gauge))?;
+    timed(t, "fill_sectors", |t| t.fill_sectors(s.sectors))?;
+    timed(t, "stroke_sectors", |t| t.stroke_sectors(s.sector_outlines))?;
+    timed(t, "draw_sparkline", |t| t.draw_sparkline(s.sparkline))?;
+    timed(t, "stroke_bezier", |t| t.stroke_bezier(s.swoosh))?;
+    timed(t, "tag", |t| tag(t, "gauge", pos(90.0, 442.0), z))?;
+    timed(t, "tag", |t| tag(t, "fill sectors", pos(225.0, 444.0), z))?;
+    timed(t, "tag", |t| tag(t, "stroke sectors", pos(325.0, 444.0), z))?;
+    timed(t, "tag", |t| tag(t, "sparkline", pos(505.0, 418.0), z))?;
+    timed(t, "tag", |t| tag(t, "stroke bezier", pos(740.0, 452.0), z))?;
+
+    timed(t, "tag", |t| tag(t, "progress bar", pos(440.0, 534.0), z))?;
+    timed(t, "draw_progress_bar", |t| t.draw_progress_bar(s.progress))
+}
+
+/// `DEMO_STATS` gate — resolved once; when unset [`timed`] is a pass-through.
+fn stats_enabled() -> bool {
+    static ENABLED: OnceLock<bool> = OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var("DEMO_STATS").is_ok())
+}
+
+thread_local! {
+    /// Per-op accumulated raster time for `DEMO_BENCH` — call count and total nanoseconds.
+    static OP_TIMES: RefCell<BTreeMap<&'static str, (u64, u128)>> = const { RefCell::new(BTreeMap::new()) };
+}
+
+/// Times one composite op for `DEMO_STATS` — a pass-through when the env
+/// var is absent so the live demo pays nothing for the instrumentation.
+fn timed<T: DrawOps>(t: &mut T, name: &'static str, draw: impl FnOnce(&mut T) -> Result<(), T::Error>) -> Result<(), T::Error> {
+    if !stats_enabled() {
+        return draw(t);
+    }
+    let started = Instant::now();
+    let out = draw(t);
+    OP_TIMES.with(|times| {
+        let mut times = times.borrow_mut();
+        let entry = times.entry(name).or_default();
+        entry.0 += 1;
+        entry.1 += started.elapsed().as_nanos();
+    });
+    out
+}
+
+/// Prints the `DEMO_STATS` per-op table — total share first.
+pub fn dump_stats() {
+    OP_TIMES.with(|times| {
+        let mut rows: Vec<(&'static str, u64, u128)> = times.borrow().iter().map(|(n, (c, ns))| (*n, *c, *ns)).collect();
+        rows.sort_by_key(|row| std::cmp::Reverse(row.2));
+        for (name, calls, nanos) in rows {
+            eprintln!(
+                "{name:20} calls={calls:6}  total={:10.3} ms  avg={:8.1} us",
+                nanos as f64 / 1e6,
+                nanos as f64 / calls as f64 / 1e3
+            );
+        }
+    });
 }

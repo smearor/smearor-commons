@@ -16,6 +16,9 @@
 //! Headless frame dump for verification:
 //! `DEMO_DUMP=/tmp/frame.png [DEMO_ZOOM=2.0] cargo run ...`
 //! (`.raster.png` suffix selects the raster backend).
+//!
+//! Raster hot-loop benchmark (release build recommended):
+//! `DEMO_BENCH=200 [DEMO_ZOOM=2.0] cargo run --release ...`
 
 mod input;
 mod model;
@@ -30,14 +33,20 @@ use nerd_fonts_rs::init;
 use gtk4::glib;
 use gtk4::prelude::*;
 use libadwaita as adw;
+use smearor_commons_buffer::PixelBuffer;
 use smearor_commons_geometry::Fraction;
 use smearor_commons_geometry::ScaleFactor;
+use smearor_commons_geometry::Size;
 
 use std::time::Duration;
+use std::time::Instant;
 
+use crate::model::CANVAS;
 use crate::model::Demo;
 use crate::model::DemoColor;
 use crate::model::Hit;
+use crate::scene::dump_stats;
+use crate::scene::scene;
 use crate::screenshot::screenshot;
 use crate::ui::build_ui;
 
@@ -48,26 +57,26 @@ fn main() -> Result<glib::ExitCode> {
     adw::init().into_diagnostic()?;
     init().into_diagnostic()?;
 
+    // Raster hot-loop benchmark: `scene()` at device resolution without
+    // the PNG/upload overhead — `DEMO_BENCH=<frames>` exits headless.
+    if let Ok(count) = std::env::var("DEMO_BENCH") {
+        let frames = count.parse::<u32>().unwrap_or(200);
+        let z = demo_zoom();
+        let device = Size::new((f64::from(CANVAS.x) * z.as_f64()) as u32, (f64::from(CANVAS.y) * z.as_f64()) as u32);
+        let demo = sample_demo();
+        let mut buffer = PixelBuffer::new(device);
+        let start = Instant::now();
+        for i in 0..frames {
+            let _ = scene(&mut buffer, &demo, Duration::from_secs_f64(f64::from(i) / 60.0), z);
+        }
+        let elapsed = start.elapsed();
+        println!("{frames} raster frames in {elapsed:.3?} — {:.3} ms/frame", elapsed.as_secs_f64() * 1e3 / f64::from(frames));
+        dump_stats();
+        return Ok(glib::ExitCode::SUCCESS);
+    }
+
     if let Ok(path) = std::env::var("DEMO_DUMP") {
-        let demo = Demo {
-            slider: Fraction::new(0.62),
-            dial: Fraction::new(0.45),
-            toggle: Fraction::new(0.7),
-            toggle_on: true,
-            checked: Fraction::ONE,
-            check_on: true,
-            accent: DemoColor::Blue,
-            pages: 2,
-            status_on: true,
-            hover: Some(Hit::Toggle),
-            pressed: None,
-        };
-        let z = std::env::var("DEMO_ZOOM")
-            .ok()
-            .and_then(|v| v.parse().ok())
-            .map(ScaleFactor::new)
-            .unwrap_or(ScaleFactor::ONE);
-        if let Some(png) = screenshot(&demo, Duration::from_secs_f64(1.25), !path.ends_with(".raster.png"), z) {
+        if let Some(png) = screenshot(&sample_demo(), Duration::from_secs_f64(1.25), !path.ends_with(".raster.png"), demo_zoom()) {
             let _ = std::fs::write(&path, &png);
         }
         return Ok(glib::ExitCode::SUCCESS);
@@ -76,4 +85,31 @@ fn main() -> Result<glib::ExitCode> {
     let app = adw::Application::builder().application_id(APP_ID).build();
     app.connect_activate(build_ui);
     Ok(app.run())
+}
+
+/// The showcase state for headless runs — mid-animation values plus a
+/// hovered toggle so every control variant renders.
+fn sample_demo() -> Demo {
+    Demo {
+        slider: Fraction::new(0.62),
+        dial: Fraction::new(0.45),
+        toggle: Fraction::new(0.7),
+        toggle_on: true,
+        checked: Fraction::ONE,
+        check_on: true,
+        accent: DemoColor::Blue,
+        pages: 2,
+        status_on: true,
+        hover: Some(Hit::Toggle),
+        pressed: None,
+    }
+}
+
+/// `DEMO_ZOOM` device scale for headless runs — one like the live slider.
+fn demo_zoom() -> ScaleFactor {
+    std::env::var("DEMO_ZOOM")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .map(ScaleFactor::new)
+        .unwrap_or(ScaleFactor::ONE)
 }
