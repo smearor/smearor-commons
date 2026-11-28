@@ -15,6 +15,7 @@ use nerd_fonts_rs::fonts::label_font;
 use nerd_fonts_rs::fonts::nerd_font;
 use smearor_commons_drawing::prelude::*;
 use smearor_commons_geometry::Pixels;
+use smearor_commons_geometry::Rect;
 use smearor_commons_geometry::ScaleFactor;
 use smearor_commons_geometry::Size;
 use smearor_commons_geometry::Vec2;
@@ -61,33 +62,38 @@ fn device_size(z: ScaleFactor) -> Size<u32> {
 
 /// Renders the dashboard — identical on both backends, only the
 /// target differs. With `prev`, specs are diffed and the draw is
-/// clipped to the union of changed regions — returns `false` when
-/// nothing moved and the previous frame may be reused as-is.
-pub fn scene<T: DrawOps + ClipOps>(t: &mut T, demo: &Demo, secs: Duration, z: ScaleFactor, prev: Option<&SceneInput>) -> Result<bool, T::Error> {
+/// clipped to the union of changed regions — returns `Ok(None)` when
+/// nothing moved and the previous frame may be reused as-is, else the
+/// union of repainted device-pixel regions (the full canvas without
+/// `prev`) for the caller's upload.
+pub fn scene<T: DrawOps + ClipOps>(
+    t: &mut T,
+    demo: &Demo,
+    secs: Duration,
+    z: ScaleFactor,
+    prev: Option<&SceneInput>,
+) -> Result<Option<Rect<Pixels>>, T::Error> {
     let t_secs = secs.as_secs_f64();
     let badge_label = demo.pages.to_string();
     let samples = sparkline_samples(t_secs);
     let s = specs(demo, secs, &badge_label, &samples, z);
-    let pushed = match prev {
-        None => false,
-        Some(p) => match damage(p, secs, &s, device_size(z)) {
-            None => return Ok(false),
-            Some(dirty) => {
-                if std::env::var_os("DEMO_DAMAGE_LOG").is_some() {
-                    println!("damage: {dirty:?}");
-                }
-                t.push_clip(dirty)?;
-                true
-            }
+    let device = device_size(z);
+    let dirty = match prev {
+        None => Rect::new(Vec2::<Pixels>::default(), Vec2::<Pixels>::new(f64::from(device.x), f64::from(device.y))),
+        Some(p) => match damage(p, secs, &s, device) {
+            None => return Ok(None),
+            Some(dirty) => dirty,
         },
     };
+    if std::env::var_os("DEMO_DAMAGE_LOG").is_some() {
+        println!("damage: {dirty:?}");
+    }
+    t.push_clip(dirty)?;
     t.fill_background(color(DemoColor::Background))?;
     let drawn = draw_all(t, s, demo, t_secs, z);
-    if pushed {
-        t.pop_clip()?;
-    }
+    t.pop_clip()?;
     drawn?;
-    Ok(true)
+    Ok(Some(dirty))
 }
 
 /// The full draw sequence — extracted so `scene` can pop its damage

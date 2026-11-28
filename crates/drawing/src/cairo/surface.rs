@@ -21,6 +21,8 @@ use smearor_commons_buffer::BgraPremultiplied;
 use smearor_commons_buffer::BufferViewMut;
 use smearor_commons_buffer::PixelBuffer;
 use smearor_commons_buffer::PixelFormat;
+use smearor_commons_geometry::Pixels;
+use smearor_commons_geometry::Rect;
 use smearor_commons_geometry::Size;
 
 /// An `ImageSurface` drawing directly into a borrowed
@@ -124,6 +126,45 @@ pub fn pixel_buffer_from_surface(surface: &mut ImageSurface) -> Result<PixelBuff
         buffer.pixels_mut()[y * row_bytes..(y + 1) * row_bytes].copy_from_slice(src);
     }
     Ok(buffer)
+}
+
+/// Copies one pixel rect of a [`PixelBuffer`] into an existing
+/// `ARgb32` [`ImageSurface`] of matching size — the dirty-rect upload:
+/// only `region` is converted, the surface's remaining pixels keep
+/// their accumulated content. `region` is clamped to the buffer;
+/// `mark_dirty_rectangle` tells cairo which bytes changed.
+///
+/// Fails when the surface is not `ARgb32`, its size does not match
+/// `buffer`'s, or its pixel data is borrowed.
+pub fn copy_region_to_surface<F: PixelFormat>(surface: &mut ImageSurface, buffer: &PixelBuffer<F>, region: Rect<Pixels, i32>) -> Result<(), DrawingError> {
+    if surface.format() != Format::ARgb32 {
+        return Err(DrawingError::InvalidSurface("expected ARgb32 image surface"));
+    }
+    let size = buffer.size();
+    if surface.width() != size.x as i32 || surface.height() != size.y as i32 {
+        return Err(DrawingError::InvalidSurface("surface size does not match buffer"));
+    }
+    let (x0, y0) = (region.min.x.max(0), region.min.y.max(0));
+    let (x1, y1) = (region.max().x.min(size.x as i32), region.max().y.min(size.y as i32));
+    if x1 <= x0 || y1 <= y0 {
+        return Ok(());
+    }
+    let stride = surface.stride() as usize;
+    let row_bytes = size.x as usize * F::BYTES_PER_PIXEL;
+    let span = (x1 - x0) as usize;
+    {
+        let mut data = surface.data().map_err(|_| DrawingError::SurfaceBorrowed)?;
+        for y in y0..y1 {
+            let src = &buffer.pixels()[y as usize * row_bytes + x0 as usize * F::BYTES_PER_PIXEL..];
+            let dst = &mut data[y as usize * stride + x0 as usize * BgraPremultiplied::BYTES_PER_PIXEL..];
+            for (s, d) in src.chunks_exact(F::BYTES_PER_PIXEL).take(span).zip(dst.as_chunks_mut::<4>().0.iter_mut()) {
+                let [r, g, b, a] = F::read_pixel(s);
+                BgraPremultiplied::write_pixel(d, r, g, b, a);
+            }
+        }
+    }
+    surface.mark_dirty_rectangle(x0, y0, x1 - x0, y1 - y0);
+    Ok(())
 }
 
 /// Copies a [`PixelBuffer`]'s pixels into a fresh `ARgb32`

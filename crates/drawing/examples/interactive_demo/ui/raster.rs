@@ -4,10 +4,11 @@
 use std::time::Duration;
 
 use cairo::Context;
+use cairo::Format;
 use cairo::ImageSurface;
 use smearor_commons_buffer::PixelBuffer;
 use smearor_commons_buffer::Rgba;
-use smearor_commons_drawing::image_surface_from_buffer;
+use smearor_commons_drawing::copy_region_to_surface;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::ScaleFactor;
 use smearor_commons_geometry::Size;
@@ -24,7 +25,8 @@ use crate::scene::scene;
 pub struct RasterFrame {
     /// The device-resolution pixels, reused while its size stays valid.
     pub buffer: PixelBuffer<Rgba>,
-    /// The buffer's last upload — `None` until the first render.
+    /// The buffer's upload surface — kept across frames so damage
+    /// unions upload only their changed rows; `None` until rendered.
     pub surface: Option<ImageSurface>,
     /// The zoom this frame was rendered at; a change forces a re-render.
     pub zoom: ScaleFactor,
@@ -78,14 +80,22 @@ impl RasterDraw<'_> {
                 _ => RasterFrame::new(device),
             };
             frame.zoom = self.zoom;
-            let rendered = scene(&mut frame.buffer, self.demo, self.secs, self.zoom, frame.prev.as_ref()).unwrap_or(true);
+            let dirty = scene(&mut frame.buffer, self.demo, self.secs, self.zoom, frame.prev.as_ref()).ok().flatten();
             frame.prev = Some(SceneInput {
                 demo: *self.demo,
                 secs: self.secs,
                 z: self.zoom,
             });
-            if rendered {
-                frame.surface = image_surface_from_buffer(&frame.buffer).ok();
+            if let Some(dirty) = dirty {
+                // Persistent surface — only the damage union is
+                // re-encoded; the rest keeps its accumulated pixels.
+                match frame.surface.as_ref() {
+                    Some(s) if s.width() == device.x as i32 && s.height() == device.y as i32 => {}
+                    _ => frame.surface = ImageSurface::create(Format::ARgb32, device.x as i32, device.y as i32).ok(),
+                }
+                if let Some(surface) = frame.surface.as_mut() {
+                    let _ = copy_region_to_surface(surface, &frame.buffer, dirty.to_i32_ceil());
+                }
             }
             *self.cache = Some(frame);
         }

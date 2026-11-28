@@ -34,6 +34,7 @@ use gtk4::glib;
 use gtk4::prelude::*;
 use libadwaita as adw;
 use smearor_commons_buffer::PixelBuffer;
+use smearor_commons_drawing::copy_region_to_surface;
 use smearor_commons_geometry::Fraction;
 use smearor_commons_geometry::ScaleFactor;
 use smearor_commons_geometry::Size;
@@ -65,13 +66,30 @@ fn main() -> Result<glib::ExitCode> {
         let z = demo_zoom();
         let device = Size::new((f64::from(CANVAS.x) * z.as_f64()) as u32, (f64::from(CANVAS.y) * z.as_f64()) as u32);
         let demo = sample_demo();
+        let upload = std::env::var_os("DEMO_UPLOAD").is_some();
         let mut buffer = PixelBuffer::new(device);
+        let mut surface: Option<cairo::ImageSurface> = None;
+        let mut upload_ns = 0u128;
         let mut prev: Option<SceneInput> = None;
         let start = Instant::now();
         for i in 0..frames {
             let secs = Duration::from_secs_f64(f64::from(i) / 60.0);
-            let _ = scene(&mut buffer, &demo, secs, z, prev.as_ref());
+            let dirty = scene(&mut buffer, &demo, secs, z, prev.as_ref()).ok().flatten();
             prev = Some(SceneInput { demo, secs, z });
+            if upload && let Some(d) = dirty {
+                if surface.is_none() {
+                    surface = cairo::ImageSurface::create(cairo::Format::ARgb32, device.x as i32, device.y as i32).ok();
+                }
+                if let Some(s) = surface.as_mut() {
+                    let t0 = Instant::now();
+                    let _ = copy_region_to_surface(s, &buffer, d.to_i32_ceil());
+                    upload_ns += t0.elapsed().as_nanos();
+                }
+            }
+        }
+        if upload {
+            let up = upload_ns as f64 / 1e6 / f64::from(frames);
+            println!("damage-region upload: {up:.3} ms/frame");
         }
         let elapsed = start.elapsed();
         println!("{frames} raster frames in {elapsed:.3?} — {:.3} ms/frame", elapsed.as_secs_f64() * 1e3 / f64::from(frames));
