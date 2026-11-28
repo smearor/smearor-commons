@@ -8,6 +8,8 @@ use smearor_commons_buffer::PixelBuffer;
 use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Alpha;
 use smearor_commons_color::Color;
+use smearor_commons_geometry::Annulus;
+use smearor_commons_geometry::Arc;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Polygon;
 use smearor_commons_geometry::Rect;
@@ -28,5 +30,9 @@ impl RasterOps for PixelBuffer<Rgba> {
 
     fn blend_spans(&mut self, bounds: Rect<Pixels, i32>, polygon: &Polygon<Pixels>, color: Color<f64>, alpha: impl Into<Alpha>) {
         self.view_mut().blend_spans(bounds, polygon, color, alpha);
+    }
+
+    fn blend_sector(&mut self, bounds: Rect<Pixels, i32>, annulus: &Annulus<Pixels>, arc: Arc, color: Color<f64>, alpha: impl Into<Alpha>) {
+        self.view_mut().blend_sector(bounds, annulus, arc, color, alpha);
     }
 }

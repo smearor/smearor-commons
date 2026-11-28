@@ -16,6 +16,8 @@ use ab_glyph::FontVec;
 use ab_glyph::Glyph;
 use smearor_commons_color::Alpha;
 use smearor_commons_color::Color;
+use smearor_commons_geometry::Annulus;
+use smearor_commons_geometry::Arc;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Polygon;
 use smearor_commons_geometry::Rect;
@@ -38,4 +40,11 @@ pub(super) trait RasterOps {
     /// `Polygon::contains`' pixel-center, strictly-right-crossing
     /// semantics.
     fn blend_spans(&mut self, bounds: Rect<Pixels, i32>, polygon: &Polygon<Pixels>, color: Color<f64>, alpha: impl Into<Alpha>);
+    /// Sector scanline fill: `annulus ∩ arc` resolved per scanline —
+    /// the radial span needs `sqrt` once per row and the direction is
+    /// monotonic along a scanline, so ray-crossing boundaries plus a
+    /// midpoint probe per piece replace a per-pixel `atan2`+`sqrt`.
+    /// `Arc::FULL` skips the angular phase, making this the shared
+    /// path for circles, ring bands and pie sectors alike.
+    fn blend_sector(&mut self, bounds: Rect<Pixels, i32>, annulus: &Annulus<Pixels>, arc: Arc, color: Color<f64>, alpha: impl Into<Alpha>);
 }

@@ -2,6 +2,7 @@
 
 use crate::buffer::raster::RasterOps;
 use crate::buffer::raster::blend_pixel;
+use crate::buffer::raster::write_span;
 use crate::ops::DrawTarget;
 use ab_glyph::Font;
 use ab_glyph::FontVec;
@@ -11,6 +12,8 @@ use smearor_commons_buffer::PixelFormat;
 use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Alpha;
 use smearor_commons_color::Color;
+use smearor_commons_geometry::Annulus;
+use smearor_commons_geometry::Arc;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Polygon;
 use smearor_commons_geometry::Rect;
@@ -116,7 +119,6 @@ impl RasterOps for BufferViewMut<'_, Rgba> {
         }
         let stride = self.stride().as_usize();
         let pixels = self.data_mut();
-        let opaque = effective.is_opaque();
         let mut crossings: Vec<f64> = Vec::new();
         for y in y0..y1 {
             let y_center = y as f64 + 0.5;
@@ -135,15 +137,101 @@ impl RasterOps for BufferViewMut<'_, Rgba> {
                 if span1 <= span0 {
                     continue;
                 }
-                if opaque {
-                    let span = &mut pixels[row + span0 as usize * Rgba::BYTES_PER_PIXEL..row + span1 as usize * Rgba::BYTES_PER_PIXEL];
-                    for chunk in span.as_chunks_mut::<{ Rgba::BYTES_PER_PIXEL }>().0 {
-                        Rgba::write_pixel(chunk, color.r, color.g, color.b, color.a);
+                write_span(pixels, row + span0 as usize * Rgba::BYTES_PER_PIXEL, (span1 - span0) as usize, color, alpha);
+            }
+        }
+    }
+    /// Sector scanline fill: `annulus ∩ arc` resolved per scanline —
+    /// the radial span needs `sqrt` once per row and the direction is
+    /// monotonic along a scanline, so ≤ 2 ray-crossing boundaries plus
+    /// a midpoint probe per piece replace a per-pixel `atan2`+`sqrt`.
+    /// `Arc::FULL` skips the angular phase, making this the shared
+    /// path for circles, ring bands and pie sectors alike.
+    fn blend_sector(&mut self, bounds: Rect<Pixels, i32>, annulus: &Annulus<Pixels>, arc: Arc, color: Color<f64>, alpha: impl Into<Alpha>) {
+        let bounds = match self.clip_bounds() {
+            Some(clip) => match bounds.intersection(&clip) {
+                Some(b) => b,
+                None => return,
+            },
+            None => bounds,
+        };
+        let color: Color<u8> = color.into();
+        let alpha: Alpha = alpha.into();
+        let effective = Alpha::from(color.a) * f64::from(alpha);
+        if effective.is_transparent() {
+            return;
+        }
+        let size = self.size();
+        let (x0, y0) = (bounds.min.x.max(0), bounds.min.y.max(0));
+        let (x1, y1) = (bounds.max().x.min(size.x as i32), bounds.max().y.min(size.y as i32));
+        if x1 <= x0 || y1 <= y0 {
+            return;
+        }
+        let stride = self.stride().as_usize();
+        let pixels = self.data_mut();
+
+        let (cx, cy) = (annulus.center.x, annulus.center.y);
+        let (outer2, inner2) = (annulus.outer * annulus.outer, annulus.inner * annulus.inner);
+        let full = arc.width.as_f64() >= std::f64::consts::TAU;
+        let rays = [arc.start.as_f64(), arc.end().as_f64()];
+        const EPS: f64 = 1e-9;
+        let mut boundaries: Vec<f64> = Vec::with_capacity(3);
+        for y in y0..y1 {
+            let dy = y as f64 + 0.5 - cy;
+            let dy2 = dy * dy;
+            if dy2 > outer2 {
+                continue;
+            }
+            let xo = (outer2 - dy2).sqrt();
+            boundaries.clear();
+            if !full {
+                for &a in &rays {
+                    let (sin_a, cos_a) = a.sin_cos();
+                    // The boundary ray crosses this scanline at
+                    // `t = dy / sin(a)` — only when it runs toward it.
+                    if sin_a.abs() > EPS && dy * sin_a > 0.0 {
+                        boundaries.push(cx + dy / sin_a * cos_a);
                     }
-                } else {
-                    for x in span0..span1 {
-                        blend_pixel(pixels, row + x as usize * Rgba::BYTES_PER_PIXEL, color, alpha);
+                }
+                if dy.abs() <= EPS {
+                    // Direction jumps between 0 and PI across the
+                    // center column on the middle scanline.
+                    boundaries.push(cx);
+                }
+                boundaries.sort_unstable_by(|l, r| l.partial_cmp(r).unwrap_or(std::cmp::Ordering::Equal));
+            }
+            // The annulus hole splits the row into two radial sides.
+            let spans: [(f64, f64); 2] = if dy2 < inner2 {
+                let xi = (inner2 - dy2).sqrt();
+                [(cx - xo, cx - xi), (cx + xi, cx + xo)]
+            } else {
+                [(cx - xo, cx + xo), (0.0, -1.0)]
+            };
+            let row = y as usize * stride;
+            for (span_lo, span_hi) in spans.into_iter().filter(|s| s.1 >= s.0) {
+                if full {
+                    let (xs, xe) = (((span_lo - 0.5).ceil() as i32).max(x0), ((span_hi - 0.5).floor() as i32 + 1).min(x1));
+                    if xe > xs {
+                        write_span(pixels, row + xs as usize * Rgba::BYTES_PER_PIXEL, (xe - xs) as usize, color, alpha);
                     }
+                    continue;
+                }
+                let mut prev = span_lo;
+                for &boundary in boundaries.iter().filter(|&&b| b > span_lo && b < span_hi).chain(std::iter::once(&span_hi)) {
+                    if boundary <= prev {
+                        continue;
+                    }
+                    let mid = (prev + boundary) * 0.5;
+                    if arc.contains(Vec2::<Pixels>::new(mid - cx, dy).direction()) {
+                        // Half-open at the shared edge: the boundary
+                        // pixel belongs to the right-hand piece, so a
+                        // translucent fill never blends a pixel twice.
+                        let (xs, xe) = (((prev - 0.5).ceil() as i32).max(x0), ((boundary - 0.5).ceil() as i32).min(x1));
+                        if xe > xs {
+                            write_span(pixels, row + xs as usize * Rgba::BYTES_PER_PIXEL, (xe - xs) as usize, color, alpha);
+                        }
+                    }
+                    prev = boundary;
                 }
             }
         }

@@ -20,6 +20,8 @@ use smearor_commons_buffer::PixelFormat;
 use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Alpha;
 use smearor_commons_color::Color;
+use smearor_commons_geometry::Annulus;
+use smearor_commons_geometry::Arc;
 use smearor_commons_geometry::Circle;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Segment;
@@ -133,8 +135,8 @@ impl DrawPrimitiveOps for BufferViewMut<'_, Rgba> {
             return Ok(());
         }
         let bounds = spec.circle.bounding_box().outset(Pixels::new(half)).to_i32_ceil();
-        let center = spec.circle.center;
-        self.blend_scanned(bounds, spec.color, spec.alpha, |p| ((*p - center).magnitude().as_raw() - spec.circle.radius).abs() <= half);
+        let band = Annulus::new(spec.circle.center, (spec.circle.radius - half).max(0.0), spec.circle.radius + half);
+        self.blend_sector(bounds, &band, Arc::FULL, spec.color, spec.alpha);
         Ok(())
     }
 
@@ -217,9 +219,8 @@ impl DrawPrimitiveOps for BufferViewMut<'_, Rgba> {
         }
         let (center, radius) = (spec.circle.center, spec.circle.radius);
         let bounds = spec.circle.bounding_box().outset(Pixels::new(half)).to_i32_ceil();
-        self.blend_scanned(bounds, spec.color, spec.alpha, |p| {
-            (p.distance(&center).as_raw() - radius).abs() <= half && spec.arc.contains((*p - center).direction())
-        });
+        let band = Annulus::new(center, (radius - half).max(0.0), radius + half);
+        self.blend_sector(bounds, &band, spec.arc, spec.color, spec.alpha);
         for (index, end) in [spec.arc.start, spec.arc.end()].iter().enumerate() {
             let radial = Vec2::<Pixels>::new(1.0, 0.0).rotated(*end);
             let endpoint = center + radial * radius;
@@ -251,10 +252,14 @@ impl DrawPrimitiveOps for BufferViewMut<'_, Rgba> {
         }
         let (center, inner, outer) = (spec.annulus.center, spec.annulus.inner, spec.annulus.outer);
         let bounds = spec.annulus.outer_circle().bounding_box().outset(Pixels::new(half)).to_i32_ceil();
-        self.blend_scanned(bounds, spec.color, spec.alpha, |p| {
-            spec.arc.contains((*p - center).direction())
-                && ((p.distance(&center).as_raw() - outer).abs() <= half || (p.distance(&center).as_raw() - inner).abs() <= half)
-        });
+        // Disjoint rim bands get one scan each; overlapping bands
+        // merge so no pixel blends twice.
+        if inner + half < outer - half {
+            self.blend_sector(bounds, &Annulus::new(center, (inner - half).max(0.0), inner + half), spec.arc, spec.color, spec.alpha);
+            self.blend_sector(bounds, &Annulus::new(center, (outer - half).max(0.0), outer + half), spec.arc, spec.color, spec.alpha);
+        } else {
+            self.blend_sector(bounds, &Annulus::new(center, (inner - half).max(0.0), outer + half), spec.arc, spec.color, spec.alpha);
+        }
         for direction in [spec.arc.start, spec.arc.end()] {
             let radial = Vec2::<Pixels>::new(1.0, 0.0).rotated(direction);
             let edge = Segment::new(center + radial * inner, center + radial * outer);
@@ -267,8 +272,7 @@ impl DrawPrimitiveOps for BufferViewMut<'_, Rgba> {
     /// The sector is `annulus ∩ arc`, sampled like the other shapes.
     fn fill_sector(&mut self, spec: FillSector) -> Result<(), Self::Error> {
         let bounds = spec.annulus.outer_circle().bounding_box().to_i32_ceil();
-        let center = spec.annulus.center;
-        self.blend_scanned(bounds, spec.color, spec.alpha, |p| spec.annulus.contains(p) && spec.arc.contains((*p - center).direction()));
+        self.blend_sector(bounds, &spec.annulus, spec.arc, spec.color, spec.alpha);
         Ok(())
     }
 }
