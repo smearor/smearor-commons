@@ -5,16 +5,37 @@
 //! [`DrawOps`] methods on [`PixelBuffer`]. This eliminates the boilerplate
 //! of passing buffers, fonts, and colors to every `draw_*` call.
 
+use crate::ops::Button;
+use crate::ops::ButtonShape;
+use crate::ops::Checkbox;
 use crate::ops::Codepoint;
+use crate::ops::ControlState;
+use crate::ops::Dial;
+use crate::ops::DrawControlOps;
+use crate::ops::DrawIconOps;
+use crate::ops::DrawPrimitiveOps;
 use crate::ops::DrawTarget;
+use crate::ops::DrawTextOps;
 use crate::ops::Icon;
+use crate::ops::IconButton;
 use crate::ops::IconGrid;
+use crate::ops::IconInput;
+use crate::ops::IconResolver;
+use crate::ops::Orientation;
 use crate::ops::ProgressBar;
+use crate::ops::ScrollBar;
+use crate::ops::SegmentedControl;
+use crate::ops::Slider;
+use crate::ops::Stepper;
+use crate::ops::Toggle;
 use ab_glyph::FontVec;
 use smearor_commons_color::Color;
+use smearor_commons_geometry::Arc;
+use smearor_commons_geometry::Circle;
 use smearor_commons_geometry::Fraction;
 use smearor_commons_geometry::Grid;
 use smearor_commons_geometry::Pixels;
+use smearor_commons_geometry::Rect;
 use smearor_commons_geometry::Size;
 use smearor_commons_geometry::Vec2;
 use std::fmt;
@@ -76,6 +97,14 @@ pub struct RenderContext<'a, T: DrawTarget> {
     /// Default color for text labels; `None` defers to the target's
     /// [`DrawTarget::default_text_color`].
     text_color: Option<Color<f64>>,
+    /// Widget accent color for the `draw_*` widget shortcuts; `None`
+    /// defers to `icon_color`, then to the target's default.
+    accent: Option<Color<f64>>,
+    /// Unfilled-track color for `draw_toggle`/`draw_slider`/
+    /// `draw_scrollbar`; `None` derives a faded accent.
+    track: Option<Color<f64>>,
+    /// Widget interaction state for the `draw_*` widget shortcuts.
+    state: ControlState,
     /// Whether the rendered element is "active" (affects default colors).
     is_active: bool,
 }
@@ -89,6 +118,9 @@ impl<T: DrawTarget> Debug for RenderContext<'_, T> {
             .field("background", &self.background)
             .field("icon_color", &self.icon_color)
             .field("text_color", &self.text_color)
+            .field("accent", &self.accent)
+            .field("track", &self.track)
+            .field("state", &self.state)
             .field("is_active", &self.is_active)
             .finish()
     }
@@ -106,6 +138,9 @@ impl<'a, T: DrawTarget> RenderContext<'a, T> {
             background: None,
             icon_color: None,
             text_color: None,
+            accent: None,
+            track: None,
+            state: ControlState::Normal,
             is_active: false,
         }
     }
@@ -139,6 +174,28 @@ impl<'a, T: DrawTarget> RenderContext<'a, T> {
     /// Sets the default text color for labels and centered text.
     pub fn text_color(mut self, color: Color<f64>) -> Self {
         self.text_color = Some(color);
+        self
+    }
+
+    /// Sets the widget accent color for the `draw_*` widget
+    /// shortcuts; falls back to `icon_color`, then to the target's
+    /// default text color.
+    pub fn accent(mut self, color: Color<f64>) -> Self {
+        self.accent = Some(color);
+        self
+    }
+
+    /// Sets the unfilled-track color for `draw_toggle`/`draw_slider`/
+    /// `draw_scrollbar`; `None` derives `accent.fade(0.7)`.
+    pub fn track(mut self, color: Color<f64>) -> Self {
+        self.track = Some(color);
+        self
+    }
+
+    /// Sets the `ControlState` the widget shortcuts stamp onto their
+    /// specs.
+    pub fn state(mut self, state: ControlState) -> Self {
+        self.state = state;
         self
     }
 
@@ -255,6 +312,116 @@ impl<'a, T: DrawTarget> RenderContext<'a, T> {
             return Ok(());
         };
         self.target.draw_icon_grid(IconGrid::new(font, icons, grid, self.is_active, &resolve_codepoint))
+    }
+
+    /// The widget accent — `accent` → `icon_color` → target default.
+    fn accent_color(&self) -> Color<f64> {
+        self.accent
+            .or(self.icon_color)
+            .unwrap_or_else(|| self.target.default_text_color(self.is_active).into())
+    }
+
+    /// The widget track — `track` → `accent.fade(0.7)`.
+    fn track_color(&self) -> Color<f64> {
+        self.track.unwrap_or_else(|| self.accent_color().fade(0.7))
+    }
+
+    /// The widget label font — `label_font` → `icon_font`.
+    fn widget_font(&self) -> Option<&'a FontVec> {
+        self.label_font.or(self.icon_font)
+    }
+
+    /// Draws a [`Button`] with the configured accent/state/label font.
+    pub fn draw_button(&mut self, bounds: Rect<Pixels>, label: &str) -> Result<(), T::Error>
+    where
+        T: DrawControlOps + DrawPrimitiveOps + DrawTextOps + DrawIconOps,
+    {
+        let mut spec = Button::new(bounds, label, self.state, self.accent_color());
+        if let Some(font) = self.widget_font() {
+            spec = spec.with_font(font);
+        }
+        self.target.draw_button(spec)
+    }
+
+    /// Draws an [`IconButton`] with the configured accent/state/icon font.
+    pub fn draw_icon_button(&mut self, bounds: Rect<Pixels>, shape: ButtonShape, icon: IconInput<'_>, resolve: &IconResolver<'_>) -> Result<(), T::Error>
+    where
+        T: DrawControlOps + DrawPrimitiveOps + DrawIconOps,
+    {
+        let mut spec = IconButton::new(bounds, shape, icon, self.state, self.accent_color()).with_resolver(resolve);
+        if let Some(font) = self.icon_font {
+            spec = spec.with_font(font);
+        }
+        self.target.draw_icon_button(spec)
+    }
+
+    /// Draws a [`Toggle`] with the configured accent/state/track.
+    pub fn draw_toggle(&mut self, bounds: Rect<Pixels>, position: Fraction) -> Result<(), T::Error>
+    where
+        T: DrawControlOps + DrawPrimitiveOps,
+    {
+        self.target
+            .draw_toggle(Toggle::new(bounds, position, self.state, self.accent_color(), self.track_color()))
+    }
+
+    /// Draws a [`Checkbox`] with the configured accent/state.
+    pub fn draw_checkbox(&mut self, bounds: Rect<Pixels>, checked: Fraction) -> Result<(), T::Error>
+    where
+        T: DrawControlOps + DrawPrimitiveOps,
+    {
+        self.target.draw_checkbox(Checkbox::new(bounds, checked, self.state, self.accent_color()))
+    }
+
+    /// Draws a [`Slider`] with the configured accent/state/track.
+    pub fn draw_slider(&mut self, bounds: Rect<Pixels>, orientation: Orientation, value: Fraction) -> Result<(), T::Error>
+    where
+        T: DrawControlOps + DrawPrimitiveOps,
+    {
+        self.target
+            .draw_slider(Slider::new(bounds, orientation, value, self.state, self.accent_color(), self.track_color()))
+    }
+
+    /// Draws a [`Dial`] with the configured accent/state/track.
+    pub fn draw_dial(&mut self, circle: Circle<Pixels>, arc: Arc, value: Fraction, line_width: Pixels<f32>) -> Result<(), T::Error>
+    where
+        T: DrawControlOps + DrawPrimitiveOps,
+    {
+        self.target
+            .draw_dial(Dial::new(circle, arc, value, self.state, self.accent_color(), self.track_color(), line_width))
+    }
+
+    /// Draws a [`Stepper`] with the configured accent/state/label font.
+    pub fn draw_stepper(&mut self, bounds: Rect<Pixels>, value: i64) -> Result<(), T::Error>
+    where
+        T: DrawControlOps + DrawPrimitiveOps + DrawTextOps,
+    {
+        let mut spec = Stepper::new(bounds, value, self.state, self.accent_color());
+        if let Some(font) = self.widget_font() {
+            spec = spec.with_font(font);
+        }
+        self.target.draw_stepper(spec)
+    }
+
+    /// Draws a [`SegmentedControl`] with the configured accent/state/
+    /// label font.
+    pub fn draw_segmented(&mut self, bounds: Rect<Pixels>, orientation: Orientation, labels: &[&str], selected: usize) -> Result<(), T::Error>
+    where
+        T: DrawControlOps + DrawPrimitiveOps + DrawTextOps,
+    {
+        let mut spec = SegmentedControl::new(bounds, orientation, labels, selected, self.state, self.accent_color());
+        if let Some(font) = self.widget_font() {
+            spec = spec.with_font(font);
+        }
+        self.target.draw_segmented(spec)
+    }
+
+    /// Draws a [`ScrollBar`] with the configured accent/state/track.
+    pub fn draw_scrollbar(&mut self, bounds: Rect<Pixels>, orientation: Orientation, position: Fraction, visible: Fraction) -> Result<(), T::Error>
+    where
+        T: DrawControlOps + DrawPrimitiveOps,
+    {
+        self.target
+            .draw_scrollbar(ScrollBar::new(bounds, orientation, position, visible, self.state, self.accent_color(), self.track_color()))
     }
 
     /// Returns the target width in pixels.

@@ -45,6 +45,13 @@ target.draw_gauge(Gauge::new(
   at `angle`; the consumer rotates `angle` per frame.
 - `StatusDot` — a filled disc with an optional `halo` ring for
   activity pulses.
+- `PageDots` — a centered dot row inside `bounds`, the `index` dot
+  lit; `dot_center`/`dot_at` are the hit-test source.
+- `Badge` — a counter disc (`FillCircle` plus centered label) for
+  "3 unread"-style anchors.
+- `Sparkline` — `samples` mapped into `bounds` as a `StrokePolyline`
+  with optional baseline-closed `FillPolygon` fill; the value range
+  auto-derives with a flat guard, `with_range` pins it.
 
 All `value` fields are unclamped `Fraction`s — specs document the
 clamp, backends enforce it, and degenerate inputs (`count == 0`,

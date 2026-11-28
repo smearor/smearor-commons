@@ -18,6 +18,8 @@
 //! - `error`: [`DrawingError`] for bridging failures outside cairo's
 //!   own status model
 
+mod blit_ops;
+mod clip_ops;
 mod error;
 mod glyph_path;
 mod icon_ops;

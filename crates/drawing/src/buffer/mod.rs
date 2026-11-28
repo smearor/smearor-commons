@@ -5,6 +5,8 @@
 //! capability. `raster` holds the internal software-raster machinery
 //! that the capability impls share.
 
+mod blit_ops;
+mod clip_ops;
 mod icon_ops;
 mod indicator_ops;
 mod primitive_ops;

@@ -158,6 +158,24 @@ impl DrawTextOps for CairoTarget {
         }
         Ok(())
     }
+    /// Toy-font extents (system `Sans`, matching `draw_text`'s
+    /// `None`-font path): `x_advance` as width, `height` as height.
+    fn text_extent(&self, font: Option<&FontVec>, text: &str, font_size: Pixels<f32>) -> Result<Vec2<Pixels>, Self::Error> {
+        match font {
+            Some(font) => {
+                let scaled = font.as_scaled(PxScale::from(font_size.as_raw()));
+                let width = text.chars().map(|c| scaled.h_advance(font.glyph_id(c))).sum::<f32>();
+                let height = scaled.ascent() - scaled.descent();
+                Ok(Vec2::<Pixels>::new(f64::from(width), f64::from(height)))
+            }
+            None => {
+                self.ctx.select_font_face("Sans", FontSlant::Normal, FontWeight::Normal);
+                self.ctx.set_font_size(f64::from(font_size.as_raw()));
+                let extents = self.ctx.text_extents(text)?;
+                Ok(Vec2::<Pixels>::new(extents.x_advance(), extents.height()))
+            }
+        }
+    }
 }
 
 impl CairoTarget {

@@ -8,6 +8,7 @@ use crate::PixelFormat;
 use crate::Rgba;
 use crate::RgbaPremultiplied;
 use smearor_commons_geometry::Pixels;
+use smearor_commons_geometry::Rect;
 use smearor_commons_geometry::Size;
 use std::marker::PhantomData;
 
@@ -27,6 +28,10 @@ pub struct PixelBuffer<F = Rgba> {
     size: Size<u32>,
     /// The pixel format marker.
     format: PhantomData<F>,
+    /// Scissor rects pushed via [`PixelBuffer::push_clip`] — copied
+    /// into every view [`PixelBuffer::view_mut`] produces so the
+    /// raster ops see the effective clip.
+    clip_stack: Vec<Rect<Pixels, i32>>,
 }
 
 impl<F: PixelFormat> PixelBuffer<F> {
@@ -34,6 +39,7 @@ impl<F: PixelFormat> PixelBuffer<F> {
     pub fn new(size: Size<u32>) -> Self {
         Self {
             pixels: vec![0; Self::expected_len(size)],
+            clip_stack: Vec::new(),
             size,
             format: PhantomData,
         }
@@ -55,6 +61,7 @@ impl<F: PixelFormat> PixelBuffer<F> {
             pixels,
             size,
             format: PhantomData,
+            clip_stack: Vec::new(),
         })
     }
 
@@ -98,6 +105,25 @@ impl<F: PixelFormat> PixelBuffer<F> {
         self.pixels.iter().all(|&byte| byte == 0)
     }
 
+    /// Pushes `bounds` intersected with the current clip onto the
+    /// scissor stack — [`view_mut`](Self::view_mut) carries it into
+    /// the raster ops, so subsequent drawing clips to it.
+    pub fn push_clip(&mut self, bounds: Rect<Pixels, i32>) {
+        let effective = self.clip_bounds().map(|clip| clip.intersection(&bounds).unwrap_or_default()).unwrap_or(bounds);
+        self.clip_stack.push(effective);
+    }
+
+    /// Pops the top scissor rect; a no-op on an empty stack.
+    pub fn pop_clip(&mut self) {
+        self.clip_stack.pop();
+    }
+
+    /// The effective clip — the top of the scissor stack, `None`
+    /// when unclipped.
+    pub fn clip_bounds(&self) -> Option<Rect<Pixels, i32>> {
+        self.clip_stack.last().copied()
+    }
+
     /// A strided view of this buffer - packed, so `stride` is the row width.
     pub fn view(&self) -> BufferView<'_, F> {
         BufferView {
@@ -113,6 +139,7 @@ impl<F: PixelFormat> PixelBuffer<F> {
             data: &mut self.pixels,
             metadata: BufferMetadata::packed(Pixels::new(self.size.x), Pixels::new(self.size.y), F::BYTES_PER_PIXEL),
             format: PhantomData,
+            clip_stack: self.clip_stack.clone(),
         }
     }
 }
@@ -124,6 +151,7 @@ impl PixelBuffer<Rgba> {
         swap_first_third_channel(&mut self.pixels);
         PixelBuffer {
             pixels: self.pixels,
+            clip_stack: self.clip_stack,
             size: self.size,
             format: PhantomData,
         }
@@ -137,6 +165,7 @@ impl PixelBuffer<Bgra> {
         swap_first_third_channel(&mut self.pixels);
         PixelBuffer {
             pixels: self.pixels,
+            clip_stack: self.clip_stack,
             size: self.size,
             format: PhantomData,
         }
@@ -150,6 +179,7 @@ impl PixelBuffer<Bgra> {
         premultiply_alpha(&mut self.pixels);
         PixelBuffer {
             pixels: self.pixels,
+            clip_stack: self.clip_stack,
             size: self.size,
             format: PhantomData,
         }
@@ -165,6 +195,7 @@ impl PixelBuffer<Rgba> {
         premultiply_alpha(&mut self.pixels);
         PixelBuffer {
             pixels: self.pixels,
+            clip_stack: self.clip_stack,
             size: self.size,
             format: PhantomData,
         }
@@ -180,6 +211,7 @@ impl PixelBuffer<BgraPremultiplied> {
         unpremultiply_alpha(&mut self.pixels);
         PixelBuffer {
             pixels: self.pixels,
+            clip_stack: self.clip_stack,
             size: self.size,
             format: PhantomData,
         }
@@ -192,6 +224,7 @@ impl PixelBuffer<BgraPremultiplied> {
         swap_first_third_channel(&mut self.pixels);
         PixelBuffer {
             pixels: self.pixels,
+            clip_stack: self.clip_stack,
             size: self.size,
             format: PhantomData,
         }
@@ -207,6 +240,7 @@ impl PixelBuffer<RgbaPremultiplied> {
         unpremultiply_alpha(&mut self.pixels);
         PixelBuffer {
             pixels: self.pixels,
+            clip_stack: self.clip_stack,
             size: self.size,
             format: PhantomData,
         }
@@ -219,6 +253,7 @@ impl PixelBuffer<RgbaPremultiplied> {
         swap_first_third_channel(&mut self.pixels);
         PixelBuffer {
             pixels: self.pixels,
+            clip_stack: self.clip_stack,
             size: self.size,
             format: PhantomData,
         }

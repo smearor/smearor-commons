@@ -1,6 +1,7 @@
 //! The [`DrawTextOps`] implementations for the buffer targets.
 
 use crate::buffer::raster::RasterOps;
+use crate::buffer::text_ops::measure_extent;
 use crate::ops::DrawTarget;
 use crate::ops::DrawTextOps;
 use ab_glyph::Font;
@@ -132,6 +133,10 @@ impl DrawTextOps for BufferViewMut<'_, Rgba> {
             pen.x += scaled_font.h_advance(glyph_id);
         }
         Ok(())
+    }
+
+    fn text_extent(&self, font: Option<&FontVec>, text: &str, font_size: Pixels<f32>) -> Result<Vec2<Pixels>, Self::Error> {
+        Ok(measure_extent(font, text, font_size.as_raw()))
     }
 }
 

@@ -54,8 +54,14 @@ pub use cairo::ViewSurface;
 pub use cairo::image_surface_from_buffer;
 #[cfg(feature = "cairo")]
 pub use cairo::pixel_buffer_from_surface;
+pub use ops::Badge;
+pub use ops::BlitOps;
 pub use ops::Button;
+pub use ops::ButtonShape;
+pub use ops::Callout;
 pub use ops::Cap;
+pub use ops::Checkbox;
+pub use ops::ClipOps;
 pub use ops::Codepoint;
 pub use ops::ControlColors;
 pub use ops::ControlState;
@@ -77,19 +83,28 @@ pub use ops::FillSector;
 pub use ops::FillSectors;
 pub use ops::Gauge;
 pub use ops::Icon;
+pub use ops::IconButton;
 pub use ops::IconGrid;
+pub use ops::IconInput;
+pub use ops::IconResolver;
 pub use ops::Meter;
 pub use ops::Orientation;
 pub use ops::PROGRESS_BAR_BOTTOM_MARGIN;
+pub use ops::PageDots;
 pub use ops::Panel;
 pub use ops::ProgressBar;
+pub use ops::ScrollBar;
 pub use ops::SectorButton;
 pub use ops::SegmentGauge;
+pub use ops::SegmentedControl;
 pub use ops::Slider;
 #[cfg(feature = "png")]
 pub use ops::SnapshotOps;
+pub use ops::Sparkline;
 pub use ops::Spinner;
 pub use ops::StatusDot;
+pub use ops::StemSide;
+pub use ops::Stepper;
 pub use ops::StrokeArc;
 pub use ops::StrokeCircle;
 pub use ops::StrokePolygon;
@@ -103,6 +118,8 @@ pub use render_context::RenderContext;
 /// smearor_commons_drawing::prelude::*;` brings the full vocabulary into
 /// scope for method calls.
 pub mod prelude {
+    pub use crate::ops::BlitOps;
+    pub use crate::ops::ClipOps;
     pub use crate::ops::Codepoint;
     pub use crate::ops::ControlState;
     pub use crate::ops::DrawBackend;
@@ -125,15 +142,19 @@ pub mod prelude {
     pub use crate::ops::Meter;
     pub use crate::ops::Orientation;
     pub use crate::ops::PROGRESS_BAR_BOTTOM_MARGIN;
+    pub use crate::ops::PageDots;
     pub use crate::ops::Panel;
     pub use crate::ops::ProgressBar;
     pub use crate::ops::SectorButton;
     pub use crate::ops::SegmentGauge;
+    pub use crate::ops::SegmentedControl;
     pub use crate::ops::Slider;
     #[cfg(feature = "png")]
     pub use crate::ops::SnapshotOps;
+    pub use crate::ops::Sparkline;
     pub use crate::ops::Spinner;
     pub use crate::ops::StatusDot;
+    pub use crate::ops::Stepper;
     pub use crate::ops::StrokePolyline;
     pub use crate::ops::StrokeRect;
     pub use crate::ops::Toggle;

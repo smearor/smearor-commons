@@ -35,9 +35,24 @@ reachable as a deprecated alias. Indicator and control methods that
 compose over the primitives ship default implementations, so a
 backend implementing `DrawPrimitiveOps` (and `DrawTextOps`/`DrawIconOps`
 for labeled controls) inherits a working render and may override any
-method for a fused pass. `SnapshotOps` (feature `png`) is the optional
-read-side counterpart — PNG snapshots of any backend, deliberately
-outside the `DrawOps` umbrella.
+method for a fused pass.
+
+## Utility capabilities
+
+Three optional traits sit deliberately **outside** the `DrawOps`
+umbrella — no widget default depends on them:
+
+- `SnapshotOps` (feature `png`) — `snapshot_png`/`dump_png` reads the
+  target's pixels back as a PNG, raster via the `png` crate, cairo via
+  `write_to_png`.
+- `ClipOps` — `push_clip`/`pop_clip` scissor stacks: an integer
+  scissor on the raster views, `save`/`clip`/`restore` on cairo.
+- `BlitOps` — `draw_buffer(&PixelBuffer, dest)` composites a rastered
+  buffer back into the target (nearest-neighbor + blend on raster,
+  `set_source_surface` + scale on cairo).
+
+`DrawTextOps::text_extent` measures a run's `(advance, height)` so
+consumers can size widget bounds before rendering.
 
 `DrawOps` is the umbrella supertrait (blanket-implemented) — bound on
 it when a consumer wants the whole vocabulary. `DrawTarget` adds

@@ -33,6 +33,12 @@ where
 {
     let size = view.size();
     let stride = view.stride().as_usize();
+    // The scissor stack narrows the scan window — pixel-level, so
+    // arbitrary shapes clip correctly.
+    let bounds = match view.clip_bounds() {
+        Some(clip) => bounds.intersection(&clip).unwrap_or_default(),
+        None => bounds,
+    };
     let pixels = view.data_mut();
     let color: Color<u8> = color.into();
     let alpha = alpha.into();
@@ -60,7 +66,22 @@ impl DrawPrimitiveOps for BufferViewMut<'_, Rgba> {
         let color: Color<u8> = color.into();
         let mut pixel = [0; Rgba::BYTES_PER_PIXEL];
         Rgba::write_pixel(&mut pixel, color.r, color.g, color.b, color.a);
-        self.fill(&pixel);
+        match self.clip_bounds() {
+            // Clipped: write the pixel inside the scissor rows only.
+            Some(clip) => {
+                let stride = self.stride().as_usize();
+                let (x0, y0) = (clip.min.x.max(0), clip.min.y.max(0));
+                let size = self.size();
+                let (x1, y1) = (clip.max().x.min(size.x as i32), clip.max().y.min(size.y as i32));
+                for y in y0..y1 {
+                    for x in x0..x1 {
+                        let idx = y as usize * stride + x as usize * Rgba::BYTES_PER_PIXEL;
+                        self.data_mut()[idx..idx + Rgba::BYTES_PER_PIXEL].copy_from_slice(&pixel);
+                    }
+                }
+            }
+            None => self.fill(&pixel),
+        }
         Ok(())
     }
 

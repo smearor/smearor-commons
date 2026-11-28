@@ -38,6 +38,14 @@ pub trait DrawTextOps: DrawBackend {
         font_size: Pixels<f32>,
         color: impl Into<Color<u8>>,
     ) -> Result<(), Self::Error>;
+
+    /// Measures `text` at `font_size` — `(advance_width, height)` in
+    /// pixels, so consumers can size `Button`/`Callout` bounds before
+    /// rendering. The raster backend sums `ab_glyph` advances plus
+    /// the scaled ascent/descent; a `None` font estimates `0.6·size`
+    /// per char like the bitmap fallback. cairo queries the toy text
+    /// API (system `Sans`, matching `draw_text`'s fallback).
+    fn text_extent(&self, font: Option<&FontVec>, text: &str, font_size: Pixels<f32>) -> Result<Vec2<Pixels>, Self::Error>;
 }
 
 impl<T: DrawTextOps + ?Sized> DrawTextOps for &mut T {
@@ -65,5 +73,9 @@ impl<T: DrawTextOps + ?Sized> DrawTextOps for &mut T {
         color: impl Into<Color<u8>>,
     ) -> Result<(), Self::Error> {
         (**self).draw_text(font, position, text, font_size, color)
+    }
+
+    fn text_extent(&self, font: Option<&FontVec>, text: &str, font_size: Pixels<f32>) -> Result<Vec2<Pixels>, Self::Error> {
+        (**self).text_extent(font, text, font_size)
     }
 }

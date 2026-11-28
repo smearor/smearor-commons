@@ -23,6 +23,8 @@
 //! `&mut PixelBuffer` can serve as a [`DrawTarget`].
 
 mod backend;
+mod blit;
+mod clip;
 mod icon;
 mod indicator;
 mod primitive;
@@ -35,16 +37,21 @@ mod text;
 mod widget;
 
 pub use backend::DrawBackend;
+pub use blit::BlitOps;
+pub use clip::ClipOps;
 pub use icon::Codepoint;
 pub use icon::DrawIconOps;
 pub use icon::Icon;
 pub use icon::IconGrid;
+pub use indicator::Badge;
 pub use indicator::DrawIndicatorOps;
 pub use indicator::Gauge;
 pub use indicator::Meter;
 pub use indicator::PROGRESS_BAR_BOTTOM_MARGIN;
+pub use indicator::PageDots;
 pub use indicator::ProgressBar;
 pub use indicator::SegmentGauge;
+pub use indicator::Sparkline;
 pub use indicator::Spinner;
 pub use indicator::StatusDot;
 pub use primitive::Cap;
@@ -68,14 +75,24 @@ pub use snapshot::SnapshotOps;
 pub use target::DrawTarget;
 pub use text::DrawTextOps;
 pub use widget::Button;
+pub use widget::ButtonShape;
+pub use widget::Callout;
+pub use widget::Checkbox;
 pub use widget::ControlColors;
 pub use widget::ControlState;
 pub use widget::Dial;
 pub use widget::DrawControlOps;
+pub use widget::IconButton;
+pub use widget::IconInput;
+pub use widget::IconResolver;
 pub use widget::Orientation;
 pub use widget::Panel;
+pub use widget::ScrollBar;
 pub use widget::SectorButton;
+pub use widget::SegmentedControl;
 pub use widget::Slider;
+pub use widget::StemSide;
+pub use widget::Stepper;
 pub use widget::Toggle;
 
 /// Umbrella trait bundling all drawing capability traits.

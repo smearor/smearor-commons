@@ -32,6 +32,21 @@ for `stroke`, and lifts `ink` to a readable luminance; `Hovered` and
 - `SectorButton` — an `Annulus` sector with a `label` on the bisector
   (`label_anchor`); `hit` requires annulus *and* arc membership —
   the bridge into radial `OrbitLayout` menus.
+- `Checkbox` — a box plus a three-point check `Polyline`; `checked:
+  Fraction` drives the check's alpha so toggling animates.
+- `SegmentedControl` — `labels` partition `bounds` into equal cells
+  (the same `segment_rects` split `Meter` uses); `selected` lights
+  one cell, `segment_at`/`cells` route the pointer.
+- `Stepper` — `− value +` composite; `minus_bounds`/`plus_bounds`/
+  `label_bounds` plus `minus_hit`/`plus_hit` define the sub-geometry.
+- `Callout` — a rounded bubble plus a triangular stem aiming at
+  `tip`; `stem_side` derives from the dominant axis delta, no layout
+  dependency.
+- `ScrollBar` — track plus sized thumb; `position`/`visible`
+  fractions drive `thumb_bounds`, `offset_at` inverts it for drags.
+- `IconButton` — glyph-only button: `ButtonShape::Circle` disc or
+  `Rect` chrome, `IconInput::Named` (consumer resolver) or
+  `Codepoint`.
 
 Every labeled spec takes `label: &str` plus `font: Option<&FontVec>`;
 the font size derives from the bounds (`height·0.4`, min 8 px) and

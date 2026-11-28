@@ -5,6 +5,7 @@ use crate::Rgba;
 use crate::Stride;
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Pixels;
+use smearor_commons_geometry::Rect;
 use smearor_commons_geometry::Size;
 use std::marker::PhantomData;
 
@@ -20,6 +21,9 @@ pub struct BufferViewMut<'a, F = Rgba> {
     pub(crate) metadata: BufferMetadata,
     /// The pixel format marker.
     pub(crate) format: PhantomData<F>,
+    /// Stack of scissor rects — entries are pre-intersected, so the
+    /// top is the effective clip. Empty means unclipped.
+    pub(crate) clip_stack: Vec<Rect<Pixels, i32>>,
 }
 
 impl<'a, F: PixelFormat> BufferViewMut<'a, F> {
@@ -31,6 +35,7 @@ impl<'a, F: PixelFormat> BufferViewMut<'a, F> {
             data,
             metadata,
             format: PhantomData,
+            clip_stack: Vec::new(),
         })
     }
 
@@ -47,6 +52,24 @@ impl<'a, F: PixelFormat> BufferViewMut<'a, F> {
     /// The view extent.
     pub fn size(&self) -> Size<u32> {
         self.metadata.size()
+    }
+
+    /// Pushes `bounds` intersected with the current clip onto the
+    /// scissor stack — drawing outside the effective clip is skipped.
+    pub fn push_clip(&mut self, bounds: Rect<Pixels, i32>) {
+        let effective = self.clip_bounds().map(|clip| clip.intersection(&bounds).unwrap_or_default()).unwrap_or(bounds);
+        self.clip_stack.push(effective);
+    }
+
+    /// Pops the top scissor rect; a no-op on an empty stack.
+    pub fn pop_clip(&mut self) {
+        self.clip_stack.pop();
+    }
+
+    /// The effective clip — the top of the scissor stack, `None`
+    /// when unclipped.
+    pub fn clip_bounds(&self) -> Option<Rect<Pixels, i32>> {
+        self.clip_stack.last().copied()
     }
 
     /// The view width.

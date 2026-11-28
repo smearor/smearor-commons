@@ -11,25 +11,45 @@
 //! so a backend overriding `draw_panel` restyles every control.
 
 mod button;
+mod button_shape;
+mod callout;
+mod checkbox;
 mod dial;
-mod geometry;
+pub(crate) mod geometry;
+mod icon_button;
+mod icon_input;
 mod orientation;
 mod panel;
+mod scrollbar;
 mod sector_button;
+mod segmented;
 mod slider;
 mod state;
+mod stem_side;
+mod stepper;
 mod toggle;
 
 pub use button::Button;
+pub use button_shape::ButtonShape;
+pub use callout::Callout;
+pub use checkbox::Checkbox;
 pub use dial::Dial;
+pub use icon_button::IconButton;
+pub use icon_input::IconInput;
+pub use icon_input::IconResolver;
 pub use orientation::Orientation;
 pub use panel::Panel;
+pub use scrollbar::ScrollBar;
 pub use sector_button::SectorButton;
+pub use segmented::SegmentedControl;
 pub use slider::Slider;
 pub use state::ControlColors;
 pub use state::ControlState;
+pub use stem_side::StemSide;
+pub use stepper::Stepper;
 pub use toggle::Toggle;
 
+use crate::ops::Codepoint;
 use crate::ops::DrawBackend;
 use crate::ops::DrawIconOps;
 use crate::ops::DrawPrimitiveOps;
@@ -109,6 +129,62 @@ pub trait DrawControlOps: DrawBackend {
         Self: DrawPrimitiveOps + DrawTextOps,
     {
         default_sector_button(self, button)
+    }
+
+    /// Draw `checkbox`: tinted box, accent border, check mark fading
+    /// in with `checked`.
+    fn draw_checkbox(&mut self, checkbox: Checkbox) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps,
+    {
+        default_checkbox(self, checkbox)
+    }
+
+    /// Draw `segmented`: `track`-tinted cells, the selected cell lit
+    /// with the accent stroke color, labels centered per cell.
+    fn draw_segmented(&mut self, segmented: SegmentedControl<'_>) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps + DrawTextOps,
+    {
+        default_segmented(self, segmented)
+    }
+
+    /// Draw `stepper`: panel chrome, `−`/`+` glyphs centered in
+    /// [`Stepper::minus_bounds`]/[`Stepper::plus_bounds`], the value
+    /// centered in [`Stepper::label_bounds`].
+    fn draw_stepper(&mut self, stepper: Stepper<'_>) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps + DrawTextOps,
+    {
+        default_stepper(self, stepper)
+    }
+
+    /// Draw `callout`: rounded bubble plus stem polygon aiming at
+    /// `tip`, label centered in the bubble.
+    fn draw_callout(&mut self, callout: Callout<'_>) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps + DrawTextOps,
+    {
+        default_callout(self, callout)
+    }
+
+    /// Draw `scrollbar`: `track` strip plus the thumb at
+    /// [`ScrollBar::thumb_bounds`].
+    fn draw_scrollbar(&mut self, scrollbar: ScrollBar) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps,
+    {
+        default_scrollbar(self, scrollbar)
+    }
+
+    /// Draw `icon_button`: disc or rect chrome plus the glyph —
+    /// `IconInput::Named` resolves through `resolve`,
+    /// `IconInput::Codepoint` draws the glyph directly.
+    fn draw_icon_button(&mut self, button: IconButton<'_>) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps + DrawIconOps,
+    {
+        default_icon_button(self, button)
     }
 }
 
@@ -247,6 +323,126 @@ fn default_sector_button<T: DrawControlOps + DrawPrimitiveOps + DrawTextOps + ?S
     Ok(())
 }
 
+fn default_checkbox<T: DrawControlOps + DrawPrimitiveOps + ?Sized>(target: &mut T, checkbox: Checkbox) -> Result<(), T::Error> {
+    if checkbox.bounds.is_degenerate() {
+        return Ok(());
+    }
+    let colors = checkbox.state.derive(checkbox.accent);
+    target.fill_rect(FillRect::new(checkbox.bounds, colors.fill, 1.0))?;
+    target.stroke_rect(StrokeRect::new(checkbox.bounds, colors.stroke, Pixels::new(1.5), 1.0))?;
+    let checked = checkbox.checked.clamped().as_f64();
+    if checked > 0.0 {
+        let width = (checkbox.bounds.width() * 0.12).max(1.0);
+        target.stroke_polyline(StrokePolyline::new(checkbox.check_mark(), colors.ink, Pixels::new(width as f32), checked))?;
+    }
+    Ok(())
+}
+
+fn default_segmented<T: DrawControlOps + DrawPrimitiveOps + DrawTextOps + ?Sized>(target: &mut T, segmented: SegmentedControl<'_>) -> Result<(), T::Error> {
+    let cells = segmented.cells();
+    if segmented.bounds.is_degenerate() || cells.is_empty() {
+        return Ok(());
+    }
+    let colors = segmented.state.derive(segmented.accent);
+    for (i, cell) in cells.iter().enumerate() {
+        let fill = if Some(i) == segmented.selected_index() { colors.stroke } else { colors.fill };
+        target.fill_rect(FillRect::new(*cell, fill, 1.0))?;
+    }
+    target.stroke_rect(StrokeRect::new(segmented.bounds, colors.stroke, Pixels::new(1.5), 1.0))?;
+    let font_size = Pixels::new((segmented.bounds.height() * 0.4).max(8.0) as f32);
+    for (cell, label) in cells.iter().zip(segmented.labels.iter()) {
+        if label.is_empty() {
+            continue;
+        }
+        let pen = centered_pen(cell.center(), label, segmented.font, font_size.as_raw());
+        target.draw_text(segmented.font, pen, label, font_size, colors.ink)?;
+    }
+    Ok(())
+}
+
+fn default_stepper<T: DrawControlOps + DrawPrimitiveOps + DrawTextOps + ?Sized>(target: &mut T, stepper: Stepper<'_>) -> Result<(), T::Error> {
+    if stepper.bounds.is_degenerate() {
+        return Ok(());
+    }
+    let colors = stepper.state.derive(stepper.accent);
+    target.draw_panel(Panel::new(stepper.bounds, colors.fill).with_border(colors.stroke, Pixels::new(1.5)))?;
+    let glyph_size = Pixels::new((stepper.bounds.height() * 0.5).max(8.0) as f32);
+    for (sub, glyph) in [(stepper.minus_bounds(), "−"), (stepper.plus_bounds(), "+")] {
+        let pen = centered_pen(sub.center(), glyph, stepper.font, glyph_size.as_raw());
+        target.draw_text(stepper.font, pen, glyph, glyph_size, colors.ink)?;
+    }
+    let label = stepper.label_bounds();
+    if !label.is_degenerate() {
+        let font_size = Pixels::new((stepper.bounds.height() * 0.4).max(8.0) as f32);
+        let text = stepper.value.to_string();
+        let pen = centered_pen(label.center(), &text, stepper.font, font_size.as_raw());
+        target.draw_text(stepper.font, pen, &text, font_size, colors.ink)?;
+    }
+    Ok(())
+}
+
+fn default_callout<T: DrawControlOps + DrawPrimitiveOps + DrawTextOps + ?Sized>(target: &mut T, callout: Callout<'_>) -> Result<(), T::Error> {
+    if callout.bounds.is_degenerate() {
+        return Ok(());
+    }
+    let colors = callout.state.derive(callout.accent);
+    target.fill_polygon(FillPolygon::new(callout.stem_polygon(), colors.fill, 1.0))?;
+    target.draw_panel(
+        Panel::new(callout.bounds, colors.fill)
+            .with_border(colors.stroke, Pixels::new(1.5))
+            .with_corner_radius(callout.corner_radius),
+    )?;
+    if !callout.label.is_empty() {
+        let font_size = Pixels::new((callout.bounds.height() * 0.4).max(8.0) as f32);
+        let pen = centered_pen(callout.bounds.center(), callout.label, callout.font, font_size.as_raw());
+        target.draw_text(callout.font, pen, callout.label, font_size, colors.ink)?;
+    }
+    Ok(())
+}
+
+fn default_scrollbar<T: DrawControlOps + DrawPrimitiveOps + ?Sized>(target: &mut T, scrollbar: ScrollBar) -> Result<(), T::Error> {
+    if scrollbar.bounds.is_degenerate() {
+        return Ok(());
+    }
+    let colors = scrollbar.state.derive(scrollbar.accent);
+    target.fill_rect(FillRect::new(scrollbar.bounds, scrollbar.track, 1.0))?;
+    let thumb = scrollbar.thumb_bounds();
+    target.fill_rect(FillRect::new(thumb, colors.stroke, 1.0))
+}
+
+fn default_icon_button<T: DrawControlOps + DrawPrimitiveOps + DrawIconOps + ?Sized>(target: &mut T, button: IconButton<'_>) -> Result<(), T::Error> {
+    if button.bounds.is_degenerate() {
+        return Ok(());
+    }
+    let colors = button.state.derive(button.accent);
+    match button.shape {
+        ButtonShape::Circle => {
+            target.fill_circle(FillCircle::new(button.circle(), colors.fill, 1.0))?;
+        }
+        ButtonShape::Rect => {
+            target.draw_panel(
+                Panel::new(button.bounds, colors.fill)
+                    .with_border(colors.stroke, Pixels::new(1.5))
+                    .with_corner_radius(button.corner_radius),
+            )?;
+        }
+    }
+    let center = button.bounds.center();
+    let size = Pixels::new((button.bounds.height().min(button.bounds.width()) * 0.6) as f32);
+    let center_f32 = Vec2::<Pixels, f32>::new(center.x as f32, center.y as f32);
+    match button.icon {
+        IconInput::Named(name) => {
+            target.draw_icon(crate::ops::Icon::new(button.font, name, true, button.resolve.unwrap_or(&|_| None), Some(colors.ink)))?;
+        }
+        IconInput::Codepoint(codepoint) => {
+            if let Some(font) = button.font {
+                target.draw_codepoint(Codepoint::new(font, codepoint, center_f32, size, colors.ink))?;
+            }
+        }
+    }
+    Ok(())
+}
+
 impl<T: DrawControlOps + ?Sized> DrawControlOps for &mut T {
     fn draw_panel(&mut self, panel: Panel) -> Result<(), Self::Error>
     where
@@ -288,6 +484,48 @@ impl<T: DrawControlOps + ?Sized> DrawControlOps for &mut T {
         Self: DrawPrimitiveOps + DrawTextOps,
     {
         default_sector_button(self, button)
+    }
+
+    fn draw_checkbox(&mut self, checkbox: Checkbox) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps,
+    {
+        default_checkbox(self, checkbox)
+    }
+
+    fn draw_segmented(&mut self, segmented: SegmentedControl<'_>) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps + DrawTextOps,
+    {
+        default_segmented(self, segmented)
+    }
+
+    fn draw_stepper(&mut self, stepper: Stepper<'_>) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps + DrawTextOps,
+    {
+        default_stepper(self, stepper)
+    }
+
+    fn draw_callout(&mut self, callout: Callout<'_>) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps + DrawTextOps,
+    {
+        default_callout(self, callout)
+    }
+
+    fn draw_scrollbar(&mut self, scrollbar: ScrollBar) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps,
+    {
+        default_scrollbar(self, scrollbar)
+    }
+
+    fn draw_icon_button(&mut self, button: IconButton<'_>) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps + DrawIconOps,
+    {
+        default_icon_button(self, button)
     }
 }
 
@@ -406,6 +644,97 @@ mod tests {
                 Arc::new(RotationRad::new(0.0), RotationRad::new(1.5)),
                 "A",
                 ControlState::Selected,
+                accent(),
+            ))
+            .unwrap();
+        assert!(painted(&buffer) > 0);
+    }
+
+    #[test]
+    fn draw_checkbox_renders_box_and_check() {
+        let mut buffer = buffer();
+        buffer
+            .draw_checkbox(Checkbox::new(
+                Rect::new(Vec2::<Pixels>::new(10.0, 10.0), Vec2::<Pixels>::new(24.0, 24.0)),
+                Fraction::ONE,
+                ControlState::Normal,
+                accent(),
+            ))
+            .unwrap();
+        assert!(painted(&buffer) > 0);
+    }
+
+    #[test]
+    fn draw_segmented_renders_cells_and_labels() {
+        let mut buffer = buffer();
+        buffer
+            .draw_segmented(SegmentedControl::new(
+                Rect::new(Vec2::<Pixels>::new(10.0, 10.0), Vec2::<Pixels>::new(140.0, 30.0)),
+                Orientation::Horizontal,
+                &["Low", "Mid", "High"],
+                1,
+                ControlState::Normal,
+                accent(),
+            ))
+            .unwrap();
+        assert!(painted(&buffer) > 0);
+    }
+
+    #[test]
+    fn draw_stepper_renders_glyphs_and_value() {
+        let mut buffer = buffer();
+        buffer
+            .draw_stepper(Stepper::new(
+                Rect::new(Vec2::<Pixels>::new(10.0, 10.0), Vec2::<Pixels>::new(140.0, 30.0)),
+                3,
+                ControlState::Normal,
+                accent(),
+            ))
+            .unwrap();
+        assert!(painted(&buffer) > 0);
+    }
+
+    #[test]
+    fn draw_callout_renders_bubble_and_stem() {
+        let mut buffer = buffer();
+        buffer
+            .draw_callout(Callout::new(
+                Rect::new(Vec2::<Pixels>::new(20.0, 10.0), Vec2::<Pixels>::new(100.0, 40.0)),
+                Vec2::<Pixels>::new(70.0, 100.0),
+                "Hint",
+                ControlState::Normal,
+                accent(),
+            ))
+            .unwrap();
+        assert!(painted(&buffer) > 0);
+    }
+
+    #[test]
+    fn draw_scrollbar_renders_thumb() {
+        let mut buffer = buffer();
+        buffer
+            .draw_scrollbar(ScrollBar::new(
+                Rect::new(Vec2::<Pixels>::new(10.0, 10.0), Vec2::<Pixels>::new(140.0, 10.0)),
+                Orientation::Horizontal,
+                Fraction::new(0.4),
+                Fraction::new(0.3),
+                ControlState::Normal,
+                accent(),
+                Color::<f64>::new(0.1, 0.1, 0.1),
+            ))
+            .unwrap();
+        assert!(painted(&buffer) > 0);
+    }
+
+    #[test]
+    fn draw_icon_button_renders_disc() {
+        let mut buffer = buffer();
+        buffer
+            .draw_icon_button(IconButton::new(
+                Rect::new(Vec2::<Pixels>::new(50.0, 30.0), Vec2::<Pixels>::new(48.0, 48.0)),
+                ButtonShape::Circle,
+                IconInput::Named("play"),
+                ControlState::Normal,
                 accent(),
             ))
             .unwrap();

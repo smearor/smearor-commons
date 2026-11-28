@@ -6,27 +6,38 @@
 //! the primitive ops come with a default implementation backends may
 //! override for a fused or prettier pass.
 
+mod badge;
 mod gauge;
 mod meter;
+mod page_dots;
 mod progress_bar;
 mod segment_gauge;
+mod sparkline;
 mod spinner;
 mod status_dot;
 
+pub use badge::Badge;
 pub use gauge::Gauge;
 pub use meter::Meter;
+pub use page_dots::PageDots;
 pub use progress_bar::PROGRESS_BAR_BOTTOM_MARGIN;
 pub use progress_bar::ProgressBar;
 pub use segment_gauge::SegmentGauge;
+pub use sparkline::Sparkline;
 pub use spinner::Spinner;
 pub use status_dot::StatusDot;
 
 use crate::ops::DrawBackend;
 use crate::ops::DrawPrimitiveOps;
+use crate::ops::DrawTextOps;
 use crate::ops::FillCircle;
+use crate::ops::FillPolygon;
 use crate::ops::FillRect;
 use crate::ops::FillSector;
 use crate::ops::StrokeArc;
+use crate::ops::StrokePolyline;
+use crate::ops::widget::geometry::centered_pen;
+use smearor_commons_geometry::Circle;
 use smearor_commons_geometry::Fraction;
 
 /// Fraction-based indicator drawing operations: progress bars,
@@ -92,6 +103,40 @@ pub trait DrawIndicatorOps: DrawBackend {
     {
         default_status_dot(self, dot)
     }
+
+    /// Draw `dots`: `track`-colored dots, the `index` dot in `color`.
+    ///
+    /// The default draws one [`FillCircle`] per dot — backends may
+    /// override.
+    fn draw_page_dots(&mut self, dots: PageDots) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps,
+    {
+        default_page_dots(self, dots)
+    }
+
+    /// Draw `badge`: disc plus centered counter label.
+    ///
+    /// The default draws a [`FillCircle`] plus a centered text run —
+    /// backends may override.
+    fn draw_badge(&mut self, badge: Badge<'_>) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps + DrawTextOps,
+    {
+        default_badge(self, badge)
+    }
+
+    /// Draw `sparkline`: optional baseline-closed fill plus the
+    /// curve stroke — both derive from [`Sparkline::points`].
+    ///
+    /// The default draws a [`FillPolygon`] (when `fill` is set) and a
+    /// [`StrokePolyline`] — backends may override.
+    fn draw_sparkline(&mut self, sparkline: Sparkline<'_>) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps,
+    {
+        default_sparkline(self, sparkline)
+    }
 }
 
 fn default_segment_gauge<T: DrawIndicatorOps + DrawPrimitiveOps + ?Sized>(target: &mut T, gauge: SegmentGauge) -> Result<(), T::Error> {
@@ -125,6 +170,42 @@ fn default_status_dot<T: DrawIndicatorOps + DrawPrimitiveOps + ?Sized>(target: &
         target.fill_circle(FillCircle::new(dot.halo_circle(), halo, 1.0))?;
     }
     target.fill_circle(FillCircle::new(dot.circle, dot.color, 1.0))
+}
+
+fn default_page_dots<T: DrawIndicatorOps + DrawPrimitiveOps + ?Sized>(target: &mut T, dots: PageDots) -> Result<(), T::Error> {
+    if dots.bounds.is_degenerate() || dots.count == 0 {
+        return Ok(());
+    }
+    let radius = dots.dot_radius();
+    let lit = dots.index_clamped();
+    for i in 0..dots.count {
+        let color = if Some(i) == lit { dots.color } else { dots.track };
+        target.fill_circle(FillCircle::new(Circle::new(dots.dot_center(i), radius), color, 1.0))?;
+    }
+    Ok(())
+}
+
+fn default_badge<T: DrawIndicatorOps + DrawPrimitiveOps + DrawTextOps + ?Sized>(target: &mut T, badge: Badge<'_>) -> Result<(), T::Error> {
+    if badge.circle.radius <= 0.0 {
+        return Ok(());
+    }
+    target.fill_circle(FillCircle::new(badge.circle, badge.color, 1.0))?;
+    if !badge.label.is_empty() {
+        let font_size = badge.font_size();
+        let pen = centered_pen(badge.circle.center, badge.label, badge.font, font_size.as_raw());
+        target.draw_text(badge.font, pen, badge.label, font_size, badge.ink)?;
+    }
+    Ok(())
+}
+
+fn default_sparkline<T: DrawIndicatorOps + DrawPrimitiveOps + ?Sized>(target: &mut T, sparkline: Sparkline<'_>) -> Result<(), T::Error> {
+    if sparkline.samples.len() < 2 || sparkline.bounds.is_degenerate() {
+        return Ok(());
+    }
+    if let Some(fill) = sparkline.fill {
+        target.fill_polygon(FillPolygon::new(sparkline.fill_polygon(), fill, 1.0))?;
+    }
+    target.stroke_polyline(StrokePolyline::new(sparkline.polyline(), sparkline.color, sparkline.line_width, 1.0))
 }
 
 impl<T: DrawIndicatorOps + ?Sized> DrawIndicatorOps for &mut T {
@@ -162,6 +243,27 @@ impl<T: DrawIndicatorOps + ?Sized> DrawIndicatorOps for &mut T {
         Self: DrawPrimitiveOps,
     {
         default_status_dot(self, dot)
+    }
+
+    fn draw_page_dots(&mut self, dots: PageDots) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps,
+    {
+        default_page_dots(self, dots)
+    }
+
+    fn draw_badge(&mut self, badge: Badge<'_>) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps + DrawTextOps,
+    {
+        default_badge(self, badge)
+    }
+
+    fn draw_sparkline(&mut self, sparkline: Sparkline<'_>) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps,
+    {
+        default_sparkline(self, sparkline)
     }
 }
 
@@ -256,6 +358,53 @@ mod tests {
             ))
             .unwrap();
         assert_eq!(painted(&buffer), 0);
+    }
+
+    #[test]
+    fn draw_page_dots_lits_index_dot() {
+        let mut buffer = buffer();
+        buffer
+            .draw_page_dots(PageDots::new(
+                Rect::new(Vec2::<Pixels>::new(10.0, 50.0), Vec2::<Pixels>::new(120.0, 12.0)),
+                4,
+                2,
+                accent(),
+                Color::<f64>::new(0.1, 0.1, 0.1),
+            ))
+            .unwrap();
+        assert!(painted(&buffer) > 0);
+    }
+
+    #[test]
+    fn draw_badge_renders_disc_and_label() {
+        let mut buffer = buffer();
+        buffer
+            .draw_badge(Badge::new(
+                Circle::new(Vec2::<Pixels>::new(80.0, 60.0), 12.0),
+                "3",
+                accent(),
+                Color::<f64>::new(1.0, 1.0, 1.0),
+            ))
+            .unwrap();
+        assert!(painted(&buffer) > 0);
+    }
+
+    #[test]
+    fn draw_sparkline_renders_curve_and_fill() {
+        let mut buffer = buffer();
+        let samples = [1.0, 4.0, 2.0, 5.0, 3.0];
+        buffer
+            .draw_sparkline(
+                Sparkline::new(
+                    Rect::new(Vec2::<Pixels>::new(10.0, 10.0), Vec2::<Pixels>::new(140.0, 40.0)),
+                    &samples,
+                    accent(),
+                    Pixels::new(2.0),
+                )
+                .with_fill(accent().fade(0.3)),
+            )
+            .unwrap();
+        assert!(painted(&buffer) > 0);
     }
 
     #[test]

@@ -36,3 +36,7 @@ nerd-fonts-rs = { git = "https://github.com/smearor/fonts-rs.git", default-featu
 
 [[example]]
 name = "interactive_demo"
+
+[[example]]
+name = "widget_gallery"
+required-features = ["cairo", "png"]

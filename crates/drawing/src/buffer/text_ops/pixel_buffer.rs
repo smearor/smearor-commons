@@ -35,4 +35,23 @@ impl DrawTextOps for PixelBuffer<Rgba> {
     ) -> Result<(), Self::Error> {
         self.view_mut().draw_text(font, position, text, font_size, color)
     }
+
+    fn text_extent(&self, font: Option<&FontVec>, text: &str, font_size: Pixels<f32>) -> Result<Vec2<Pixels>, Self::Error> {
+        Ok(crate::buffer::text_ops::measure_extent(font, text, font_size.as_raw()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use smearor_commons_buffer::PixelBuffer;
+    use smearor_commons_geometry::Size;
+
+    #[test]
+    fn text_extent_estimates_bitmap_fallback() {
+        let buffer = PixelBuffer::<Rgba>::new(Size::new(4, 4));
+        let extent = buffer.text_extent(None, "abc", Pixels::new(10.0)).unwrap();
+        assert!((extent.x - 18.0).abs() < 1e-9); // 3 chars · 0.6 · 10
+        assert!((extent.y - 10.0).abs() < 1e-9);
+    }
 }
