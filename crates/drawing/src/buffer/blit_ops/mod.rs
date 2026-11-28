@@ -5,9 +5,9 @@ mod buffer_view_mut;
 mod pixel_buffer;
 
 use crate::buffer::raster::blend_pixel;
+use smearor_commons_buffer::AlphaPixels;
 use smearor_commons_buffer::BufferViewMut;
 use smearor_commons_buffer::PixelBuffer;
-use smearor_commons_buffer::PixelFormat;
 use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Alpha;
 use smearor_commons_color::Color;
@@ -18,7 +18,7 @@ use std::convert::Infallible;
 /// Blits `source` into `view` at `dest`, nearest-neighbor-scaled and
 /// clipped by the view's effective clip — the shared core both
 /// raster impls delegate to.
-pub(crate) fn blit_into_view(view: &mut BufferViewMut<'_, Rgba>, source: &PixelBuffer<Rgba>, dest: Rect<Pixels>) -> Result<(), Infallible> {
+pub(crate) fn blit_into_view<F: AlphaPixels>(view: &mut BufferViewMut<'_, F>, source: &PixelBuffer<Rgba>, dest: Rect<Pixels>) -> Result<(), Infallible> {
     let mut bounds = dest.to_i32_ceil();
     let view_size = view.size();
     let full = Rect::<Pixels, i32>::new(
@@ -46,8 +46,8 @@ pub(crate) fn blit_into_view(view: &mut BufferViewMut<'_, Rgba>, source: &PixelB
                 continue;
             };
             let color = Color::<u8>::new_rgba(sample[0], sample[1], sample[2], sample[3]);
-            let idx = y as usize * stride + x as usize * Rgba::BYTES_PER_PIXEL;
-            blend_pixel::<Rgba>(pixels, idx, color, Alpha::OPAQUE);
+            let idx = y as usize * stride + x as usize * F::BYTES_PER_PIXEL;
+            blend_pixel::<F>(pixels, idx, color, Alpha::OPAQUE);
         }
     }
     Ok(())

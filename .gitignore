@@ -31,5 +31,7 @@ concepts/
 
 widget_gallery_cairo.png
 widget_gallery_raster.png
+font_icon_cairo.png
+font_icon_raster.png
 interactive_demo_cairo_scale_1.png
 interactive_demo_raster_scale_1.png

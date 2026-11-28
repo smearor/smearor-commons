@@ -43,5 +43,9 @@ libadwaita = { version = "0.9.2", features = ["v1_4"] }
 name = "interactive_demo"
 
 [[example]]
+name = "font_icon_demo"
+required-features = ["cairo", "png"]
+
+[[example]]
 name = "widget_gallery"
 required-features = ["cairo", "png"]
