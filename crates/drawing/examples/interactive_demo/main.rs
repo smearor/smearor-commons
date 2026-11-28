@@ -45,6 +45,7 @@ use crate::model::CANVAS;
 use crate::model::Demo;
 use crate::model::DemoColor;
 use crate::model::Hit;
+use crate::scene::SceneInput;
 use crate::scene::dump_stats;
 use crate::scene::scene;
 use crate::screenshot::screenshot;
@@ -65,13 +66,45 @@ fn main() -> Result<glib::ExitCode> {
         let device = Size::new((f64::from(CANVAS.x) * z.as_f64()) as u32, (f64::from(CANVAS.y) * z.as_f64()) as u32);
         let demo = sample_demo();
         let mut buffer = PixelBuffer::new(device);
+        let mut prev: Option<SceneInput> = None;
         let start = Instant::now();
         for i in 0..frames {
-            let _ = scene(&mut buffer, &demo, Duration::from_secs_f64(f64::from(i) / 60.0), z);
+            let secs = Duration::from_secs_f64(f64::from(i) / 60.0);
+            let _ = scene(&mut buffer, &demo, secs, z, prev.as_ref());
+            prev = Some(SceneInput { demo, secs, z });
         }
         let elapsed = start.elapsed();
         println!("{frames} raster frames in {elapsed:.3?} — {:.3} ms/frame", elapsed.as_secs_f64() * 1e3 / f64::from(frames));
         dump_stats();
+        return Ok(glib::ExitCode::SUCCESS);
+    }
+
+    // Damage-diff verification: renders the same frame sequence on two
+    // buffers — a fresh full render each frame (repainting a single
+    // buffer accumulates translucent blend edges, so it is not a valid
+    // reference) and one advancing through dirty-region clipping —
+    // and reports divergent bytes. `DEMO_VERIFY=<frames>`.
+    if let Ok(count) = std::env::var("DEMO_VERIFY") {
+        let frames = count.parse::<u32>().unwrap_or(120);
+        let z = demo_zoom();
+        let device = Size::new((f64::from(CANVAS.x) * z.as_f64()) as u32, (f64::from(CANVAS.y) * z.as_f64()) as u32);
+        let demo = sample_demo();
+        let mut clipped = PixelBuffer::new(device);
+        let mut prev: Option<SceneInput> = None;
+        let mut divergent_frames = 0u32;
+        for i in 0..frames {
+            let secs = Duration::from_secs_f64(f64::from(i) / 60.0);
+            let mut full = PixelBuffer::new(device);
+            let _ = scene(&mut full, &demo, secs, z, None);
+            let _ = scene(&mut clipped, &demo, secs, z, prev.as_ref());
+            prev = Some(SceneInput { demo, secs, z });
+            let diff = full.view().data().iter().zip(clipped.view().data().iter()).filter(|(a, b)| a != b).count();
+            if diff > 0 {
+                divergent_frames += 1;
+                println!("frame {i}: {diff} divergent bytes");
+            }
+        }
+        println!("{frames} frames verified — {divergent_frames} with damage-diff divergence");
         return Ok(glib::ExitCode::SUCCESS);
     }
 

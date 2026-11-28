@@ -109,7 +109,7 @@ pub fn build_ui(app: &Application) {
                     ctx.translate(fit.offset.x, fit.offset.y);
                     ctx.scale(z.as_f64(), z.as_f64());
                     let mut target = CairoTarget::new(ctx, CANVAS);
-                    let _ = scene(&mut target, &demo, secs, ScaleFactor::ONE);
+                    let _ = scene(&mut target, &demo, secs, ScaleFactor::ONE, None);
                     let _ = ctx.restore();
                 }
                 return;

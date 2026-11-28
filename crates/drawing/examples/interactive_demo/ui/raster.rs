@@ -16,6 +16,7 @@ use smearor_commons_timing::FrameLimiter;
 
 use crate::model::CANVAS;
 use crate::model::Demo;
+use crate::scene::SceneInput;
 use crate::scene::scene;
 
 /// A rasterized frame kept for re-blit — reused buffer, its uploaded
@@ -27,6 +28,9 @@ pub struct RasterFrame {
     pub surface: Option<ImageSurface>,
     /// The zoom this frame was rendered at; a change forces a re-render.
     pub zoom: ScaleFactor,
+    /// The inputs that produced `buffer` — diffed against the next
+    /// frame for dirty-region clipping; `None` until first render.
+    pub prev: Option<SceneInput>,
 }
 
 impl RasterFrame {
@@ -36,6 +40,7 @@ impl RasterFrame {
             buffer: PixelBuffer::new(device),
             surface: None,
             zoom: ScaleFactor::ONE,
+            prev: None,
         }
     }
 }
@@ -73,8 +78,15 @@ impl RasterDraw<'_> {
                 _ => RasterFrame::new(device),
             };
             frame.zoom = self.zoom;
-            let _ = scene(&mut frame.buffer, self.demo, self.secs, self.zoom);
-            frame.surface = image_surface_from_buffer(&frame.buffer).ok();
+            let rendered = scene(&mut frame.buffer, self.demo, self.secs, self.zoom, frame.prev.as_ref()).unwrap_or(true);
+            frame.prev = Some(SceneInput {
+                demo: *self.demo,
+                secs: self.secs,
+                z: self.zoom,
+            });
+            if rendered {
+                frame.surface = image_surface_from_buffer(&frame.buffer).ok();
+            }
             *self.cache = Some(frame);
         }
         if let Some(surface) = self.cache.as_ref().and_then(|f| f.surface.as_ref())

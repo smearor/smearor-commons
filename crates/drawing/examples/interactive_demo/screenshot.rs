@@ -1,6 +1,8 @@
 //! PNG export — renders the scene offscreen on either backend.
 
-use cairo::{Context, Format, ImageSurface};
+use cairo::Context;
+use cairo::Format;
+use cairo::ImageSurface;
 use smearor_commons_buffer::PixelBuffer;
 use smearor_commons_drawing::CairoTarget;
 use smearor_commons_drawing::image_surface_from_buffer;
@@ -22,13 +24,13 @@ pub fn screenshot(demo: &Demo, secs: Duration, cairo_backend: bool, z: ScaleFact
         let ctx = Context::new(&surface).ok()?;
         ctx.scale(z.as_f64(), z.as_f64());
         let mut target = CairoTarget::new(&ctx, CANVAS);
-        scene(&mut target, demo, secs, ScaleFactor::ONE).ok()?;
+        scene(&mut target, demo, secs, ScaleFactor::ONE, None).ok()?;
         let mut out = Vec::new();
         surface.write_to_png(&mut out).ok()?;
         Some(out)
     } else {
         let mut buffer = PixelBuffer::new(device);
-        scene(&mut buffer, demo, secs, z).ok()?;
+        scene(&mut buffer, demo, secs, z, None).ok()?;
         let surface = image_surface_from_buffer(&buffer).ok()?;
         let mut out = Vec::new();
         surface.write_to_png(&mut out).ok()?;

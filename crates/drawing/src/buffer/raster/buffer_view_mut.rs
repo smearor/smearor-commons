@@ -25,7 +25,10 @@ impl RasterOps for BufferViewMut<'_, Rgba> {
     fn draw_glyph(&mut self, font: &FontVec, glyph: &Glyph, color: Color<u8>) {
         let size = self.size();
         let stride = self.stride().as_usize();
-        let clip = Rect::new(Vec2::<Pixels, i32>::default(), size.to_i32().with_unit());
+        // Scissor stack ∩ canvas — the scissor alone can reach outside
+        // the buffer; half-open like the scanline fills' scan-boxes.
+        let canvas = Rect::new(Vec2::<Pixels, i32>::default(), size.to_i32().with_unit());
+        let clip = self.clip_bounds().and_then(|c| c.intersection(&canvas)).unwrap_or(canvas);
         let pixels = self.data_mut();
         if let Some(outline) = font.outline_glyph(glyph.clone()) {
             let bounds: Rect<Pixels, f32> = outline.px_bounds().into();
@@ -33,7 +36,7 @@ impl RasterOps for BufferViewMut<'_, Rgba> {
 
             outline.draw(|gx, gy, coverage| {
                 let p = pos + Vec2::<Pixels, i32>::new(gx as i32, gy as i32);
-                if clip.contains(&p) {
+                if p.x >= clip.min.x && p.x < clip.max().x && p.y >= clip.min.y && p.y < clip.max().y {
                     let idx = p.y as usize * stride + p.x as usize * Rgba::BYTES_PER_PIXEL;
                     blend_pixel(pixels, idx, color, Alpha::new(f64::from(coverage)));
                 }
@@ -46,6 +49,8 @@ impl RasterOps for BufferViewMut<'_, Rgba> {
         let size = self.size();
         let color = self.default_text_color(is_active);
         let stride = self.stride().as_usize();
+        let canvas = Rect::new(Vec2::<Pixels, i32>::default(), size.to_i32().with_unit());
+        let clip = self.clip_bounds().and_then(|c| c.intersection(&canvas)).unwrap_or(canvas);
         let pixels = self.data_mut();
         let char_w = 6u32;
         let char_h = 8u32;
@@ -57,8 +62,11 @@ impl RasterOps for BufferViewMut<'_, Rgba> {
             for dy in 0..char_h {
                 for dx in 0..char_w {
                     if x + dx < size.x && start.y + dy < size.y {
-                        let idx = (start.y + dy) as usize * stride + (x + dx) as usize * Rgba::BYTES_PER_PIXEL;
-                        Rgba::write_pixel(&mut pixels[idx..idx + Rgba::BYTES_PER_PIXEL], color.r, color.g, color.b, color.a);
+                        let (px, py) = ((x + dx) as i32, (start.y + dy) as i32);
+                        if px >= clip.min.x && px < clip.max().x && py >= clip.min.y && py < clip.max().y {
+                            let idx = (start.y + dy) as usize * stride + (x + dx) as usize * Rgba::BYTES_PER_PIXEL;
+                            Rgba::write_pixel(&mut pixels[idx..idx + Rgba::BYTES_PER_PIXEL], color.r, color.g, color.b, color.a);
+                        }
                     }
                 }
             }
