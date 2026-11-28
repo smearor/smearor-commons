@@ -39,6 +39,7 @@ use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Rect;
 use smearor_commons_geometry::Size;
 use smearor_commons_geometry::Vec2;
+use smearor_commons_geometry::WidgetSizeExt;
 use smearor_commons_noise::Seed;
 use std::cell::Cell;
 use std::cell::RefCell;
@@ -150,10 +151,10 @@ mod imp {
             use gtk4::glib::subclass::prelude::ObjectSubclassExt;
             use gtk4::subclass::prelude::WidgetImplExt;
             if let Some(input) = self.input.borrow().as_ref() {
-                let scale = self.obj().scale_factor().max(1);
+                let logical = self.obj().logical_size(input.size());
                 let extent = match orientation {
-                    gtk4::Orientation::Horizontal => input.size().x as i32 / scale,
-                    _ => input.size().y as i32 / scale,
+                    gtk4::Orientation::Horizontal => logical.x,
+                    _ => logical.y,
                 };
                 return (extent, extent, -1, -1);
             }
@@ -171,8 +172,7 @@ mod imp {
             if self.input.borrow().is_some() {
                 return;
             }
-            let scale = self.obj().scale_factor().max(1);
-            let size = Size::new((width * scale).max(1) as u32, (height * scale).max(1) as u32);
+            let size = (Size::new(width, height).to_f64() * self.obj().device_scale()).map(|v| v.round().max(1.0) as u32);
 
             *self.out_surface.borrow_mut() = PixelBuffer::<Rgba>::new(size);
             *self.out_window.borrow_mut() = PixelBuffer::<Rgba>::new(size);
