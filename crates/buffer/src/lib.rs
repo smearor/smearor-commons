@@ -23,6 +23,7 @@ mod view;
 mod view_mut;
 
 pub use error::BufferError;
+pub use formats::AlphaPixels;
 pub use formats::Bgr;
 pub use formats::Bgra;
 pub use formats::BgraPremultiplied;
