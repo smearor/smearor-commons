@@ -2389,6 +2389,7 @@ dependencies = [
  "cairo-rs",
  "glib",
  "gtk4",
+ "libadwaita",
  "miette",
  "nerd-fonts-rs",
  "png",
