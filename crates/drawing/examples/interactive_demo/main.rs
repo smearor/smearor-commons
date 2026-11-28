@@ -68,13 +68,16 @@ fn main() -> Result<glib::ExitCode> {
         let device = Size::new((f64::from(CANVAS.x) * z.as_f64()) as u32, (f64::from(CANVAS.y) * z.as_f64()) as u32);
         let demo = sample_demo();
         let upload = std::env::var_os("DEMO_UPLOAD").is_some();
+        // DEMO_FULL: render the whole canvas every frame (no damage
+        // diff) — isolates full-render cost from the dirty steady state.
+        let full = std::env::var_os("DEMO_FULL").is_some();
         let mut buffer = PixelBuffer::<BgraPremultiplied>::new(device);
         let mut upload_ns = 0u128;
         let mut prev: Option<SceneInput> = None;
         let start = Instant::now();
         for i in 0..frames {
             let secs = Duration::from_secs_f64(f64::from(i) / 60.0);
-            let dirty = scene(&mut buffer, &demo, secs, z, prev.as_ref()).ok().flatten();
+            let dirty = scene(&mut buffer, &demo, secs, z, if full { None } else { prev.as_ref() }).ok().flatten();
             prev = Some(SceneInput { demo, secs, z });
             // The live upload: a ViewSurface handle over the buffer's
             // own memory — no pixel conversion at all.

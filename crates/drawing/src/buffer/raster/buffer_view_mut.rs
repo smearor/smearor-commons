@@ -2,6 +2,7 @@
 
 use crate::buffer::raster::RasterOps;
 use crate::buffer::raster::blend_pixel;
+use crate::buffer::raster::for_each_row;
 use crate::buffer::raster::write_span;
 use crate::ops::DrawTarget;
 use ab_glyph::Font;
@@ -18,6 +19,13 @@ use smearor_commons_geometry::Polygon;
 use smearor_commons_geometry::Rect;
 use smearor_commons_geometry::Segment;
 use smearor_commons_geometry::Vec2;
+
+std::thread_local! {
+    /// Per-row edge-crossing scratch for `blend_spans` — thread-local
+    /// so the parallel row walk reuses one buffer per worker instead
+    /// of sharing (or allocating per row).
+    static CROSSINGS: std::cell::RefCell<Vec<f64>> = const { std::cell::RefCell::new(Vec::new()) };
+}
 
 impl<F: AlphaPixels> RasterOps for BufferViewMut<'_, F> {
     /// Draw a single glyph onto the view with alpha blending.
@@ -73,7 +81,7 @@ impl<F: AlphaPixels> RasterOps for BufferViewMut<'_, F> {
     }
     /// Blend `color` at `alpha` onto every pixel whose center lies in
     /// `bounds ∩ shape`, sampled at pixel centers like the other raster ops.
-    fn blend_scanned(&mut self, bounds: Rect<Pixels, i32>, color: Color<f64>, alpha: impl Into<Alpha>, shape: impl Fn(&Vec2<Pixels, f64>) -> bool) {
+    fn blend_scanned(&mut self, bounds: Rect<Pixels, i32>, color: Color<f64>, alpha: impl Into<Alpha>, shape: impl Fn(&Vec2<Pixels, f64>) -> bool + Sync) {
         let size = self.size();
         let stride = self.stride().as_usize();
         // The scissor stack narrows the scan window — pixel-level, so
@@ -88,14 +96,13 @@ impl<F: AlphaPixels> RasterOps for BufferViewMut<'_, F> {
         let (x0, y0) = (bounds.min.x.max(0), bounds.min.y.max(0));
         let (x1, y1) = (bounds.max().x.min(size.x as i32), bounds.max().y.min(size.y as i32));
 
-        for y in y0..y1 {
+        for_each_row(pixels, stride, y0, y1, x1 - x0, |slice, y| {
             for x in x0..x1 {
                 if shape(&Vec2::<Pixels>::new(x as f64 + 0.5, y as f64 + 0.5)) {
-                    let idx = y as usize * stride + x as usize * F::BYTES_PER_PIXEL;
-                    blend_pixel::<F>(pixels, idx, color, alpha);
+                    blend_pixel::<F>(slice, x as usize * F::BYTES_PER_PIXEL, color, alpha);
                 }
             }
-        }
+        });
     }
 
     /// Even-odd scanline polygon fill: per scanline the edge/scanline
@@ -127,27 +134,28 @@ impl<F: AlphaPixels> RasterOps for BufferViewMut<'_, F> {
         }
         let stride = self.stride().as_usize();
         let pixels = self.data_mut();
-        let mut crossings: Vec<f64> = Vec::new();
-        for y in y0..y1 {
+        for_each_row(pixels, stride, y0, y1, x1 - x0, |slice, y| {
             let y_center = y as f64 + 0.5;
-            crossings.clear();
-            for edge in polygon.segments() {
-                let (a, b) = (edge.from, edge.to);
-                if (a.y > y_center) != (b.y > y_center) {
-                    crossings.push(a.x + (b.x - a.x) * (y_center - a.y) / (b.y - a.y));
+            CROSSINGS.with(|cell| {
+                let mut crossings = cell.borrow_mut();
+                crossings.clear();
+                for edge in polygon.segments() {
+                    let (a, b) = (edge.from, edge.to);
+                    if (a.y > y_center) != (b.y > y_center) {
+                        crossings.push(a.x + (b.x - a.x) * (y_center - a.y) / (b.y - a.y));
+                    }
                 }
-            }
-            crossings.sort_unstable_by(|l, r| l.partial_cmp(r).unwrap_or(std::cmp::Ordering::Equal));
-            let row = y as usize * stride;
-            for pair in crossings.as_chunks::<2>().0 {
-                let span0 = ((pair[0] - 0.5).ceil() as i32).max(x0);
-                let span1 = ((pair[1] - 0.5).ceil() as i32).min(x1);
-                if span1 <= span0 {
-                    continue;
+                crossings.sort_unstable_by(|l, r| l.partial_cmp(r).unwrap_or(std::cmp::Ordering::Equal));
+                for pair in crossings.as_chunks::<2>().0 {
+                    let span0 = ((pair[0] - 0.5).ceil() as i32).max(x0);
+                    let span1 = ((pair[1] - 0.5).ceil() as i32).min(x1);
+                    if span1 <= span0 {
+                        continue;
+                    }
+                    write_span::<F>(slice, span0 as usize * F::BYTES_PER_PIXEL, (span1 - span0) as usize, color, alpha);
                 }
-                write_span::<F>(pixels, row + span0 as usize * F::BYTES_PER_PIXEL, (span1 - span0) as usize, color, alpha);
-            }
-        }
+            });
+        });
     }
     /// Sector scanline fill: `annulus ∩ arc` resolved per scanline —
     /// the radial span needs `sqrt` once per row and the direction is
@@ -183,30 +191,32 @@ impl<F: AlphaPixels> RasterOps for BufferViewMut<'_, F> {
         let full = arc.width.as_f64() >= std::f64::consts::TAU;
         let rays = [arc.start.as_f64(), arc.end().as_f64()];
         const EPS: f64 = 1e-9;
-        let mut boundaries: Vec<f64> = Vec::with_capacity(3);
-        for y in y0..y1 {
+        for_each_row(pixels, stride, y0, y1, x1 - x0, |slice, y| {
             let dy = y as f64 + 0.5 - cy;
             let dy2 = dy * dy;
             if dy2 > outer2 {
-                continue;
+                return;
             }
             let xo = (outer2 - dy2).sqrt();
-            boundaries.clear();
+            let mut boundaries = [0.0; 3];
+            let mut n_boundaries = 0;
             if !full {
                 for &a in &rays {
                     let (sin_a, cos_a) = a.sin_cos();
                     // The boundary ray crosses this scanline at
                     // `t = dy / sin(a)` — only when it runs toward it.
                     if sin_a.abs() > EPS && dy * sin_a > 0.0 {
-                        boundaries.push(cx + dy / sin_a * cos_a);
+                        boundaries[n_boundaries] = cx + dy / sin_a * cos_a;
+                        n_boundaries += 1;
                     }
                 }
                 if dy.abs() <= EPS {
                     // Direction jumps between 0 and PI across the
                     // center column on the middle scanline.
-                    boundaries.push(cx);
+                    boundaries[n_boundaries] = cx;
+                    n_boundaries += 1;
                 }
-                boundaries.sort_unstable_by(|l, r| l.partial_cmp(r).unwrap_or(std::cmp::Ordering::Equal));
+                boundaries[..n_boundaries].sort_unstable_by(|l, r| l.partial_cmp(r).unwrap_or(std::cmp::Ordering::Equal));
             }
             // The annulus hole splits the row into two radial sides.
             let spans: [(f64, f64); 2] = if dy2 < inner2 {
@@ -215,17 +225,20 @@ impl<F: AlphaPixels> RasterOps for BufferViewMut<'_, F> {
             } else {
                 [(cx - xo, cx + xo), (0.0, -1.0)]
             };
-            let row = y as usize * stride;
             for (span_lo, span_hi) in spans.into_iter().filter(|s| s.1 >= s.0) {
                 if full {
                     let (xs, xe) = (((span_lo - 0.5).ceil() as i32).max(x0), ((span_hi - 0.5).floor() as i32 + 1).min(x1));
                     if xe > xs {
-                        write_span::<F>(pixels, row + xs as usize * F::BYTES_PER_PIXEL, (xe - xs) as usize, color, alpha);
+                        write_span::<F>(slice, xs as usize * F::BYTES_PER_PIXEL, (xe - xs) as usize, color, alpha);
                     }
                     continue;
                 }
                 let mut prev = span_lo;
-                for &boundary in boundaries.iter().filter(|&&b| b > span_lo && b < span_hi).chain(std::iter::once(&span_hi)) {
+                for &boundary in boundaries[..n_boundaries]
+                    .iter()
+                    .filter(|&&b| b > span_lo && b < span_hi)
+                    .chain(std::iter::once(&span_hi))
+                {
                     if boundary <= prev {
                         continue;
                     }
@@ -236,13 +249,13 @@ impl<F: AlphaPixels> RasterOps for BufferViewMut<'_, F> {
                         // translucent fill never blends a pixel twice.
                         let (xs, xe) = (((prev - 0.5).ceil() as i32).max(x0), ((boundary - 0.5).ceil() as i32).min(x1));
                         if xe > xs {
-                            write_span::<F>(pixels, row + xs as usize * F::BYTES_PER_PIXEL, (xe - xs) as usize, color, alpha);
+                            write_span::<F>(slice, xs as usize * F::BYTES_PER_PIXEL, (xe - xs) as usize, color, alpha);
                         }
                     }
                     prev = boundary;
                 }
             }
-        }
+        });
     }
     /// Segment stroke band — `caps = true` fills the capsule
     /// `distance ≤ half` (stroke joints), `caps = false` fills only the
@@ -277,7 +290,7 @@ impl<F: AlphaPixels> RasterOps for BufferViewMut<'_, F> {
         let len2 = dx * dx + dy * dy;
         let hlen = half * len2.sqrt();
         const EPS: f64 = 1e-9;
-        for y in y0..y1 {
+        for_each_row(pixels, stride, y0, y1, x1 - x0, |slice, y| {
             let ddy = y as f64 + 0.5 - a.y;
             let (mut lo, mut hi) = (f64::INFINITY, f64::NEG_INFINITY);
             if len2 > EPS {
@@ -320,10 +333,10 @@ impl<F: AlphaPixels> RasterOps for BufferViewMut<'_, F> {
             if hi >= lo {
                 let (xs, xe) = (((lo - 0.5).ceil() as i32).max(x0), ((hi - 0.5).floor() as i32 + 1).min(x1));
                 if xe > xs {
-                    write_span::<F>(pixels, y as usize * stride + xs as usize * F::BYTES_PER_PIXEL, (xe - xs) as usize, color, alpha);
+                    write_span::<F>(slice, xs as usize * F::BYTES_PER_PIXEL, (xe - xs) as usize, color, alpha);
                 }
             }
-        }
+        });
     }
 }
 

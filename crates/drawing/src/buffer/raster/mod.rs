@@ -10,6 +10,7 @@ mod buffer_view_mut;
 mod pixel_buffer;
 
 pub(super) use blend::blend_pixel;
+pub(super) use blend::for_each_row;
 pub(super) use blend::write_span;
 
 use ab_glyph::FontVec;
@@ -34,7 +35,7 @@ pub(super) trait RasterOps {
     /// Blend `color` into every pixel of `bounds` whose center satisfies
     /// `shape`, clipped to `clip_bounds` and the surface — the generic
     /// scan for fills and strokes whose shape has no cheaper span form.
-    fn blend_scanned(&mut self, bounds: Rect<Pixels, i32>, color: Color<f64>, alpha: impl Into<Alpha>, shape: impl Fn(&Vec2<Pixels, f64>) -> bool);
+    fn blend_scanned(&mut self, bounds: Rect<Pixels, i32>, color: Color<f64>, alpha: impl Into<Alpha>, shape: impl Fn(&Vec2<Pixels, f64>) -> bool + Sync);
     /// Even-odd scanline polygon fill: per scanline the edge/scanline
     /// crossings sort into x spans, so each covered pixel costs a span
     /// write instead of a full point-in-polygon walk — matches

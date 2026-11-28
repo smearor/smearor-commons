@@ -35,3 +35,39 @@ pub(in crate::buffer) fn write_span<F: PixelFormat>(pixels: &mut [u8], at: usize
         }
     }
 }
+
+/// Runs `row` once per scanline `y0..y1`, each call on that row's own
+/// `&mut [u8]` — rows are independent spans of the buffer, so with the
+/// `rayon` feature they fan out onto the work-stealing pool. The row
+/// math is identical either way, so output stays byte-identical.
+/// `cols` is the scan window's pixel width — parallelism pays off only
+/// when the estimated pixel work beats the pool's dispatch cost, so
+/// small damage-union windows stay on the sequential loop.
+pub(in crate::buffer) fn for_each_row(pixels: &mut [u8], stride: usize, y0: i32, y1: i32, cols: i32, row: impl Fn(&mut [u8], i32) + Sync) {
+    #[cfg(feature = "rayon")]
+    {
+        use rayon::prelude::IndexedParallelIterator;
+        use rayon::prelude::ParallelIterator;
+        use rayon::prelude::ParallelSliceMut;
+        let rows = (y1 - y0).max(0) as usize;
+        // Coarse bands, not per-row tasks — dispatch on a single
+        // scanline costs more than the span math on small windows.
+        if rows * cols.max(0) as usize >= 1 << 18 {
+            let band = (rows / (rayon::current_num_threads() * 4)).clamp(8, 64);
+            let end = (y1 as usize * stride).min(pixels.len());
+            pixels[y0 as usize * stride..end]
+                .par_chunks_mut(stride * band)
+                .enumerate()
+                .for_each(|(bi, band_slice)| {
+                    for (ri, slice) in band_slice.chunks_mut(stride).enumerate() {
+                        row(slice, y0 + (bi * band + ri) as i32);
+                    }
+                });
+            return;
+        }
+    }
+    let _ = cols;
+    for y in y0..y1 {
+        row(&mut pixels[y as usize * stride..], y);
+    }
+}

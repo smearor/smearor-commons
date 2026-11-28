@@ -13,6 +13,7 @@ description = "Shared rendering vocabulary for the Smearor ecosystem: icons, tex
 cairo = ["dep:cairo-rs", "smearor-commons-color/cairo"]
 png = ["dep:png"]
 gtk4 = ["cairo", "dep:gtk4", "smearor-commons-buffer/gtk4", "smearor-commons-geometry/gtk4"]
+rayon = ["dep:rayon"]
 
 [dependencies]
 ab_glyph.workspace = true
@@ -20,6 +21,7 @@ ahash.workspace = true
 cairo-rs = { workspace = true, optional = true, features = ["png"] }
 gtk4 = { workspace = true, optional = true }
 png = { version = "0.18", optional = true }
+rayon = { version = "1.12.0", optional = true }
 serde.workspace = true
 smearor-commons-buffer.workspace = true
 smearor-commons-color.workspace = true

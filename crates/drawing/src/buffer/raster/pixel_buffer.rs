@@ -25,7 +25,7 @@ impl<F: AlphaPixels> RasterOps for PixelBuffer<F> {
         self.view_mut().draw_text_bitmap(text, is_active);
     }
 
-    fn blend_scanned(&mut self, bounds: Rect<Pixels, i32>, color: Color<f64>, alpha: impl Into<Alpha>, shape: impl Fn(&Vec2<Pixels, f64>) -> bool) {
+    fn blend_scanned(&mut self, bounds: Rect<Pixels, i32>, color: Color<f64>, alpha: impl Into<Alpha>, shape: impl Fn(&Vec2<Pixels, f64>) -> bool + Sync) {
         self.view_mut().blend_scanned(bounds, color, alpha, shape);
     }
 

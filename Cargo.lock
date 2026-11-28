@@ -2393,6 +2393,7 @@ dependencies = [
  "miette",
  "nerd-fonts-rs",
  "png",
+ "rayon",
  "serde",
  "smearor-commons-buffer",
  "smearor-commons-color 0.1.0",
