@@ -2397,6 +2397,7 @@ dependencies = [
  "smearor-commons-color 0.1.0",
  "smearor-commons-font",
  "smearor-commons-geometry",
+ "smearor-commons-timing",
  "thiserror 2.0.21",
  "tracing",
 ]
@@ -2481,6 +2482,14 @@ dependencies = [
  "serde",
  "serde_json",
  "smearor-commons-geometry",
+]
+
+[[package]]
+name = "smearor-commons-timing"
+version = "0.1.0"
+dependencies = [
+ "schemars",
+ "serde",
 ]
 
 [[package]]

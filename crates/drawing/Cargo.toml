@@ -30,6 +30,7 @@ tracing.workspace = true
 
 [dev-dependencies]
 glib.workspace = true
+smearor-commons-timing.workspace = true
 gtk4.workspace = true
 miette = "7.4"
 nerd-fonts-rs = { git = "https://github.com/smearor/fonts-rs.git", default-features = false, features = ["render", "embed-fonts", "gtk"] }
