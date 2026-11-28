@@ -6,5 +6,7 @@
 //! use. It is not a backend itself and contains no capability impls.
 
 mod glyph;
+mod glyph_bitmap;
 
 pub(crate) use glyph::glyph_fit_scale;
+pub(crate) use glyph_bitmap::glyph_bitmap;

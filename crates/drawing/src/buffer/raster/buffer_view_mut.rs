@@ -40,14 +40,23 @@ impl<F: AlphaPixels> RasterOps for BufferViewMut<'_, F> {
         if let Some(outline) = font.outline_glyph(glyph.clone()) {
             let bounds: Rect<Pixels, f32> = outline.px_bounds().into();
             let pos: Vec2<Pixels, i32> = bounds.min.to_i32_round();
+            let bitmap = crate::tech::glyph_bitmap(&outline);
+            let (bw, bh) = (bitmap.width as i32, bitmap.height as i32);
 
-            outline.draw(|gx, gy, coverage| {
-                let p = pos + Vec2::<Pixels, i32>::new(gx as i32, gy as i32);
-                if p.x >= clip.min.x && p.x < clip.max().x && p.y >= clip.min.y && p.y < clip.max().y {
-                    let idx = p.y as usize * stride + p.x as usize * F::BYTES_PER_PIXEL;
-                    blend_pixel::<F>(pixels, idx, color, Alpha::new(f64::from(coverage)));
+            for gy in 0..bh {
+                let py = pos.y + gy;
+                if py < clip.min.y || py >= clip.max().y {
+                    continue;
                 }
-            });
+                for gx in 0..bw {
+                    let px = pos.x + gx;
+                    let coverage = bitmap.coverage[(gy * bw + gx) as usize];
+                    if px >= clip.min.x && px < clip.max().x && coverage > 0.0 {
+                        let idx = py as usize * stride + px as usize * F::BYTES_PER_PIXEL;
+                        blend_pixel::<F>(pixels, idx, color, Alpha::new(f64::from(coverage)));
+                    }
+                }
+            }
         }
     }
 
