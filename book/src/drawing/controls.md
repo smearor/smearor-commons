@@ -1,5 +1,7 @@
 # Controls
 
+![Widget specs gallery](img/widgets.svg)
+
 `DrawControlOps` is the interactive widget family — specs carry a
 `ControlState` and every method composes its chrome over the
 primitive ops (plus text/icons where a spec is labeled). Backends

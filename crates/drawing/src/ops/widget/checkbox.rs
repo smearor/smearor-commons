@@ -23,6 +23,9 @@ pub struct Checkbox {
     /// The one mandatory color slot — box, border and check derive
     /// from it.
     pub accent: Color<f64>,
+    /// Optional check-mark color override; `None` uses the
+    /// state-derived ink.
+    pub ink: Option<Color<f64>>,
 }
 
 impl Checkbox {
@@ -33,7 +36,14 @@ impl Checkbox {
             checked,
             state,
             accent,
+            ink: None,
         }
+    }
+
+    /// Overrides the check-mark color instead of the derived ink.
+    pub fn with_ink(mut self, color: Color<f64>) -> Self {
+        self.ink = Some(color);
+        self
     }
 
     /// The check mark as a three-point polyline inset into the box —

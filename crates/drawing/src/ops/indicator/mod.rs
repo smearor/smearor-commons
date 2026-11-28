@@ -37,6 +37,7 @@ use crate::ops::FillSector;
 use crate::ops::StrokeArc;
 use crate::ops::StrokePolyline;
 use crate::ops::widget::geometry::centered_pen;
+use smearor_commons_geometry::Arc;
 use smearor_commons_geometry::Circle;
 use smearor_commons_geometry::Fraction;
 
@@ -161,6 +162,9 @@ fn default_meter<T: DrawIndicatorOps + DrawPrimitiveOps + ?Sized>(target: &mut T
 fn default_spinner<T: DrawIndicatorOps + DrawPrimitiveOps + ?Sized>(target: &mut T, spinner: Spinner) -> Result<(), T::Error> {
     if spinner.head.clamped() == Fraction::ZERO {
         return Ok(());
+    }
+    if let Some(track) = spinner.track {
+        target.stroke_arc(StrokeArc::new(spinner.circle, Arc::FULL, track, spinner.line_width, 1.0))?;
     }
     target.stroke_arc(StrokeArc::new(spinner.circle, spinner.arc(), spinner.color, spinner.line_width, 1.0))
 }

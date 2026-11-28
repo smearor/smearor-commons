@@ -20,6 +20,9 @@ pub struct Spinner {
     pub head: Fraction,
     /// Arc color.
     pub color: Color<f64>,
+    /// Optional full-ring track behind the arc, drawn in
+    /// [`Arc::FULL`].
+    pub track: Option<Color<f64>>,
     /// Arc stroke width.
     pub line_width: Pixels<f32>,
 }
@@ -31,8 +34,15 @@ impl Spinner {
             angle,
             head,
             color,
+            track: None,
             line_width,
         }
+    }
+
+    /// Draws a faint full-ring track the arc rides on.
+    pub fn with_track(mut self, color: Color<f64>) -> Self {
+        self.track = Some(color);
+        self
     }
 
     /// The rendered arc — `head` fraction of the turn starting at `angle`.

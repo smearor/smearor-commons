@@ -22,6 +22,7 @@ use crate::ops::IconGrid;
 use crate::ops::IconInput;
 use crate::ops::IconResolver;
 use crate::ops::Orientation;
+use crate::ops::Panel;
 use crate::ops::ProgressBar;
 use crate::ops::ScrollBar;
 use crate::ops::SegmentedControl;
@@ -422,6 +423,16 @@ impl<'a, T: DrawTarget> RenderContext<'a, T> {
     {
         self.target
             .draw_scrollbar(ScrollBar::new(bounds, orientation, position, visible, self.state, self.accent_color(), self.track_color()))
+    }
+
+    /// Draws a [`Panel`] with the state-derived fill and border.
+    pub fn draw_panel(&mut self, bounds: Rect<Pixels>) -> Result<(), T::Error>
+    where
+        T: DrawControlOps + DrawPrimitiveOps,
+    {
+        let colors = self.state.derive(self.accent_color());
+        self.target
+            .draw_panel(Panel::new(bounds, colors.fill).with_border(colors.stroke, Pixels::new(1.5)))
     }
 
     /// Returns the target width in pixels.

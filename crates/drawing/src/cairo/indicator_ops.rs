@@ -134,3 +134,193 @@ mod tests {
         assert_eq!(data[bottom + 2], data[bottom], "track is gray — equal red and blue channels");
     }
 }
+
+#[cfg(test)]
+mod smoke_tests {
+    use super::*;
+    use crate::ops::Badge;
+    use crate::ops::Gauge;
+    use crate::ops::Meter;
+    use crate::ops::Orientation;
+    use crate::ops::PageDots;
+    use crate::ops::ProgressBar;
+    use crate::ops::SegmentGauge;
+    use crate::ops::Sparkline;
+    use crate::ops::Spinner;
+    use crate::ops::StatusDot;
+    use cairo::Context;
+    use cairo::Format;
+    use cairo::ImageSurface;
+    use smearor_commons_color::Color;
+    use smearor_commons_geometry::Annulus;
+    use smearor_commons_geometry::Arc;
+    use smearor_commons_geometry::Circle;
+    use smearor_commons_geometry::Fraction;
+    use smearor_commons_geometry::Pixels;
+    use smearor_commons_geometry::Rect;
+    use smearor_commons_geometry::RotationRad;
+    use smearor_commons_geometry::Size;
+    use smearor_commons_geometry::Vec2;
+
+    fn accent() -> Color<f64> {
+        Color::<f64>::new(0.2, 0.5, 0.9)
+    }
+
+    fn bounds(x: f64, y: f64, w: f64, h: f64) -> Rect<Pixels> {
+        Rect::new(Vec2::<Pixels>::new(x, y), Vec2::<Pixels>::new(w, h))
+    }
+
+    /// Renders `draw` on a fresh surface and counts non-zero bytes —
+    /// the cairo analogue of the buffer-side `painted` smoke tests.
+    fn painted_on_cairo(draw: impl FnOnce(&mut CairoTarget)) -> usize {
+        let surface = ImageSurface::create(Format::ARgb32, 60, 60).unwrap();
+        let context = Context::new(&surface).unwrap();
+        {
+            let mut target = CairoTarget::new(&context, Size::new(60, 60));
+            draw(&mut target);
+        }
+        drop(context); // release the borrow before pixel readback
+        let mut surface = surface;
+        crate::cairo::pixel_buffer_from_surface(&mut surface)
+            .unwrap()
+            .pixels()
+            .iter()
+            .filter(|byte| **byte != 0)
+            .count()
+    }
+
+    #[test]
+    fn draw_progress_bar_renders_pixels() {
+        assert!(
+            painted_on_cairo(|target| {
+                target
+                    .draw_progress_bar(ProgressBar::new(Fraction::new(0.6), accent(), Pixels::new(8.0)))
+                    .unwrap();
+            }) > 0
+        );
+    }
+
+    #[test]
+    fn draw_gauge_renders_pixels() {
+        assert!(
+            painted_on_cairo(|target| {
+                target
+                    .draw_gauge(Gauge::new(
+                        Vec2::<Pixels, f32>::new(30.0, 30.0),
+                        Pixels::new(20.0),
+                        Pixels::new(4.0),
+                        Fraction::new(0.7),
+                        accent(),
+                        Color::<f64>::new(0.15, 0.15, 0.15),
+                    ))
+                    .unwrap();
+            }) > 0
+        );
+    }
+
+    #[test]
+    fn draw_segment_gauge_renders_pixels() {
+        assert!(
+            painted_on_cairo(|target| {
+                target
+                    .draw_segment_gauge(SegmentGauge::new(
+                        Annulus::new(Vec2::<Pixels>::new(30.0, 30.0), 14.0, 24.0),
+                        Arc::FULL,
+                        12,
+                        RotationRad::new(0.06),
+                        Fraction::new(0.6),
+                        accent(),
+                        Color::<f64>::new(0.15, 0.15, 0.15),
+                    ))
+                    .unwrap();
+            }) > 0
+        );
+    }
+
+    #[test]
+    fn draw_meter_renders_pixels() {
+        assert!(
+            painted_on_cairo(|target| {
+                target
+                    .draw_meter(Meter::new(
+                        bounds(4.0, 20.0, 52.0, 20.0),
+                        Orientation::Horizontal,
+                        10,
+                        Pixels::new(2.0),
+                        Fraction::new(0.6),
+                        accent(),
+                        Color::<f64>::new(0.15, 0.15, 0.15),
+                    ))
+                    .unwrap();
+            }) > 0
+        );
+    }
+
+    #[test]
+    fn draw_spinner_renders_pixels() {
+        assert!(
+            painted_on_cairo(|target| {
+                target
+                    .draw_spinner(Spinner::new(
+                        Circle::new(Vec2::<Pixels>::new(30.0, 30.0), 18.0),
+                        RotationRad::new(0.8),
+                        Fraction::new(0.7),
+                        accent(),
+                        Pixels::new(3.0),
+                    ))
+                    .unwrap();
+            }) > 0
+        );
+    }
+
+    #[test]
+    fn draw_status_dot_renders_pixels() {
+        assert!(
+            painted_on_cairo(|target| {
+                target
+                    .draw_status_dot(StatusDot::new(Circle::new(Vec2::<Pixels>::new(30.0, 30.0), 10.0), accent()).with_halo(accent().fade(0.3)))
+                    .unwrap();
+            }) > 0
+        );
+    }
+
+    #[test]
+    fn draw_page_dots_renders_pixels() {
+        assert!(
+            painted_on_cairo(|target| {
+                target
+                    .draw_page_dots(PageDots::new(bounds(6.0, 24.0, 48.0, 12.0), 5, 2, accent(), Color::<f64>::new(0.15, 0.15, 0.15)))
+                    .unwrap();
+            }) > 0
+        );
+    }
+
+    #[test]
+    fn draw_badge_renders_pixels() {
+        assert!(
+            painted_on_cairo(|target| {
+                target
+                    .draw_badge(Badge::new(
+                        Circle::new(Vec2::<Pixels>::new(30.0, 30.0), 14.0),
+                        "3",
+                        accent(),
+                        Color::<f64>::new(1.0, 1.0, 1.0),
+                    ))
+                    .unwrap();
+            }) > 0
+        );
+    }
+
+    #[test]
+    fn draw_sparkline_renders_pixels() {
+        assert!(
+            painted_on_cairo(|target| {
+                target
+                    .draw_sparkline(
+                        Sparkline::new(bounds(4.0, 10.0, 52.0, 40.0), &[1.0, 3.0, 2.0, 5.0, 4.0], accent(), Pixels::new(1.5)).with_fill(accent().fade(0.25)),
+                    )
+                    .unwrap();
+            }) > 0
+        );
+    }
+}

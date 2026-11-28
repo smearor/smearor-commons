@@ -5,6 +5,8 @@
 //! pointer/touch events onto states and the specs render whatever
 //! they are handed — one frame at a time.
 
+use serde::Deserialize;
+use serde::Serialize;
 use smearor_commons_color::Color;
 
 /// The interaction state driving a control's derived colors.
@@ -13,7 +15,7 @@ use smearor_commons_color::Color;
 /// intentionally absent: the consumers are pointer- and touch-first,
 /// and `Selected` covers visual emphasis. Adding a variant is a
 /// breaking change for exhaustive matches.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum ControlState {
     /// Idle, unfocused.
     #[default]
@@ -49,7 +51,7 @@ impl ControlState {
 
 /// The three resolved colors a control's default implementation
 /// works with, derived by [`ControlState::derive`].
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct ControlColors {
     /// State-tinted surface fill.
     pub fill: Color<f64>,

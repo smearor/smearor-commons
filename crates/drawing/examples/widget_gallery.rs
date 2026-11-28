@@ -13,6 +13,10 @@
 use miette::IntoDiagnostic;
 use miette::Result;
 use miette::miette;
+use nerd_fonts_rs::NerdFonts;
+use nerd_fonts_rs::fonts::label_font;
+use nerd_fonts_rs::fonts::nerd_font;
+use nerd_fonts_rs::init;
 use smearor_commons_buffer::PixelBuffer;
 use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Color;
@@ -70,6 +74,12 @@ fn cell_bounds() -> Rect<Pixels> {
     Rect::new(Vec2::<Pixels>::new(6.0, 6.0), Vec2::<Pixels>::new(f64::from(CELL_W) - 12.0, f64::from(CELL_H) - 12.0))
 }
 
+/// Resolves a `nf-*` icon name to its codepoint for
+/// `IconInput::Named`.
+fn resolve_codepoint(name: &str) -> Option<char> {
+    NerdFonts::codepoint(name).map(|codepoint| codepoint.as_char())
+}
+
 type Scene<T> = fn(&mut T, ControlState) -> Result<(), Box<dyn Error>>;
 
 fn scene_button<T>(target: &mut T, state: ControlState) -> Result<(), Box<dyn Error>>
@@ -77,7 +87,9 @@ where
     T: DrawOps,
     T::Error: Error + 'static,
 {
-    target.draw_button(Button::new(cell_bounds(), "Apply", state, ACCENT).with_corner_radius(Pixels::new(6.0)))?;
+    let mut button = Button::new(cell_bounds(), "Apply", state, ACCENT).with_corner_radius(Pixels::new(6.0));
+    button.font = label_font();
+    target.draw_button(button)?;
     Ok(())
 }
 
@@ -87,7 +99,10 @@ where
     T::Error: Error + 'static,
 {
     let bounds = Rect::new(Vec2::<Pixels>::new(60.0, 4.0), Vec2::<Pixels>::new(48.0, 48.0));
-    target.draw_icon_button(IconButton::new(bounds, ButtonShape::Circle, IconInput::Named("play"), state, ACCENT))?;
+    let mut button = IconButton::new(bounds, ButtonShape::Circle, IconInput::Named("nf-fa-play"), state, ACCENT);
+    button.font = nerd_font();
+    button.resolve = Some(&resolve_codepoint);
+    target.draw_icon_button(button)?;
     Ok(())
 }
 
@@ -138,7 +153,9 @@ where
     T: DrawOps,
     T::Error: Error + 'static,
 {
-    target.draw_stepper(Stepper::new(cell_bounds(), 3, state, ACCENT))?;
+    let mut stepper = Stepper::new(cell_bounds(), 3, state, ACCENT);
+    stepper.font = label_font();
+    target.draw_stepper(stepper)?;
     Ok(())
 }
 
@@ -147,7 +164,9 @@ where
     T: DrawOps,
     T::Error: Error + 'static,
 {
-    target.draw_segmented(SegmentedControl::new(cell_bounds(), Orientation::Horizontal, &["Low", "Mid", "High"], 1, state, ACCENT))?;
+    let mut segmented = SegmentedControl::new(cell_bounds(), Orientation::Horizontal, &["Low", "Mid", "High"], 1, state, ACCENT);
+    segmented.font = label_font();
+    target.draw_segmented(segmented)?;
     Ok(())
 }
 
@@ -167,7 +186,9 @@ where
     T::Error: Error + 'static,
 {
     let annulus = Annulus::new(Vec2::<Pixels>::new(88.0, 34.0), 12.0, 26.0);
-    target.draw_sector_button(SectorButton::new(annulus, Arc::new(RotationRad::new(-1.9), RotationRad::new(2.6)), "A", state, ACCENT))?;
+    let mut button = SectorButton::new(annulus, Arc::new(RotationRad::new(-1.9), RotationRad::new(2.6)), "A", state, ACCENT);
+    button.font = label_font();
+    target.draw_sector_button(button)?;
     Ok(())
 }
 
@@ -177,7 +198,9 @@ where
     T::Error: Error + 'static,
 {
     let bounds = Rect::new(Vec2::<Pixels>::new(30.0, 6.0), Vec2::<Pixels>::new(110.0, 30.0));
-    target.draw_callout(Callout::new(bounds, Vec2::<Pixels>::new(140.0, 52.0), "Hint", state, ACCENT))?;
+    let mut callout = Callout::new(bounds, Vec2::<Pixels>::new(140.0, 52.0), "Hint", state, ACCENT);
+    callout.font = label_font();
+    target.draw_callout(callout)?;
     Ok(())
 }
 
@@ -240,7 +263,9 @@ where
     T: DrawOps,
     T::Error: Error + 'static,
 {
-    target.draw_badge(Badge::new(Circle::new(Vec2::<Pixels>::new(88.0, 28.0), 14.0), "3", ACCENT, Color::<f64>::new(1.0, 1.0, 1.0)))?;
+    let mut badge = Badge::new(Circle::new(Vec2::<Pixels>::new(88.0, 28.0), 14.0), "3", ACCENT, Color::<f64>::new(1.0, 1.0, 1.0));
+    badge.font = label_font();
+    target.draw_badge(badge)?;
     Ok(())
 }
 
@@ -294,14 +319,13 @@ fn render_raster(path: &str) -> Result<()> {
         for (row, state) in STATES.iter().enumerate() {
             let mut cell = PixelBuffer::<Rgba>::new(Size::new(CELL_W, CELL_H));
             scene(&mut cell, *state).map_err(|error| miette!("scene {name}/{state:?} failed: {error}"))?;
-            // Row-copy the cell into the sheet — BlitOps (Phase 3)
-            // will turn this into a `draw_buffer` call.
-            let (dx, dy) = (LABEL_W + column as u32 * CELL_W, LABEL_W + row as u32 * CELL_H);
-            for y in 0..CELL_H {
-                let src = &cell.pixels()[(y * CELL_W * 4) as usize..((y + 1) * CELL_W * 4) as usize];
-                let dst_offset = ((dy + y) * sheet_size.x + dx) as usize * 4;
-                sheet.pixels_mut()[dst_offset..dst_offset + src.len()].copy_from_slice(src);
-            }
+            // BlitOps composites the cell into the sheet — the
+            // Write-side counterpart of `SnapshotOps` below.
+            let dest = Rect::new(
+                Vec2::<Pixels>::new((LABEL_W + column as u32 * CELL_W) as f64, (LABEL_W + row as u32 * CELL_H) as f64),
+                Vec2::<Pixels>::new(f64::from(CELL_W), f64::from(CELL_H)),
+            );
+            sheet.draw_buffer(&cell, dest).into_diagnostic()?;
         }
     }
     sheet.dump_png(path).into_diagnostic()?;
@@ -331,6 +355,8 @@ fn render_cairo(path: &str) -> Result<()> {
 }
 
 fn main() -> Result<()> {
+    gtk4::init().into_diagnostic()?;
+    init().into_diagnostic()?;
     render_raster("widget_gallery_raster.png")?;
     render_cairo("widget_gallery_cairo.png")?;
     println!("wrote widget_gallery_raster.png and widget_gallery_cairo.png");

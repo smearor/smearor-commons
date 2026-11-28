@@ -333,7 +333,12 @@ fn default_checkbox<T: DrawControlOps + DrawPrimitiveOps + ?Sized>(target: &mut 
     let checked = checkbox.checked.clamped().as_f64();
     if checked > 0.0 {
         let width = (checkbox.bounds.width() * 0.12).max(1.0);
-        target.stroke_polyline(StrokePolyline::new(checkbox.check_mark(), colors.ink, Pixels::new(width as f32), checked))?;
+        target.stroke_polyline(StrokePolyline::new(
+            checkbox.check_mark(),
+            checkbox.ink.unwrap_or(colors.ink),
+            Pixels::new(width as f32),
+            checked,
+        ))?;
     }
     Ok(())
 }
