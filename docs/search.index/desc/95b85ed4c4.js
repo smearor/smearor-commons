@@ -1,0 +1,1 @@
+rd_("CjSide of the largest axis-aligned square inscribed in a \xe2\x80\xa6CnThe circumradius of the hexagon whose inscribed square has \xe2\x80\xa6CnSide of the largest centered axis-aligned square inscribed \xe2\x80\xa60")
