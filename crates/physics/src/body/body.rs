@@ -84,17 +84,19 @@ impl<U> Body<U> {
         }
     }
 
-    /// Wakes a resting body whose speed crossed `threshold`, or
-    /// re-freezes it at `v = 0` when the impulse it just received
-    /// stayed a light brush — called from impulse resolution.
-    pub(crate) fn settle_or_wake(&mut self, threshold: Speed) {
+    /// Wakes a resting body whose speed or spin crossed the rest
+    /// thresholds, or re-freezes it at `v = ω = 0` when the impulse it
+    /// just received stayed a light brush — called from impulse
+    /// resolution.
+    pub(crate) fn settle_or_wake(&mut self, speed_threshold: Speed, angular_threshold: AngularVelocity) {
         if !self.resting {
             return;
         }
-        if Speed::new(self.velocity.magnitude_f64()) >= threshold {
+        if Speed::new(self.velocity.magnitude_f64()) >= speed_threshold || self.angular_velocity.abs() >= angular_threshold.abs() {
             self.resting = false;
         } else {
             self.velocity = Vec2::new(0.0, 0.0);
+            self.angular_velocity = Radians::ZERO;
         }
     }
 }
