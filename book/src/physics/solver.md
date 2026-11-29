@@ -7,18 +7,41 @@ replayable.
 ```mermaid
 flowchart TD
     s1["Damping &amp; kinematic velocities"] --> s2["Integrate position/angle (snapshot prev)"]
-    s2 --> s3["Broadphase: pair sweep + AABB prefilter"]
+    s2 --> s3["Broadphase: uniform grid + AABB prefilter"]
     s3 --> s4["Narrowphase: Collision manifolds"]
-    s4 --> s5["Sequential impulses (normal + friction)"]
-    s5 --> s6["Baumgarte positional correction"]
-    s6 --> s7["Contact lifecycle &amp; rest bookkeeping"]
+    s4 --> s5["Warm start: stored impulses"]
+    s5 --> s6["Sequential impulses (normal + friction)"]
+    s6 --> s7["Baumgarte positional correction"]
+    s7 --> s8["Contact lifecycle &amp; rest bookkeeping"]
 ```
 
 ## Broadphase
 
-Pair sweep over `BodyId`-ordered bodies — dynamic pairs, plus
-dynamic-vs-kinematic/static — prefiltered by each collider's world
-`aabb`. Kinematic/static-vs-static pairs never reach the narrowphase.
+Uniform grid over the step's world bounds — every body is binned
+into the cells its `aabb` covers and only pairs sharing a cell reach
+the filter stage: O(n) instead of a pair sweep. Two details keep the
+output identical to a sorted index scan:
+
+- The cell size is the **median** body extent — one huge static edge
+  (a table wall) cannot collapse the world into a single cell — and
+  below 64 bounded bodies the plain sorted sweep runs instead, where
+  grid setup would cost more than it saves.
+- The pair list comes out sorted and deduplicated — the exact
+  `(a, b)` order a naive sweep would emit, which the determinism
+  contract keys on.
+
+Two filters then classify each pair against compact per-slot flags
+(no `Body` loads): pairs of two non-`Dynamic` bodies never reach the
+narrowphase, and **sleepable** pairs — both sides `resting`/`Static`
+*and* untouched since the last call — skip it too and surface as
+`sleeping`, so the contact cache keeps them `Persisted` instead of
+emitting `Ended`. A teleport or an `apply_impulse` wake re-enters the
+test next step.
+
+<figure class="diagram">
+  <img src="img/uniform-grid.svg" alt="Bodies binned into a uniform grid — the highlighted query body's AABB covers four cells, and only the bodies sharing those cells become pair candidates">
+  <figcaption>a query body pairs up only with bodies inside the cells its <code>aabb</code> covers — everything else is skipped without a distance test</figcaption>
+</figure>
 
 ## Narrowphase
 
@@ -48,12 +71,25 @@ physics simplification — geometry stays owner of the geometric facts
   <figcaption>a corner contact: <code>r_a × n ≠ 0</code>, so part of the impulse becomes <code>ω</code> — a dead-center hit stays linear</figcaption>
 </figure>
 
+Before the first pass the solver **warm-starts** persisting
+contacts: each manifold point carries a feature id (`incident edge
+× 2 + endpoint` on polygons, the segment index for circle×polygon,
+`0` for circle×circle) and last step's accumulated normal impulse is
+re-applied at the current pose. A settled contact starts converged —
+the iteration count becomes a cap rather than the working point, and
+the loop breaks on the first pass that applies nothing.
+
 Per contact point per iteration (`SolverConfig.iterations` ≈ 8):
 
 - **Effective mass** `K = invM1 + invM2 + invI1·(r1×n)² + invI2·(r2×n)²`
   — off-center hits trade linear for angular velocity,
   `Δω = invI·cross(r, j·n)`.
 - **Restitution** `e = max(e_a, e_b)`.
+- **Accumulated impulses** — each point accumulates its normal
+  impulse (`Collision.accumulated`); a stored impulse that overshot
+  bleeds back toward the impact's target separating velocity
+  `e·|vn_impact|`, never below zero. The accumulator is what the
+  next step's warm start re-applies.
 - **Coulomb friction** `|j_t| ≤ μ·j_n` with `μ = sqrt(μ_a·μ_b)`;
   `μ = 0` is a frictionless pair.
 - **Baumgarte** positional correction at `β ≈ 0.2` above the `Slop`
@@ -67,6 +103,7 @@ which is stable at any `dt` (unlike a naive `v -= dt·d·v`).
 ## Determinism
 
 `f64` operations in `BodyId` order, tombstone-stable iteration, no
-hash iteration anywhere (the contact cache is a `BTreeMap`). Two runs
-of the same command stream are bit-identical — verified by the
-`deterministic_replay*` tests.
+hash iteration anywhere (the contact cache is a pair-sorted `Vec`
+merged linearly each step — the `BTreeMap` answer to hash-order
+leaks, only cheaper). Two runs of the same command stream are
+bit-identical — verified by the `deterministic_replay*` tests.

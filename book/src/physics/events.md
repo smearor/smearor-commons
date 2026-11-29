@@ -27,6 +27,9 @@ pub struct Contact<U> {
 - `Began` — the pair touched this step for the first time (or again
   after separation — a recollision is a fresh `Began`).
 - `Persisted` — the pair stayed in contact; the manifold is refreshed.
+  A pair the broadphase skipped as *sleeping* (both bodies frozen and
+  untouched) also surfaces as `Persisted`, carrying the last manifold —
+  an identical pose would reproduce an identical contact anyway.
 - `Ended` — the pair separated this step, emitted **once** with the
   last known manifold, so a consumer can still draw the separation.
   Removing a body emits `Ended` for each of its live contacts the same

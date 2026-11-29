@@ -10,9 +10,10 @@ through a fixed pipeline and reports typed contact events.
   generational `BodyId` arena, rest state
 - [Colliders](./physics/colliders.md) — `Circle`, `Obb` and `Convex`
   colliders, `Material` combine rules
-- [Solver](./physics/solver.md) — the seven-step pipeline: AABB
-  broadphase, SAT narrowphase, sequential impulses with rotation,
-  Coulomb friction, Baumgarte correction
+- [Solver](./physics/solver.md) — the fixed pipeline: uniform-grid
+  broadphase with sleeping pairs, SAT narrowphase, warm-started
+  sequential impulses with rotation, Coulomb friction, Baumgarte
+  correction
 - [Events](./physics/events.md) — `Contact` + `ContactKind`
   (`Began`/`Persisted`/`Ended`) and the `rested()` flank
 - [Fixed Timestep](./physics/timestep.md) — `step_with` accumulator
@@ -70,6 +71,6 @@ let tile = world.insert(
 );
 world.step(Duration::from_millis(16));
 for contact in world.contacts() {
-    println!("{:?} {:?} at {:?}", contact.pair, contact.kind, contact.points);
+    println!("{:?} {:?} at {:?}", contact.pair, contact.kind, &contact.points[..contact.count]);
 }
 ```
