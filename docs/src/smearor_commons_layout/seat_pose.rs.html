@@ -173,7 +173,7 @@
 <a href=#173 id=173 data-nosnippet>173</a>    </span><span class="attr">#[test]
 <a href=#174 id=174 data-nosnippet>174</a>    </span><span class="kw">fn </span>from_position_corner_keeps_diagonal() {
 <a href=#175 id=175 data-nosnippet>175</a>        <span class="kw">let </span>pose = SeatPose::from_position(Vec2::new(<span class="number">395.0</span>, <span class="number">290.0</span>), bounds(), RotationRad::from_degrees(<span class="number">135.0</span>));
-<a href=#176 id=176 data-nosnippet>176</a>        <span class="macro">assert_eq!</span>(pose.seat.side, TableSide::Right);
+<a href=#176 id=176 data-nosnippet>176</a>        <span class="macro">assert_eq!</span>(pose.seat.side(), <span class="prelude-val">Some</span>(TableSide::Right));
 <a href=#177 id=177 data-nosnippet>177</a>        <span class="macro">assert_eq!</span>(pose.orientation, RotationRad::from_degrees(<span class="number">135.0</span>));
 <a href=#178 id=178 data-nosnippet>178</a>    }
 <a href=#179 id=179 data-nosnippet>179</a>
@@ -218,7 +218,7 @@
 <a href=#218 id=218 data-nosnippet>218</a>        <span class="kw">let </span>pose = SeatPose::default();
 <a href=#219 id=219 data-nosnippet>219</a>        <span class="macro">assert_eq!</span>(pose.seat, Seat::default());
 <a href=#220 id=220 data-nosnippet>220</a>        <span class="macro">assert_eq!</span>(pose.orientation, RotationRad::ZERO);
-<a href=#221 id=221 data-nosnippet>221</a>        <span class="macro">assert_eq!</span>(pose.seat.side.to_quarter_turn(), QuarterTurn::Deg0);
+<a href=#221 id=221 data-nosnippet>221</a>        <span class="macro">assert_eq!</span>(pose.seat.side().map(|side| side.to_quarter_turn()), <span class="prelude-val">Some</span>(QuarterTurn::Deg0));
 <a href=#222 id=222 data-nosnippet>222</a>    }
 <a href=#223 id=223 data-nosnippet>223</a>
 <a href=#224 id=224 data-nosnippet>224</a>    <span class="doccomment">/// Serde round-trips a pose.
