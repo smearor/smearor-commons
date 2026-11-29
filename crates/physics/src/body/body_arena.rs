@@ -125,6 +125,21 @@ impl<U> BodyArena<U> {
         }
     }
 
+    /// Two disjoint `&mut` handles by [`BodyId`] — the joint solver's
+    /// lookup: generation-checked (a tombstoned or reused slot fails
+    /// instead of aliasing) and order-normalized, `None` when either id
+    /// is stale or both name the same slot.
+    pub(crate) fn two_mut_by_id(&mut self, a: BodyId, b: BodyId) -> Option<(&mut Body<U>, &mut Body<U>)> {
+        if !self.valid(a) || !self.valid(b) || a.index() == b.index() {
+            return None;
+        }
+        if a.index() < b.index() {
+            self.two_mut(a.index(), b.index())
+        } else {
+            self.two_mut(b.index(), a.index()).map(|(b_body, a_body)| (a_body, b_body))
+        }
+    }
+
     /// Whether `id` names a live slot at its generation.
     fn valid(&self, id: BodyId) -> bool {
         self.generations.get(id.index().as_usize()) == Some(&id.generation())

@@ -6,6 +6,7 @@ mod broad_phase;
 mod config;
 mod impulse;
 mod iterations;
+mod joint_impulse;
 mod narrow_phase;
 mod rest_steps;
 mod sat;
@@ -20,6 +21,7 @@ pub use rest_steps::RestSteps;
 pub use slop::Slop;
 
 pub(crate) use broad_phase::BroadPhase;
+pub(crate) use joint_impulse::apply_spring_impulses;
 pub(crate) use narrow_phase::Collision;
 pub(crate) use narrow_phase::collide;
 pub(crate) use solver::Solver;
