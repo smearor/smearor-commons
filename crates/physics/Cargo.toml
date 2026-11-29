@@ -1,0 +1,28 @@
+[package]
+name = "smearor-commons-physics"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Impulse-based 2D rigid-body simulation for the Smearor ecosystem: a unit-generic `World` of dynamic, kinematic and static bodies with circle (and later SAT) colliders, sequential-impulse response and rest detection — pure `std`, no GUI or backend dependencies."
+
+[features]
+default = []
+# transport / schema
+async-graphql = ["dep:async-graphql", "smearor-commons-geometry/async-graphql"]
+schemars = ["dep:schemars", "smearor-commons-geometry/schemars"]
+zbus = ["dep:zvariant", "smearor-commons-geometry/zbus"]
+# fixed-timestep glue (P3)
+timing = ["dep:smearor-commons-timing"]
+
+[dependencies]
+async-graphql = { workspace = true, optional = true }
+schemars = { workspace = true, optional = true }
+serde.workspace = true
+smearor-commons-geometry.workspace = true
+smearor-commons-timing = { workspace = true, optional = true }
+thiserror.workspace = true
+zvariant = { workspace = true, optional = true }

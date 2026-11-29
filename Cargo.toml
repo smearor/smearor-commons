@@ -23,6 +23,7 @@ smearor-commons-color = { path = "crates/color" }
 smearor-commons-layer = { path = "crates/layer" }
 smearor-commons-layout = { path = "crates/layout" }
 smearor-commons-noise = { path = "crates/noise" }
+smearor-commons-physics = { path = "crates/physics" }
 smearor-commons-timing = { path = "crates/timing" }
 # core
 ahash = "0.8"

@@ -1,0 +1,30 @@
+//! Body types — pose, mobility, material and the kinematic driver
+//! state of the simulated bodies.
+
+mod arena_index;
+mod body;
+mod body_id;
+mod damping;
+mod friction;
+mod generation_counter;
+mod kinematic_state;
+mod mass;
+mod material;
+mod mobility;
+mod moment_of_inertia;
+mod rest_counter;
+mod speed;
+
+pub use arena_index::ArenaIndex;
+pub use body::Body;
+pub use body_id::BodyId;
+pub use damping::Damping;
+pub use friction::Friction;
+pub use generation_counter::GenerationCounter;
+pub use kinematic_state::KinematicState;
+pub use mass::Mass;
+pub use material::Material;
+pub use mobility::Mobility;
+pub use moment_of_inertia::MomentOfInertia;
+pub use rest_counter::RestCounter;
+pub use speed::Speed;
