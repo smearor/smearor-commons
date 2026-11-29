@@ -125,9 +125,24 @@
 <a href=#125 id=125 data-nosnippet>125</a>        }
 <a href=#126 id=126 data-nosnippet>126</a>    }
 <a href=#127 id=127 data-nosnippet>127</a>
-<a href=#128 id=128 data-nosnippet>128</a>    <span class="doccomment">/// Whether `id` names a live slot at its generation.
-<a href=#129 id=129 data-nosnippet>129</a>    </span><span class="kw">fn </span>valid(<span class="kw-2">&amp;</span><span class="self">self</span>, id: BodyId) -&gt; bool {
-<a href=#130 id=130 data-nosnippet>130</a>        <span class="self">self</span>.generations.get(id.index().as_usize()) == <span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span>id.generation())
-<a href=#131 id=131 data-nosnippet>131</a>    }
-<a href=#132 id=132 data-nosnippet>132</a>}
+<a href=#128 id=128 data-nosnippet>128</a>    <span class="doccomment">/// Two disjoint `&amp;mut` handles by [`BodyId`] — the joint solver's
+<a href=#129 id=129 data-nosnippet>129</a>    /// lookup: generation-checked (a tombstoned or reused slot fails
+<a href=#130 id=130 data-nosnippet>130</a>    /// instead of aliasing) and order-normalized, `None` when either id
+<a href=#131 id=131 data-nosnippet>131</a>    /// is stale or both name the same slot.
+<a href=#132 id=132 data-nosnippet>132</a>    </span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>two_mut_by_id(<span class="kw-2">&amp;mut </span><span class="self">self</span>, a: BodyId, b: BodyId) -&gt; <span class="prelude-ty">Option</span>&lt;(<span class="kw-2">&amp;mut </span>Body&lt;U&gt;, <span class="kw-2">&amp;mut </span>Body&lt;U&gt;)&gt; {
+<a href=#133 id=133 data-nosnippet>133</a>        <span class="kw">if </span>!<span class="self">self</span>.valid(a) || !<span class="self">self</span>.valid(b) || a.index() == b.index() {
+<a href=#134 id=134 data-nosnippet>134</a>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<a href=#135 id=135 data-nosnippet>135</a>        }
+<a href=#136 id=136 data-nosnippet>136</a>        <span class="kw">if </span>a.index() &lt; b.index() {
+<a href=#137 id=137 data-nosnippet>137</a>            <span class="self">self</span>.two_mut(a.index(), b.index())
+<a href=#138 id=138 data-nosnippet>138</a>        } <span class="kw">else </span>{
+<a href=#139 id=139 data-nosnippet>139</a>            <span class="self">self</span>.two_mut(b.index(), a.index()).map(|(b_body, a_body)| (a_body, b_body))
+<a href=#140 id=140 data-nosnippet>140</a>        }
+<a href=#141 id=141 data-nosnippet>141</a>    }
+<a href=#142 id=142 data-nosnippet>142</a>
+<a href=#143 id=143 data-nosnippet>143</a>    <span class="doccomment">/// Whether `id` names a live slot at its generation.
+<a href=#144 id=144 data-nosnippet>144</a>    </span><span class="kw">fn </span>valid(<span class="kw-2">&amp;</span><span class="self">self</span>, id: BodyId) -&gt; bool {
+<a href=#145 id=145 data-nosnippet>145</a>        <span class="self">self</span>.generations.get(id.index().as_usize()) == <span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span>id.generation())
+<a href=#146 id=146 data-nosnippet>146</a>    }
+<a href=#147 id=147 data-nosnippet>147</a>}
 </code></pre></div></section></main></body></html>
