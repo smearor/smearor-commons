@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-6dfb3c09.js";
+            window.path_to_searchindex_js = "../searchindex-7b382313.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-e91b46e6.js"></script>
@@ -192,8 +192,11 @@ step.</p>
     pub kind: ContactKind,
     /// Contact normal (unit `U` vector), oriented a → b.
     pub normal: Vec2&lt;U&gt;,
-    /// Contact points (1–2), world space.
-    pub points: Vec&lt;Vec2&lt;U&gt;&gt;,
+    /// Contact points (1–2), world space — the first `count`
+    /// entries are the manifold.
+    pub points: [Vec2&lt;U&gt;; 2],
+    /// How many entries of `points` are valid.
+    pub count: usize,
     /// Penetration depth along `normal`.
     pub depth: PenetrationDepth,
 }
@@ -201,7 +204,10 @@ step.</p>
 <ul>
 <li><code>Began</code> — the pair touched this step for the first time (or again
 after separation — a recollision is a fresh <code>Began</code>).</li>
-<li><code>Persisted</code> — the pair stayed in contact; the manifold is refreshed.</li>
+<li><code>Persisted</code> — the pair stayed in contact; the manifold is refreshed.
+A pair the broadphase skipped as <em>sleeping</em> (both bodies frozen and
+untouched) also surfaces as <code>Persisted</code>, carrying the last manifold —
+an identical pose would reproduce an identical contact anyway.</li>
 <li><code>Ended</code> — the pair separated this step, emitted <strong>once</strong> with the
 last known manifold, so a consumer can still draw the separation.
 Removing a body emits <code>Ended</code> for each of its live contacts the same

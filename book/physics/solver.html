@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-6dfb3c09.js";
+            window.path_to_searchindex_js = "../searchindex-7b382313.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-e91b46e6.js"></script>
@@ -184,17 +184,39 @@ the same order every tick, which is what makes the simulation
 replayable.</p>
 <pre class="mermaid">flowchart TD
     s1["Damping &amp;amp; kinematic velocities"] --&gt; s2["Integrate position/angle (snapshot prev)"]
-    s2 --&gt; s3["Broadphase: pair sweep + AABB prefilter"]
+    s2 --&gt; s3["Broadphase: uniform grid + AABB prefilter"]
     s3 --&gt; s4["Narrowphase: Collision manifolds"]
-    s4 --&gt; s5["Sequential impulses (normal + friction)"]
-    s5 --&gt; s6["Baumgarte positional correction"]
-    s6 --&gt; s7["Contact lifecycle &amp;amp; rest bookkeeping"]
+    s4 --&gt; s5["Warm start: stored impulses"]
+    s5 --&gt; s6["Sequential impulses (normal + friction)"]
+    s6 --&gt; s7["Baumgarte positional correction"]
+    s7 --&gt; s8["Contact lifecycle &amp;amp; rest bookkeeping"]
 </pre>
 
 <h2 id="broadphase"><a class="header" href="#broadphase">Broadphase</a></h2>
-<p>Pair sweep over <code>BodyId</code>-ordered bodies — dynamic pairs, plus
-dynamic-vs-kinematic/static — prefiltered by each collider’s world
-<code>aabb</code>. Kinematic/static-vs-static pairs never reach the narrowphase.</p>
+<p>Uniform grid over the step’s world bounds — every body is binned
+into the cells its <code>aabb</code> covers and only pairs sharing a cell reach
+the filter stage: O(n) instead of a pair sweep. Two details keep the
+output identical to a sorted index scan:</p>
+<ul>
+<li>The cell size is the <strong>median</strong> body extent — one huge static edge
+(a table wall) cannot collapse the world into a single cell — and
+below 64 bounded bodies the plain sorted sweep runs instead, where
+grid setup would cost more than it saves.</li>
+<li>The pair list comes out sorted and deduplicated — the exact
+<code>(a, b)</code> order a naive sweep would emit, which the determinism
+contract keys on.</li>
+</ul>
+<p>Two filters then classify each pair against compact per-slot flags
+(no <code>Body</code> loads): pairs of two non-<code>Dynamic</code> bodies never reach the
+narrowphase, and <strong>sleepable</strong> pairs — both sides <code>resting</code>/<code>Static</code>
+<em>and</em> untouched since the last call — skip it too and surface as
+<code>sleeping</code>, so the contact cache keeps them <code>Persisted</code> instead of
+emitting <code>Ended</code>. A teleport or an <code>apply_impulse</code> wake re-enters the
+test next step.</p>
+<figure class="diagram">
+  <img src="img/uniform-grid.svg" alt="Bodies binned into a uniform grid — the highlighted query body&#39;s AABB covers four cells, and only the bodies sharing those cells become pair candidates">
+  <figcaption>a query body pairs up only with bodies inside the cells its <code>aabb</code> covers — everything else is skipped without a distance test</figcaption>
+</figure>
 <h2 id="narrowphase"><a class="header" href="#narrowphase">Narrowphase</a></h2>
 <p>Dispatched by collider combination:</p>
 <div class="table-wrapper">
@@ -223,12 +245,23 @@ physics simplification — geometry stays owner of the geometric facts
   <img src="img/contact-manifold.svg" alt="A circle body hitting the corner of a rotated box — radius arms r_a and r_b connect each center to the contact point; the impulse along normal n produces spin because the lever is off-center">
   <figcaption>a corner contact: <code>r_a × n ≠ 0</code>, so part of the impulse becomes <code>ω</code> — a dead-center hit stays linear</figcaption>
 </figure>
+<p>Before the first pass the solver <strong>warm-starts</strong> persisting
+contacts: each manifold point carries a feature id (<code>incident edge × 2 + endpoint</code> on polygons, the segment index for circle×polygon,
+<code>0</code> for circle×circle) and last step’s accumulated normal impulse is
+re-applied at the current pose. A settled contact starts converged —
+the iteration count becomes a cap rather than the working point, and
+the loop breaks on the first pass that applies nothing.</p>
 <p>Per contact point per iteration (<code>SolverConfig.iterations</code> ≈ 8):</p>
 <ul>
 <li><strong>Effective mass</strong> <code>K = invM1 + invM2 + invI1·(r1×n)² + invI2·(r2×n)²</code>
 — off-center hits trade linear for angular velocity,
 <code>Δω = invI·cross(r, j·n)</code>.</li>
 <li><strong>Restitution</strong> <code>e = max(e_a, e_b)</code>.</li>
+<li><strong>Accumulated impulses</strong> — each point accumulates its normal
+impulse (<code>Collision.accumulated</code>); a stored impulse that overshot
+bleeds back toward the impact’s target separating velocity
+<code>e·|vn_impact|</code>, never below zero. The accumulator is what the
+next step’s warm start re-applies.</li>
 <li><strong>Coulomb friction</strong> <code>|j_t| ≤ μ·j_n</code> with <code>μ = sqrt(μ_a·μ_b)</code>;
 <code>μ = 0</code> is a frictionless pair.</li>
 <li><strong>Baumgarte</strong> positional correction at <code>β ≈ 0.2</code> above the <code>Slop</code>
@@ -239,9 +272,10 @@ threshold — linear only, it sinks penetration without adding spin.</li>
 which is stable at any <code>dt</code> (unlike a naive <code>v -= dt·d·v</code>).</p>
 <h2 id="determinism"><a class="header" href="#determinism">Determinism</a></h2>
 <p><code>f64</code> operations in <code>BodyId</code> order, tombstone-stable iteration, no
-hash iteration anywhere (the contact cache is a <code>BTreeMap</code>). Two runs
-of the same command stream are bit-identical — verified by the
-<code>deterministic_replay*</code> tests.</p>
+hash iteration anywhere (the contact cache is a pair-sorted <code>Vec</code>
+merged linearly each step — the <code>BTreeMap</code> answer to hash-order
+leaks, only cheaper). Two runs of the same command stream are
+bit-identical — verified by the <code>deterministic_replay*</code> tests.</p>
 
                     </main>
 

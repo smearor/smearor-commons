@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-6dfb3c09.js";
+            window.path_to_searchindex_js = "searchindex-7b382313.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-e91b46e6.js"></script>
@@ -188,9 +188,10 @@ through a fixed pipeline and reports typed contact events.</p>
 generational <code>BodyId</code> arena, rest state</li>
 <li><a href="./physics/colliders.html">Colliders</a> — <code>Circle</code>, <code>Obb</code> and <code>Convex</code>
 colliders, <code>Material</code> combine rules</li>
-<li><a href="./physics/solver.html">Solver</a> — the seven-step pipeline: AABB
-broadphase, SAT narrowphase, sequential impulses with rotation,
-Coulomb friction, Baumgarte correction</li>
+<li><a href="./physics/solver.html">Solver</a> — the fixed pipeline: uniform-grid
+broadphase with sleeping pairs, SAT narrowphase, warm-started
+sequential impulses with rotation, Coulomb friction, Baumgarte
+correction</li>
 <li><a href="./physics/events.html">Events</a> — <code>Contact</code> + <code>ContactKind</code>
 (<code>Began</code>/<code>Persisted</code>/<code>Ended</code>) and the <code>rested()</code> flank</li>
 <li><a href="./physics/timestep.html">Fixed Timestep</a> — <code>step_with</code> accumulator
@@ -247,7 +248,7 @@ let tile = world.insert(
 );
 world.step(Duration::from_millis(16));
 for contact in world.contacts() {
-    println!("{:?} {:?} at {:?}", contact.pair, contact.kind, contact.points);
+    println!("{:?} {:?} at {:?}", contact.pair, contact.kind, &amp;contact.points[..contact.count]);
 }
 <span class="boring">}</span></code></pre>
 

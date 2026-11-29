@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" font-family="Source Code Pro, monospace">
+  <rect width="760" height="320" fill="#0a0e16" rx="8"/>
+  <text x="40" y="32" font-size="14" fill="#8b98ad">uniform grid — pairs only form inside shared cells</text>
+
+  <!-- covered cells of the query body -->
+  <rect x="210" y="95" width="170" height="110" fill="#00a1e4" opacity="0.08"/>
+
+  <!-- grid lines -->
+  <g stroke="#1a2433" stroke-width="1">
+    <line x1="40" y1="40" x2="720" y2="40"/><line x1="40" y1="95" x2="720" y2="95"/>
+    <line x1="40" y1="150" x2="720" y2="150"/><line x1="40" y1="205" x2="720" y2="205"/>
+    <line x1="40" y1="260" x2="720" y2="260"/>
+    <line x1="40" y1="40" x2="40" y2="260"/><line x1="125" y1="40" x2="125" y2="260"/>
+    <line x1="210" y1="40" x2="210" y2="260"/><line x1="295" y1="40" x2="295" y2="260"/>
+    <line x1="380" y1="40" x2="380" y2="260"/><line x1="465" y1="40" x2="465" y2="260"/>
+    <line x1="550" y1="40" x2="550" y2="260"/><line x1="635" y1="40" x2="635" y2="260"/>
+    <line x1="720" y1="40" x2="720" y2="260"/>
+  </g>
+
+  <!-- distant bodies: skipped without a test -->
+  <g fill="#3d4a5f">
+    <circle cx="80" cy="70" r="10"/><circle cx="150" cy="215" r="9"/><circle cx="500" cy="75" r="11"/>
+    <circle cx="620" cy="175" r="10"/><circle cx="680" cy="68" r="9"/><circle cx="450" cy="225" r="10"/>
+    <circle cx="90" cy="240" r="11"/><circle cx="560" cy="240" r="9"/><circle cx="700" cy="235" r="10"/>
+    <circle cx="480" cy="130" r="10"/><circle cx="390" cy="60" r="9"/><circle cx="130" cy="85" r="10"/>
+    <circle cx="640" cy="115" r="9"/><circle cx="230" cy="240" r="10"/><circle cx="55" cy="170" r="9"/>
+    <circle cx="580" cy="52" r="10"/><circle cx="660" cy="205" r="9"/><circle cx="170" cy="155" r="9"/>
+  </g>
+
+  <!-- candidate neighbors inside the covered cells -->
+  <g fill="#f5b700">
+    <circle cx="250" cy="120" r="11"/><circle cx="340" cy="185" r="10"/>
+    <circle cx="320" cy="112" r="9"/><circle cx="228" cy="192" r="10"/>
+  </g>
+
+  <!-- the query body + its aabb -->
+  <circle cx="295" cy="152" r="14" fill="#00a1e4"/>
+  <rect x="272" y="126" width="58" height="56" fill="none" stroke="#00a1e4" stroke-width="1.5" stroke-dasharray="5,4"/>
+
+  <text x="230" y="90" font-size="12" fill="#00a1e4">covered cells</text>
+  <text x="418" y="200" font-size="12" fill="#f5b700">candidates</text>
+  <text x="540" y="130" font-size="12" fill="#5c6b82">skipped</text>
+  <text x="40" y="298" font-size="12" fill="#8b98ad">cell size = median body extent · emitted pairs sorted + deduplicated — identical to the index sweep</text>
+</svg>
