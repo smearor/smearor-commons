@@ -1,0 +1,108 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `crates/physics/src/solver/impulse.rs`."><title>impulse.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="smearor_commons_physics" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files.js"></script><script defer src="../../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">smearor_commons_physics/solver/</div>impulse.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! Sequential impulse resolution — normal impulses with rotational
+<a href=#2 id=2 data-nosnippet>2</a>//! terms, Coulomb-capped tangential friction, and Baumgarte
+<a href=#3 id=3 data-nosnippet>3</a>//! positional correction.
+<a href=#4 id=4 data-nosnippet>4</a>
+<a href=#5 id=5 data-nosnippet>5</a></span><span class="kw">use </span><span class="kw">crate</span>::Body;
+<a href=#6 id=6 data-nosnippet>6</a><span class="kw">use </span><span class="kw">crate</span>::BodyArena;
+<a href=#7 id=7 data-nosnippet>7</a><span class="kw">use </span><span class="kw">crate</span>::Material;
+<a href=#8 id=8 data-nosnippet>8</a><span class="kw">use </span><span class="kw">crate</span>::SolverConfig;
+<a href=#9 id=9 data-nosnippet>9</a><span class="kw">use </span><span class="kw">crate</span>::solver::Solver;
+<a href=#10 id=10 data-nosnippet>10</a><span class="kw">use </span><span class="kw">crate</span>::solver::narrow_phase::Collision;
+<a href=#11 id=11 data-nosnippet>11</a><span class="kw">use </span>smearor_commons_geometry::Vec2;
+<a href=#12 id=12 data-nosnippet>12</a>
+<a href=#13 id=13 data-nosnippet>13</a><span class="kw">impl</span>&lt;U&gt; Solver&lt;U&gt; <span class="kw">for </span>BodyArena&lt;U&gt; {
+<a href=#14 id=14 data-nosnippet>14</a>    <span class="doccomment">/// One velocity pass over all collisions — sequential impulses, run
+<a href=#15 id=15 data-nosnippet>15</a>    /// `SolverConfig::iterations` times per step.
+<a href=#16 id=16 data-nosnippet>16</a>    ///
+<a href=#17 id=17 data-nosnippet>17</a>    /// Per contact point the normal impulse `j = −(1+e)·vn/K` fires
+<a href=#18 id=18 data-nosnippet>18</a>    /// only while the pair approaches (`vn &lt; 0`), with the effective
+<a href=#19 id=19 data-nosnippet>19</a>    /// mass `K = invM1 + invM2 + invI1·(r1×n)² + invI2·(r2×n)²` —
+<a href=#20 id=20 data-nosnippet>20</a>    /// eccentric hits spin the body. Restitution combines as `max`.
+<a href=#21 id=21 data-nosnippet>21</a>    /// The tangential impulse is Coulomb-capped at `|jt| ≤ μ·j` with
+<a href=#22 id=22 data-nosnippet>22</a>    /// `μ = sqrt(μa·μb)`; `μ = 0` means frictionless.
+<a href=#23 id=23 data-nosnippet>23</a>    ///
+<a href=#24 id=24 data-nosnippet>24</a>    /// Resting bodies that receive an impulse over the rest threshold
+<a href=#25 id=25 data-nosnippet>25</a>    /// wake; under it they re-freeze at `v = ω = 0` — a light brush
+<a href=#26 id=26 data-nosnippet>26</a>    /// does not disturb a settled card.
+<a href=#27 id=27 data-nosnippet>27</a>    </span><span class="kw">fn </span>resolve_velocities(<span class="kw-2">&amp;mut </span><span class="self">self</span>, collisions: <span class="kw-2">&amp;</span>[Collision&lt;U&gt;], config: <span class="kw-2">&amp;</span>SolverConfig) {
+<a href=#28 id=28 data-nosnippet>28</a>        <span class="kw">for </span>collision <span class="kw">in </span>collisions {
+<a href=#29 id=29 data-nosnippet>29</a>            <span class="kw">for </span>point <span class="kw">in </span><span class="kw-2">&amp;</span>collision.points {
+<a href=#30 id=30 data-nosnippet>30</a>                <span class="kw">let </span><span class="prelude-val">Some</span>((a, b)) = <span class="self">self</span>.two_mut(collision.a, collision.b) <span class="kw">else </span>{
+<a href=#31 id=31 data-nosnippet>31</a>                    <span class="kw">break</span>;
+<a href=#32 id=32 data-nosnippet>32</a>                };
+<a href=#33 id=33 data-nosnippet>33</a>                <span class="kw">let </span>inverse_mass_a = a.mobility.inverse_mass().as_f64();
+<a href=#34 id=34 data-nosnippet>34</a>                <span class="kw">let </span>inverse_mass_b = b.mobility.inverse_mass().as_f64();
+<a href=#35 id=35 data-nosnippet>35</a>                <span class="kw">let </span>inverse_inertia_a = a.mobility.inverse_inertia().as_f64();
+<a href=#36 id=36 data-nosnippet>36</a>                <span class="kw">let </span>inverse_inertia_b = b.mobility.inverse_inertia().as_f64();
+<a href=#37 id=37 data-nosnippet>37</a>                <span class="kw">let </span>radius_a = <span class="kw-2">*</span>point - a.position;
+<a href=#38 id=38 data-nosnippet>38</a>                <span class="kw">let </span>radius_b = <span class="kw-2">*</span>point - b.position;
+<a href=#39 id=39 data-nosnippet>39</a>                <span class="kw">let </span>cross_normal_a: f64 = radius_a.cross(<span class="kw-2">&amp;</span>collision.normal);
+<a href=#40 id=40 data-nosnippet>40</a>                <span class="kw">let </span>cross_normal_b: f64 = radius_b.cross(<span class="kw-2">&amp;</span>collision.normal);
+<a href=#41 id=41 data-nosnippet>41</a>                <span class="kw">let </span>effective_mass =
+<a href=#42 id=42 data-nosnippet>42</a>                    inverse_mass_a + inverse_mass_b + inverse_inertia_a * cross_normal_a * cross_normal_a + inverse_inertia_b * cross_normal_b * cross_normal_b;
+<a href=#43 id=43 data-nosnippet>43</a>                <span class="kw">if </span>effective_mass == <span class="number">0.0 </span>{
+<a href=#44 id=44 data-nosnippet>44</a>                    <span class="kw">continue</span>;
+<a href=#45 id=45 data-nosnippet>45</a>                }
+<a href=#46 id=46 data-nosnippet>46</a>                <span class="kw">let </span>normal_velocity: f64 = (b.velocity_at(radius_b) - a.velocity_at(radius_a)).dot(<span class="kw-2">&amp;</span>collision.normal);
+<a href=#47 id=47 data-nosnippet>47</a>                <span class="kw">if </span>normal_velocity &lt; <span class="number">0.0 </span>{
+<a href=#48 id=48 data-nosnippet>48</a>                    <span class="kw">let </span>restitution = Material::combined_restitution(<span class="kw-2">&amp;</span>a.material, <span class="kw-2">&amp;</span>b.material).as_f64();
+<a href=#49 id=49 data-nosnippet>49</a>                    <span class="kw">let </span>j = -(<span class="number">1.0 </span>+ restitution) * normal_velocity / effective_mass;
+<a href=#50 id=50 data-nosnippet>50</a>                    <span class="kw">let </span>impulse = collision.normal * j;
+<a href=#51 id=51 data-nosnippet>51</a>                    a.apply_impulse_at(-impulse, radius_a);
+<a href=#52 id=52 data-nosnippet>52</a>                    b.apply_impulse_at(impulse, radius_b);
+<a href=#53 id=53 data-nosnippet>53</a>                    <span class="kw">let </span>friction = Material::combined_friction(<span class="kw-2">&amp;</span>a.material, <span class="kw-2">&amp;</span>b.material).as_f64();
+<a href=#54 id=54 data-nosnippet>54</a>                    <span class="kw">if </span>friction &gt; <span class="number">0.0 </span>&amp;&amp; j &gt; <span class="number">0.0 </span>{
+<a href=#55 id=55 data-nosnippet>55</a>                        apply_friction(a, b, collision.normal, radius_a, radius_b, friction * j);
+<a href=#56 id=56 data-nosnippet>56</a>                    }
+<a href=#57 id=57 data-nosnippet>57</a>                }
+<a href=#58 id=58 data-nosnippet>58</a>                a.settle_or_wake(config.rest_threshold, config.rest_angular_threshold);
+<a href=#59 id=59 data-nosnippet>59</a>                b.settle_or_wake(config.rest_threshold, config.rest_angular_threshold);
+<a href=#60 id=60 data-nosnippet>60</a>            }
+<a href=#61 id=61 data-nosnippet>61</a>        }
+<a href=#62 id=62 data-nosnippet>62</a>    }
+<a href=#63 id=63 data-nosnippet>63</a>
+<a href=#64 id=64 data-nosnippet>64</a>    <span class="doccomment">/// Baumgarte positional correction — pushes overlapping bodies
+<a href=#65 id=65 data-nosnippet>65</a>    /// apart by `β·max(0, depth − slop)`, weighted by inverse masses so
+<a href=#66 id=66 data-nosnippet>66</a>    /// immovable bodies never shift. Linear only — no angular
+<a href=#67 id=67 data-nosnippet>67</a>    /// correction (cards are single contacts, stacking is a non-goal).
+<a href=#68 id=68 data-nosnippet>68</a>    </span><span class="kw">fn </span>correct_positions(<span class="kw-2">&amp;mut </span><span class="self">self</span>, collisions: <span class="kw-2">&amp;</span>[Collision&lt;U&gt;], config: <span class="kw-2">&amp;</span>SolverConfig) {
+<a href=#69 id=69 data-nosnippet>69</a>        <span class="kw">for </span>collision <span class="kw">in </span>collisions {
+<a href=#70 id=70 data-nosnippet>70</a>            <span class="kw">let </span>correction = config.baumgarte.as_f64() * (collision.depth.as_f64() - config.slop.as_f64()).max(<span class="number">0.0</span>);
+<a href=#71 id=71 data-nosnippet>71</a>            <span class="kw">if </span>correction &lt;= <span class="number">0.0 </span>{
+<a href=#72 id=72 data-nosnippet>72</a>                <span class="kw">continue</span>;
+<a href=#73 id=73 data-nosnippet>73</a>            }
+<a href=#74 id=74 data-nosnippet>74</a>            <span class="kw">let </span><span class="prelude-val">Some</span>((a, b)) = <span class="self">self</span>.two_mut(collision.a, collision.b) <span class="kw">else </span>{
+<a href=#75 id=75 data-nosnippet>75</a>                <span class="kw">continue</span>;
+<a href=#76 id=76 data-nosnippet>76</a>            };
+<a href=#77 id=77 data-nosnippet>77</a>            <span class="kw">let </span>inverse_mass_sum = a.mobility.inverse_mass() + b.mobility.inverse_mass();
+<a href=#78 id=78 data-nosnippet>78</a>            <span class="kw">if </span>inverse_mass_sum == <span class="kw">crate</span>::InverseMass::ZERO {
+<a href=#79 id=79 data-nosnippet>79</a>                <span class="kw">continue</span>;
+<a href=#80 id=80 data-nosnippet>80</a>            }
+<a href=#81 id=81 data-nosnippet>81</a>            <span class="kw">let </span>push = collision.normal * (correction / inverse_mass_sum.as_f64());
+<a href=#82 id=82 data-nosnippet>82</a>            a.position -= push * a.mobility.inverse_mass().as_f64();
+<a href=#83 id=83 data-nosnippet>83</a>            b.position += push * b.mobility.inverse_mass().as_f64();
+<a href=#84 id=84 data-nosnippet>84</a>        }
+<a href=#85 id=85 data-nosnippet>85</a>    }
+<a href=#86 id=86 data-nosnippet>86</a>}
+<a href=#87 id=87 data-nosnippet>87</a>
+<a href=#88 id=88 data-nosnippet>88</a><span class="doccomment">/// Applies the Coulomb-capped tangential impulse for a contact —
+<a href=#89 id=89 data-nosnippet>89</a>/// `|jt| ≤ cap` with `cap = μ·j`.
+<a href=#90 id=90 data-nosnippet>90</a></span><span class="kw">fn </span>apply_friction&lt;U&gt;(a: <span class="kw-2">&amp;mut </span>Body&lt;U&gt;, b: <span class="kw-2">&amp;mut </span>Body&lt;U&gt;, normal: Vec2&lt;U&gt;, radius_a: Vec2&lt;U&gt;, radius_b: Vec2&lt;U&gt;, cap: f64) {
+<a href=#91 id=91 data-nosnippet>91</a>    <span class="kw">let </span>tangent = normal.perpendicular();
+<a href=#92 id=92 data-nosnippet>92</a>    <span class="kw">let </span>cross_a: f64 = radius_a.cross(<span class="kw-2">&amp;</span>tangent);
+<a href=#93 id=93 data-nosnippet>93</a>    <span class="kw">let </span>cross_b: f64 = radius_b.cross(<span class="kw-2">&amp;</span>tangent);
+<a href=#94 id=94 data-nosnippet>94</a>    <span class="kw">let </span>inverse_mass_a = a.mobility.inverse_mass().as_f64();
+<a href=#95 id=95 data-nosnippet>95</a>    <span class="kw">let </span>inverse_mass_b = b.mobility.inverse_mass().as_f64();
+<a href=#96 id=96 data-nosnippet>96</a>    <span class="kw">let </span>inverse_inertia_a = a.mobility.inverse_inertia().as_f64();
+<a href=#97 id=97 data-nosnippet>97</a>    <span class="kw">let </span>inverse_inertia_b = b.mobility.inverse_inertia().as_f64();
+<a href=#98 id=98 data-nosnippet>98</a>    <span class="kw">let </span>effective_mass = inverse_mass_a + inverse_mass_b + inverse_inertia_a * cross_a * cross_a + inverse_inertia_b * cross_b * cross_b;
+<a href=#99 id=99 data-nosnippet>99</a>    <span class="kw">if </span>effective_mass == <span class="number">0.0 </span>{
+<a href=#100 id=100 data-nosnippet>100</a>        <span class="kw">return</span>;
+<a href=#101 id=101 data-nosnippet>101</a>    }
+<a href=#102 id=102 data-nosnippet>102</a>    <span class="kw">let </span>tangent_velocity: f64 = (b.velocity_at(radius_b) - a.velocity_at(radius_a)).dot(<span class="kw-2">&amp;</span>tangent);
+<a href=#103 id=103 data-nosnippet>103</a>    <span class="kw">let </span>jt = (-tangent_velocity / effective_mass).clamp(-cap, cap);
+<a href=#104 id=104 data-nosnippet>104</a>    <span class="kw">let </span>impulse = tangent * jt;
+<a href=#105 id=105 data-nosnippet>105</a>    a.apply_impulse_at(-impulse, radius_a);
+<a href=#106 id=106 data-nosnippet>106</a>    b.apply_impulse_at(impulse, radius_b);
+<a href=#107 id=107 data-nosnippet>107</a>}
+</code></pre></div></section></main></body></html>
