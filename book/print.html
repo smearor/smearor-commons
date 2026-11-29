@@ -37,10 +37,10 @@
             const path_to_root = "";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-7b382313.js";
+            window.path_to_searchindex_js = "searchindex-23a28ed5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-e91b46e6.js"></script>
+        <script src="toc-85978a62.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -4471,6 +4471,9 @@ through a fixed pipeline and reports typed contact events.</p>
 generational <code>BodyId</code> arena, rest state</li>
 <li><a href="#colliders">Colliders</a> — <code>Circle</code>, <code>Obb</code> and <code>Convex</code>
 colliders, <code>Material</code> combine rules</li>
+<li><a href="#joints">Joints</a> — <code>Joint</code> binds two bodies: <code>Spring</code>
+as an explicit damped force, <code>Rigid</code>/<code>Hinge</code>/<code>Slide</code>/<code>Distance</code> as
+warm-started solver rows, <code>collide_connected</code> narrowphase filter</li>
 <li><a href="#solver">Solver</a> — the fixed pipeline: uniform-grid
 broadphase with sleeping pairs, SAT narrowphase, warm-started
 sequential impulses with rotation, Coulomb friction, Baumgarte
@@ -4486,7 +4489,8 @@ stable <code>BodyId</code>s and preserved tombstones</li>
     forces["damping + kinematics"] --&gt; integrate["integrate poses"]
     integrate --&gt; broad["AABB broadphase"]
     broad --&gt; narrow["narrowphase: circle/SAT"]
-    narrow --&gt; impulses["sequential impulses"]
+    narrow --&gt; warm["warm start + spring impulses"]
+    warm --&gt; impulses["sequential impulses: joints + contacts"]
     impulses --&gt; positions["Baumgarte correction"]
     positions --&gt; events["contact lifecycle + rest"]
 </pre>
@@ -4605,6 +4609,10 @@ point (used internally for contact velocities; public for tooling).</li>
 <code>Polygon&lt;U&gt;</code> via <code>polygon(position, angle)</code> — the same geometry type
 the solver and renderers already share. <code>aabb(position, angle)</code> feeds
 the broadphase.</p>
+<figure class="diagram">
+  <img src="physics/img/colliders.svg" alt="Three collider miniatures: Circle — a circle with a radius arrow from its center; Obb — an axis-aligned box with half-extent arrows hx and hy and a dashed rotated ghost showing that the world angle lives on Body; Convex — a hexagon with vertices v0 through v5 numbered in CCW order and a winding arrow on the first edge">
+  <figcaption>the three <code>Collider</code> variants — extents are local (yellow arrows); an <code>Obb</code>'s world orientation comes from <code>Body::angle</code>, not the collider</figcaption>
+</figure>
 <h2 id="validated-constructors"><a class="header" href="#validated-constructors">Validated constructors</a></h2>
 <ul>
 <li><code>Circle::new(radius)</code> — rejects non-positive radius.</li>
@@ -4630,6 +4638,116 @@ normalized to CCW automatically.</li>
 <p><code>Material::default()</code> is frictionless, restitution-less and
 undamped — the conservative baseline for tiles.</p>
 <div style="break-before: page; page-break-before: always;"></div>
+<h1 id="joints"><a class="header" href="#joints">Joints</a></h1>
+<p>A <code>Joint</code> binds two bodies — a durable relation the solver enforces
+every step. Two solver strategies share the type: <code>Spring</code> applies an
+explicit damped force each step (soft, cheap), while <code>Rigid</code>,
+<code>Hinge</code>, <code>Slide</code> and <code>Distance</code> are <em>solved constraints</em> —
+sequential-impulse rows inside the <code>iterations</code> loop, warm-started
+like contacts.</p>
+<h2 id="jointkind--five-relations"><a class="header" href="#jointkind--five-relations">JointKind — five relations</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Kind</th><th>Enforced</th><th>Free</th><th>Rows</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Spring(cfg)</code></td><td>nothing hard — <code>F = −k·(dist−L)·n̂ − c·v_rel·n̂</code> per step</td><td>everything</td><td>explicit pass, no rows</td></tr>
+<tr><td><code>Rigid</code></td><td>anchor coincidence + relative angle</td><td>—</td><td>2 linear + 1 angular</td></tr>
+<tr><td><code>Hinge</code></td><td>anchor coincidence</td><td>relative angle — a pivot</td><td>2 linear</td></tr>
+<tr><td><code>Slide { axis }</code></td><td>rail offset ⊥ <code>axis</code> + relative angle</td><td>sliding along <code>axis</code></td><td>1 linear + 1 angular</td></tr>
+<tr><td><code>Distance { min, max }</code></td><td>anchor distance stays in the band</td><td>inside the band</td><td>1 one-sided linear</td></tr>
+</tbody>
+</table>
+</div>
+<figure class="diagram">
+  <img src="physics/img/joint-kinds.svg" alt="Five joint miniatures: Spring — two bodies joined by a coil between their anchors with a rest-length bracket; Hinge — body b pivoted on a shared anchor with a free rotation arc; Rigid — the same pivot plus a locked relative-angle mark; Slide — body b riding a dashed axis through a fixed offset brace with a ghost at a second rail position; Distance — min and max dashed rings around body a&#39;s anchor, body b resting inside the band">
+  <figcaption>the five <code>JointKind</code>s — anchors (yellow dots) are sampled world-side each step; green marks the locked parts, dashed gray the free motion</figcaption>
+</figure>
+<h2 id="creating"><a class="header" href="#creating">Creating</a></h2>
+<p><code>World::insert_joint</code> samples the rest state once into <code>captured</code> —
+the relative-angle offset for <code>Rigid</code>/<code>Slide</code>, the rail offset for
+<code>Slide</code> — so a joint inserted in an already-correct pose is born
+satisfied.</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>let leash = world.insert_joint(Joint::new(
+    card, Vec2::new(0.0, 0.0),
+    finger, Vec2::new(0.0, 0.0),
+    JointKind::Spring(SpringConfig::critically_damped(
+        Stiffness::new(10.0), Mass::new(1.0), Distance::new(30.0))),
+));
+<span class="boring">}</span></code></pre>
+<ul>
+<li><code>collide_connected</code> defaults to <code>false</code> — the pair is filtered out
+of the narrowphase. Without the filter the contact solver pushes
+the joined bodies apart while the joint pulls them together: a
+per-step tug of war (Box2D’s <code>collideConnected</code> exists for the same
+reason).</li>
+<li>Removing either body auto-removes its joints inside <code>World::remove</code>
+— mirroring collider-unregister; <code>remove_joint</code>, <code>joint(id)</code>,
+<code>joints()</code> and <code>joints_mut()</code> round out the API.</li>
+<li><code>joint.world_distance(&amp;world)</code> returns the anchor separation —
+the tear-off hook for consumers that break a joint past a
+threshold.</li>
+</ul>
+<h2 id="the-spring-stage-a"><a class="header" href="#the-spring-stage-a">The spring (stage A)</a></h2>
+<p><code>SpringConfig</code> carries <code>Stiffness</code> k, <code>SpringDamping</code> c — a force
+coefficient on relative approach velocity, deliberately <em>not</em> the
+dimensionless exponential-decay <code>Damping</code> on bodies — and the
+<code>Distance&lt;U&gt;</code> rest length (<code>0.0</code> targets anchor coincidence, a
+wobbling cluster). <code>critically_damped(k, m_eff, L)</code> computes
+<code>c = 2·√(k·m_eff)</code> from the <em>effective</em> mass <code>1/(invM_a + invM_b)</code> —
+a kinematic end contributes <code>invM = 0</code>, so a leash on a kinematic
+driver gets <code>m_eff = m_a</code>, not <code>m_a/2</code>.</p>
+<p>The pass runs once per step, after the contact warm start and before
+the iterations loop: <code>J = F·dt</code> at both world anchors via
+<code>apply_impulse_at</code> — torque through the lever comes free, and
+kinematic/static ends absorb nothing by construction
+(<code>InverseMass::ZERO</code>). Explicit integration holds while
+<code>k·dt/m_eff &lt; 2</code> — stiffer springs want substeps (<code>step(dt/4)</code>).</p>
+<h2 id="the-solved-constraints-stage-b"><a class="header" href="#the-solved-constraints-stage-b">The solved constraints (stage B)</a></h2>
+<p>Setup builds each constraint’s rows once per step — the <code>Collision</code>
+counterpart: world anchors, lever arms, <code>K</code> denominators
+<code>invM_a + invM_b + invI·(r×n̂)²</code>, the signed violation and a stable
+<code>RowFeature</code> per row. Inside <code>iterations</code> the joint pass runs <em>before</em>
+the contact pass (hard contacts get the last word of each iteration),
+and the early-out is <code>applied = joints | contacts</code> — a converged half
+can’t cancel the other’s loop.</p>
+<ul>
+<li><code>Hinge</code>/<code>Rigid</code>/<code>Slide</code> rows are <strong>two-sided equalities</strong> —
+unclamped accumulators, they push <em>and</em> pull.</li>
+<li><code>Distance</code> rows are <strong>one-sided</strong>, like contacts: active only
+outside <code>min..max</code>, accumulator clamped <code>≥ 0</code>. <code>RowFeature</code> keeps
+the <code>DistanceMax</code>/<code>DistanceMin</code> sides distinct — a violation that
+flips sides between steps finds no seed and cold-starts instead of
+applying a backwards impulse.</li>
+</ul>
+<p><code>joint_seed</code> warm-start mirrors <code>warm</code> exactly — <code>JointSeed</code>s sorted
+by <code>JointId</code>, accumulated impulses re-applied at setup before the
+first iteration, and serde-carried so a snapshot replays
+bit-identically.</p>
+<p><code>correct_joint_positions</code> runs after the contact Baumgarte pass:
+<code>β·(|err| − slop)</code> inverse-mass-weighted along each linear axis, plus
+<code>β·err</code> on the angular row <em>without</em> slop — angle drift is monotonic,
+never micro-jitter, so it always corrects (contacts deliberately stay
+linear-only; a joint holds a durable relation where drift would
+accumulate). <code>SolverConfig::joint_position_correction = false</code>
+bypasses the whole pass for consumers that only want the velocity
+solve.</p>
+<h2 id="rest-rule"><a class="header" href="#rest-rule">Rest rule</a></h2>
+<p>A joint pair skips building only when <em>both</em> endpoints <code>resting</code> is
+true <strong>and</strong> every row error sits under the slops. A joint with a
+moving <code>Kinematic</code>/<code>Static</code> side always rebuilds — those endpoints
+never carry <code>resting</code> — so a driven leash on a sleeping card wakes
+and follows instead of freezing.</p>
+<h2 id="jointid--same-generational-arena-as-bodyid"><a class="header" href="#jointid--same-generational-arena-as-bodyid"><code>JointId</code> — same generational arena as <code>BodyId</code></a></h2>
+<p><code>JointArena</code> mirrors <code>BodyArena</code>: <code>ArenaIndex</code> + <code>GenerationCounter</code>,
+tombstoned removals, stale ids return <code>None</code>, iteration in <code>JointId</code>
+order — and it serializes like <code>warm</code>: joints steer the following
+steps’ dynamics, so the snapshot must carry them for a bit-identical
+replay.</p>
+<div style="break-before: page; page-break-before: always;"></div>
 <h1 id="solver"><a class="header" href="#solver">Solver</a></h1>
 <p><code>World::step(dt)</code> runs one fixed-size pass — the same seven steps in
 the same order every tick, which is what makes the simulation
@@ -4637,11 +4755,12 @@ replayable.</p>
 <pre class="mermaid">flowchart TD
     s1["Damping &amp;amp; kinematic velocities"] --&gt; s2["Integrate position/angle (snapshot prev)"]
     s2 --&gt; s3["Broadphase: uniform grid + AABB prefilter"]
-    s3 --&gt; s4["Narrowphase: Collision manifolds"]
-    s4 --&gt; s5["Warm start: stored impulses"]
-    s5 --&gt; s6["Sequential impulses (normal + friction)"]
-    s6 --&gt; s7["Baumgarte positional correction"]
-    s7 --&gt; s8["Contact lifecycle &amp;amp; rest bookkeeping"]
+    s3 --&gt; s4["Narrowphase: Collision manifolds (joint pairs filtered)"]
+    s4 --&gt; s5["Warm start: contact + joint seeds"]
+    s5 --&gt; s6["Spring impulses (explicit, once per step)"]
+    s6 --&gt; s7["Iterations: joint rows, then contacts"]
+    s7 --&gt; s8["Baumgarte positional correction (contacts + joints)"]
+    s8 --&gt; s9["Contact lifecycle &amp;amp; rest bookkeeping"]
 </pre>
 
 <h2 id="broadphase"><a class="header" href="#broadphase">Broadphase</a></h2>
@@ -4719,6 +4838,14 @@ next step’s warm start re-applies.</li>
 <li><strong>Baumgarte</strong> positional correction at <code>β ≈ 0.2</code> above the <code>Slop</code>
 threshold — linear only, it sinks penetration without adding spin.</li>
 </ul>
+<p><a href="#joints">Joints</a> share the loop: <code>Rigid</code>/<code>Hinge</code>/<code>Slide</code>/
+<code>Distance</code> decompose into solver rows (same <code>K</code> denominators, same
+accumulated-impulse scheme via <code>joint_seed</code>) that run <em>before</em> the
+contact pass each iteration — hard contacts keep the last word, and
+the early-out short-circuits on <code>joints | contacts</code> together.
+Positional correction handles them too, additionally correcting the
+angular rows <code>Rigid</code>/<code>Slide</code> carry (angle drift is monotonic, so no
+slop applies — unlike contacts, which stay linear-only).</p>
 <h2 id="damping"><a class="header" href="#damping">Damping</a></h2>
 <p><code>v *= 1 / (1 + dt·damping)</code>, <code>ω</code> likewise — the box2d factor form,
 which is stable at any <code>dt</code> (unlike a naive <code>v -= dt·d·v</code>).</p>
@@ -4821,11 +4948,12 @@ snapshot is <em>replayable</em>: a restored world continues bit-identically.</p>
 <h2 id="what-survives--and-what-doesnt"><a class="header" href="#what-survives--and-what-doesnt">What survives — and what doesn’t</a></h2>
 <p>Serialized: the <code>BodyArena</code> <strong>including generations and the free
 list</strong> — <code>BodyId</code>s stay stable, tombstones stay tombstones, slot reuse
-replays the same generation bump. Every body’s pose, velocities,
-<code>prev_*</code>, <code>resting</code> flag, collider, material, plus <code>SolverConfig</code> and
-the <strong>warm-start seeds</strong> (<code>WarmSeed</code> per live pair) — the accumulated
-impulses steer the next steps’ dynamics, so the snapshot must carry
-them to continue bit-identically.</p>
+replays the same generation bump — and the <code>JointArena</code> the same way.
+Every body’s pose, velocities, <code>prev_*</code>, <code>resting</code> flag, collider,
+material, plus <code>SolverConfig</code> and the <strong>warm-start seeds</strong> (<code>WarmSeed</code>
+per live pair, <code>JointSeed</code> per live joint) — the accumulated impulses
+steer the next steps’ dynamics, so the snapshot must carry them to
+continue bit-identically.</p>
 <p>Skipped as transient step outputs: <code>contacts</code>, <code>rested</code>, and the
 <code>ContactCache</code> — a pair that was touching before the snapshot
 re-emits <code>Began</code> after load. That is deliberate: snapshot consumers

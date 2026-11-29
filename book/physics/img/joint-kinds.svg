@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 330" font-family="'Source Code Pro',ui-monospace,monospace">
+  <rect width="660" height="330" rx="14" fill="#0a0e16" stroke="#1c2433"/>
+
+  <text x="330" y="34" fill="#8b98ad" font-size="11" letter-spacing="2" text-anchor="middle">JOINT KINDS — what each enforces, what it leaves free</text>
+
+  <!-- ══ Spring ══ -->
+  <g>
+    <rect x="24" y="150" width="36" height="26" rx="4" fill="#10151f" stroke="#00a1e4" stroke-width="2"/>
+    <rect x="88" y="150" width="36" height="26" rx="4" fill="#10151f" stroke="#dc0073" stroke-width="2"/>
+    <circle cx="60" cy="163" r="3" fill="#f5b700"/>
+    <circle cx="88" cy="163" r="3" fill="#f5b700"/>
+    <polyline points="60,163 63,156.5 68,169.5 73,156.5 78,169.5 83,156.5 88,163" fill="none" stroke="#f5b700" stroke-width="1.6"/>
+    <line x1="60" y1="190" x2="88" y2="190" stroke="#8b98ad" stroke-width="1"/>
+    <line x1="60" y1="187" x2="60" y2="193" stroke="#8b98ad" stroke-width="1"/>
+    <line x1="88" y1="187" x2="88" y2="193" stroke="#8b98ad" stroke-width="1"/>
+    <text x="74" y="200" fill="#8b98ad" font-size="8" text-anchor="middle">L</text>
+    <text x="74" y="225" fill="#e8ecf4" font-size="11" text-anchor="middle">Spring</text>
+    <text x="74" y="240" fill="#8b98ad" font-size="8.5" text-anchor="middle">soft — once per step</text>
+  </g>
+
+  <!-- ══ Hinge ══ -->
+  <g>
+    <rect x="154" y="150" width="36" height="26" rx="4" fill="#10151f" stroke="#00a1e4" stroke-width="2"/>
+    <g transform="rotate(24 190 163)">
+      <rect x="190" y="150" width="36" height="26" rx="4" fill="#10151f" stroke="#dc0073" stroke-width="2"/>
+    </g>
+    <circle cx="190" cy="163" r="4" fill="#f5b700"/>
+    <path d="M 232 163 A 42 42 0 0 0 222 136" fill="none" stroke="#8b98ad" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <polygon points="222,136 226,144 217,142" fill="#8b98ad"/>
+    <text x="202" y="225" fill="#e8ecf4" font-size="11" text-anchor="middle">Hinge</text>
+    <text x="202" y="240" fill="#8b98ad" font-size="8.5" text-anchor="middle">ω free — 2 rows</text>
+  </g>
+
+  <!-- ══ Rigid ══ -->
+  <g>
+    <rect x="282" y="150" width="36" height="26" rx="4" fill="#10151f" stroke="#00a1e4" stroke-width="2"/>
+    <g transform="rotate(-15 318 163)">
+      <rect x="318" y="150" width="36" height="26" rx="4" fill="#10151f" stroke="#dc0073" stroke-width="2"/>
+    </g>
+    <circle cx="318" cy="163" r="4" fill="#f5b700"/>
+    <line x1="318" y1="163" x2="342" y2="163" stroke="#35d07f" stroke-width="1.5"/>
+    <line x1="318" y1="163" x2="341.2" y2="156.8" stroke="#35d07f" stroke-width="1.5"/>
+    <path d="M 338 163 A 20 20 0 0 0 337.3 157.8" fill="none" stroke="#35d07f" stroke-width="1.5"/>
+    <text x="346" y="150" fill="#35d07f" font-size="8.5">Δθ</text>
+    <text x="330" y="225" fill="#e8ecf4" font-size="11" text-anchor="middle">Rigid</text>
+    <text x="330" y="240" fill="#8b98ad" font-size="8.5" text-anchor="middle">Δθ locked — 3 rows</text>
+  </g>
+
+  <!-- ══ Slide ══ -->
+  <g>
+    <rect x="400" y="158" width="36" height="26" rx="4" fill="#10151f" stroke="#00a1e4" stroke-width="2"/>
+    <circle cx="436" cy="171" r="3" fill="#f5b700"/>
+    <line x1="436" y1="140" x2="436" y2="171" stroke="#8b98ad" stroke-width="1"/>
+    <line x1="433" y1="140" x2="439" y2="140" stroke="#8b98ad" stroke-width="1"/>
+    <text x="433" y="158" fill="#8b98ad" font-size="8" text-anchor="end">offset</text>
+    <line x1="436" y1="140" x2="496" y2="140" stroke="#f5b700" stroke-width="2" stroke-dasharray="7 4"/>
+    <polygon points="502,140 493,136 493,144" fill="#f5b700"/>
+    <text x="470" y="120" fill="#f5b700" font-size="8.5" text-anchor="middle">axis</text>
+    <rect x="444" y="127" width="36" height="26" rx="4" fill="#10151f" stroke="#dc0073" stroke-width="2"/>
+    <circle cx="444" cy="140" r="3" fill="#f5b700"/>
+    <rect x="486" y="127" width="36" height="26" rx="4" fill="none" stroke="#dc0073" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.45"/>
+    <text x="452" y="225" fill="#e8ecf4" font-size="11" text-anchor="middle">Slide</text>
+    <text x="452" y="240" fill="#8b98ad" font-size="8.5" text-anchor="middle">axis free — 2 rows</text>
+  </g>
+
+  <!-- ══ Distance ══ -->
+  <g>
+    <circle cx="574" cy="163" r="16" fill="none" stroke="#dc0073" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <circle cx="574" cy="163" r="42" fill="none" stroke="#35d07f" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <rect x="532" y="150" width="36" height="26" rx="4" fill="#10151f" stroke="#00a1e4" stroke-width="2"/>
+    <circle cx="568" cy="163" r="3" fill="#f5b700"/>
+    <rect x="604" y="150" width="36" height="26" rx="4" fill="#10151f" stroke="#dc0073" stroke-width="2"/>
+    <circle cx="604" cy="163" r="3" fill="#f5b700"/>
+    <line x1="568" y1="163" x2="604" y2="163" stroke="#8b98ad" stroke-width="1"/>
+    <text x="566" y="143" fill="#dc0073" font-size="8">min</text>
+    <text x="536" y="132" fill="#35d07f" font-size="8">max</text>
+    <text x="584" y="225" fill="#e8ecf4" font-size="11" text-anchor="middle">Distance</text>
+    <text x="584" y="240" fill="#8b98ad" font-size="8.5" text-anchor="middle">one-sided — 1 row</text>
+  </g>
+
+  <!-- shared legend -->
+  <g font-size="9">
+    <rect x="60" y="272" width="540" height="34" rx="8" fill="#10151f" stroke="#1c2433"/>
+    <circle cx="78" cy="289" r="3" fill="#f5b700"/>
+    <text x="88" y="292" fill="#8b98ad">world anchors</text>
+    <rect x="168" y="281" width="14" height="14" rx="3" fill="none" stroke="#00a1e4" stroke-width="1.5"/>
+    <text x="189" y="292" fill="#8b98ad">body a</text>
+    <rect x="238" y="281" width="14" height="14" rx="3" fill="none" stroke="#dc0073" stroke-width="1.5"/>
+    <text x="259" y="292" fill="#8b98ad">body b</text>
+    <line x1="310" y1="289" x2="330" y2="289" stroke="#35d07f" stroke-width="1.5"/>
+    <text x="337" y="292" fill="#8b98ad">locked / band edges</text>
+    <line x1="452" y1="289" x2="472" y2="289" stroke="#8b98ad" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <text x="479" y="292" fill="#8b98ad">free motion</text>
+  </g>
+</svg>

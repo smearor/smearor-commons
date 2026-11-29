@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-7b382313.js";
+            window.path_to_searchindex_js = "searchindex-23a28ed5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-e91b46e6.js"></script>
+        <script src="toc-85978a62.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -188,6 +188,9 @@ through a fixed pipeline and reports typed contact events.</p>
 generational <code>BodyId</code> arena, rest state</li>
 <li><a href="./physics/colliders.html">Colliders</a> — <code>Circle</code>, <code>Obb</code> and <code>Convex</code>
 colliders, <code>Material</code> combine rules</li>
+<li><a href="./physics/joints.html">Joints</a> — <code>Joint</code> binds two bodies: <code>Spring</code>
+as an explicit damped force, <code>Rigid</code>/<code>Hinge</code>/<code>Slide</code>/<code>Distance</code> as
+warm-started solver rows, <code>collide_connected</code> narrowphase filter</li>
 <li><a href="./physics/solver.html">Solver</a> — the fixed pipeline: uniform-grid
 broadphase with sleeping pairs, SAT narrowphase, warm-started
 sequential impulses with rotation, Coulomb friction, Baumgarte
@@ -203,7 +206,8 @@ stable <code>BodyId</code>s and preserved tombstones</li>
     forces["damping + kinematics"] --&gt; integrate["integrate poses"]
     integrate --&gt; broad["AABB broadphase"]
     broad --&gt; narrow["narrowphase: circle/SAT"]
-    narrow --&gt; impulses["sequential impulses"]
+    narrow --&gt; warm["warm start + spring impulses"]
+    warm --&gt; impulses["sequential impulses: joints + contacts"]
     impulses --&gt; positions["Baumgarte correction"]
     positions --&gt; events["contact lifecycle + rest"]
 </pre>

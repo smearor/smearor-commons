@@ -36,10 +36,10 @@
             const path_to_root = "../";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-7b382313.js";
+            window.path_to_searchindex_js = "../searchindex-23a28ed5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-e91b46e6.js"></script>
+        <script src="../toc-85978a62.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -184,11 +184,12 @@ snapshot is <em>replayable</em>: a restored world continues bit-identically.</p>
 <h2 id="what-survives--and-what-doesnt"><a class="header" href="#what-survives--and-what-doesnt">What survives — and what doesn’t</a></h2>
 <p>Serialized: the <code>BodyArena</code> <strong>including generations and the free
 list</strong> — <code>BodyId</code>s stay stable, tombstones stay tombstones, slot reuse
-replays the same generation bump. Every body’s pose, velocities,
-<code>prev_*</code>, <code>resting</code> flag, collider, material, plus <code>SolverConfig</code> and
-the <strong>warm-start seeds</strong> (<code>WarmSeed</code> per live pair) — the accumulated
-impulses steer the next steps’ dynamics, so the snapshot must carry
-them to continue bit-identically.</p>
+replays the same generation bump — and the <code>JointArena</code> the same way.
+Every body’s pose, velocities, <code>prev_*</code>, <code>resting</code> flag, collider,
+material, plus <code>SolverConfig</code> and the <strong>warm-start seeds</strong> (<code>WarmSeed</code>
+per live pair, <code>JointSeed</code> per live joint) — the accumulated impulses
+steer the next steps’ dynamics, so the snapshot must carry them to
+continue bit-identically.</p>
 <p>Skipped as transient step outputs: <code>contacts</code>, <code>rested</code>, and the
 <code>ContactCache</code> — a pair that was touching before the snapshot
 re-emits <code>Began</code> after load. That is deliberate: snapshot consumers

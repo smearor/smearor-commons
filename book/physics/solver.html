@@ -36,10 +36,10 @@
             const path_to_root = "../";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-7b382313.js";
+            window.path_to_searchindex_js = "../searchindex-23a28ed5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-e91b46e6.js"></script>
+        <script src="../toc-85978a62.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -185,11 +185,12 @@ replayable.</p>
 <pre class="mermaid">flowchart TD
     s1["Damping &amp;amp; kinematic velocities"] --&gt; s2["Integrate position/angle (snapshot prev)"]
     s2 --&gt; s3["Broadphase: uniform grid + AABB prefilter"]
-    s3 --&gt; s4["Narrowphase: Collision manifolds"]
-    s4 --&gt; s5["Warm start: stored impulses"]
-    s5 --&gt; s6["Sequential impulses (normal + friction)"]
-    s6 --&gt; s7["Baumgarte positional correction"]
-    s7 --&gt; s8["Contact lifecycle &amp;amp; rest bookkeeping"]
+    s3 --&gt; s4["Narrowphase: Collision manifolds (joint pairs filtered)"]
+    s4 --&gt; s5["Warm start: contact + joint seeds"]
+    s5 --&gt; s6["Spring impulses (explicit, once per step)"]
+    s6 --&gt; s7["Iterations: joint rows, then contacts"]
+    s7 --&gt; s8["Baumgarte positional correction (contacts + joints)"]
+    s8 --&gt; s9["Contact lifecycle &amp;amp; rest bookkeeping"]
 </pre>
 
 <h2 id="broadphase"><a class="header" href="#broadphase">Broadphase</a></h2>
@@ -267,6 +268,14 @@ next step’s warm start re-applies.</li>
 <li><strong>Baumgarte</strong> positional correction at <code>β ≈ 0.2</code> above the <code>Slop</code>
 threshold — linear only, it sinks penetration without adding spin.</li>
 </ul>
+<p><a href="./joints.html">Joints</a> share the loop: <code>Rigid</code>/<code>Hinge</code>/<code>Slide</code>/
+<code>Distance</code> decompose into solver rows (same <code>K</code> denominators, same
+accumulated-impulse scheme via <code>joint_seed</code>) that run <em>before</em> the
+contact pass each iteration — hard contacts keep the last word, and
+the early-out short-circuits on <code>joints | contacts</code> together.
+Positional correction handles them too, additionally correcting the
+angular rows <code>Rigid</code>/<code>Slide</code> carry (angle drift is monotonic, so no
+slop applies — unlike contacts, which stay linear-only).</p>
 <h2 id="damping"><a class="header" href="#damping">Damping</a></h2>
 <p><code>v *= 1 / (1 + dt·damping)</code>, <code>ω</code> likewise — the box2d factor form,
 which is stable at any <code>dt</code> (unlike a naive <code>v -= dt·d·v</code>).</p>
@@ -281,7 +290,7 @@ bit-identical — verified by the <code>deterministic_replay*</code> tests.</p>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../physics/colliders.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../physics/joints.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
@@ -295,7 +304,7 @@ bit-identical — verified by the <code>deterministic_replay*</code> tests.</p>
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../physics/colliders.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../physics/joints.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
