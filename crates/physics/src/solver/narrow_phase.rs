@@ -27,7 +27,21 @@ pub(crate) struct Collision<U> {
     /// Contact points in world space — the first `count` entries are
     /// the 1–2 support points of the contact feature.
     pub(crate) points: [Vec2<U>; 2],
-    /// How many entries of `points` are valid — 1–2 by convention.
+    /// Feature ids of the contact points — the stable identity the
+    /// warm-start matching keys on (`PolygonContact::features`).
+    pub(crate) features: [u32; 2],
+    /// Accumulated normal impulse per point this step — seeded by the
+    /// warm start, grown by the velocity passes, then stored as next
+    /// step's seed.
+    pub(crate) accumulated: [f64; 2],
+    /// The separating velocity this point resolves to —
+    /// `restitution · |vn_impact|` measured at this step's impact,
+    /// `0` for inelastic contacts. The impulse passes bleed an
+    /// overshooting accumulator toward this target, not toward zero,
+    /// so a resolved bounce keeps its restitution.
+    pub(crate) target: [f64; 2],
+    /// How many entries of `points`/`features`/`accumulated` are
+    /// valid — 1–2 by convention.
     pub(crate) count: usize,
 }
 
@@ -61,6 +75,9 @@ pub(crate) fn collide<U: Copy>(
         normal: contact.normal,
         depth: contact.depth,
         points: contact.points,
+        features: contact.features,
+        accumulated: [0.0; 2],
+        target: [0.0; 2],
         count: contact.count,
     })
 }
@@ -74,6 +91,7 @@ fn circle_circle<U>(position_a: Vec2<U>, radius_a: f64, position_b: Vec2<U>, rad
         normal: overlap.normal,
         depth: PenetrationDepth::new(overlap.depth.as_f64()),
         points: [overlap.point, overlap.point],
+        features: [0, 0],
         count: 1,
     })
 }

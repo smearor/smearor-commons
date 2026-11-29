@@ -25,13 +25,22 @@ impl<U> Solver<U> for BodyArena<U> {
     /// wake; under it they re-freeze at `v = ω = 0` — a light brush
     /// does not disturb a settled card.
     ///
+    /// The pass accumulates normal impulses per contact point
+    /// (`Collision::accumulated`): the seed is the warm start, each
+    /// pass adds the delta that still approaches (`vn < 0`), and a
+    /// separating point bleeds its stored impulse back toward the
+    /// impact's `target` separating velocity instead of keeping a
+    /// stale seed that would pull the pair together next step.
+    ///
     /// Returns whether any impulse was applied — a pass without one
-    /// is converged (no contact is approaching), so `World::step`
-    /// stops iterating early instead of running all `iterations`.
-    fn resolve_velocities(&mut self, collisions: &[Collision<U>], config: &SolverConfig) -> bool {
+    /// is converged (no contact is approaching and no stored impulse
+    /// overshot), so `World::step` stops iterating early instead of
+    /// running all `iterations`.
+    fn resolve_velocities(&mut self, collisions: &mut [Collision<U>], config: &SolverConfig) -> bool {
         let mut applied = false;
-        for collision in collisions {
-            for point in &collision.points[..collision.count] {
+        for collision in collisions.iter_mut() {
+            for i in 0..collision.count {
+                let point = collision.points[i];
                 let Some((a, b)) = self.two_mut(collision.a, collision.b) else {
                     break;
                 };
@@ -39,8 +48,8 @@ impl<U> Solver<U> for BodyArena<U> {
                 let inverse_mass_b = b.mobility.inverse_mass().as_f64();
                 let inverse_inertia_a = a.mobility.inverse_inertia().as_f64();
                 let inverse_inertia_b = b.mobility.inverse_inertia().as_f64();
-                let radius_a = *point - a.position;
-                let radius_b = *point - b.position;
+                let radius_a = point - a.position;
+                let radius_b = point - b.position;
                 let cross_normal_a: f64 = radius_a.cross(&collision.normal);
                 let cross_normal_b: f64 = radius_b.cross(&collision.normal);
                 let effective_mass =
@@ -52,13 +61,36 @@ impl<U> Solver<U> for BodyArena<U> {
                 if normal_velocity < 0.0 {
                     applied = true;
                     let restitution = Material::combined_restitution(&a.material, &b.material).as_f64();
+                    if collision.target[i] == 0.0 {
+                        // first approach seen this step — the target
+                        // separating velocity for this impact
+                        collision.target[i] = restitution * -normal_velocity;
+                    }
                     let j = -(1.0 + restitution) * normal_velocity / effective_mass;
+                    collision.accumulated[i] += j;
                     let impulse = collision.normal * j;
                     a.apply_impulse_at(-impulse, radius_a);
                     b.apply_impulse_at(impulse, radius_b);
                     let friction = Material::combined_friction(&a.material, &b.material).as_f64();
                     if friction > 0.0 && j > 0.0 {
                         apply_friction(a, b, collision.normal, radius_a, radius_b, friction * j);
+                    }
+                } else if collision.accumulated[i] > 0.0 {
+                    // the stored impulse overshot what this point
+                    // needs — bleed the excess back down toward the
+                    // impact's target separating velocity (clamped so
+                    // the accumulator never goes negative). Below the
+                    // rest threshold the overshoot is noise — bleeding
+                    // it would keep `applied` hot and defeat the
+                    // early-out of a converged contact set.
+                    let excess = normal_velocity - collision.target[i];
+                    if excess > config.rest_threshold.as_f64() {
+                        applied = true;
+                        let j = (-excess / effective_mass).max(-collision.accumulated[i]);
+                        collision.accumulated[i] += j;
+                        let impulse = collision.normal * j;
+                        a.apply_impulse_at(-impulse, radius_a);
+                        b.apply_impulse_at(impulse, radius_b);
                     }
                 }
                 a.settle_or_wake(config.rest_threshold, config.rest_angular_threshold);

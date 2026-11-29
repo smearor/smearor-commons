@@ -22,7 +22,14 @@ pub(crate) struct PolygonContact<U> {
     /// Contact points in world space — the first `count` entries
     /// are the 1–2 support points of the incident feature.
     pub(crate) points: [Vec2<U>; 2],
-    /// How many entries of `points` are valid — 1–2 by convention.
+    /// Feature ids of the contact points — a stable identity for the
+    /// warm-start matching across steps. Polygon×polygon encodes
+    /// `incident edge index * 2 + endpoint` on the incident polygon;
+    /// circle×polygon the segment index of the contact feature;
+    /// circle×circle always `0`.
+    pub(crate) features: [u32; 2],
+    /// How many entries of `points`/`features` are valid — 1–2 by
+    /// convention.
     pub(crate) count: usize,
 }
 
@@ -67,12 +74,15 @@ pub(crate) fn sat<U: Copy>(a: &Polygon<U>, b: &Polygon<U>, center_a: Vec2<U>, ce
     if toward_b < 0.0 {
         normal = -normal;
     }
-    let incident = incident_edge(if axis_from_a { b } else { a }, normal);
+    let (incident_index, incident, count) = incident_edge(if axis_from_a { b } else { a }, normal);
     Some(PolygonContact {
         normal,
         depth: PenetrationDepth::new(min_overlap.as_f64()),
-        points: incident.0,
-        count: incident.1,
+        points: incident,
+        // each endpoint keeps its own feature id so a one-↔-two-point
+        // manifold flip matches per point, not per edge
+        features: [incident_index * 2, incident_index * 2 + 1],
+        count,
     })
 }
 
@@ -82,7 +92,8 @@ pub(crate) fn circle_polygon<U: Copy>(center: Vec2<U>, radius: f64, polygon: &Po
     let mut inside = true;
     let mut best_outward = Vec2::new(1.0, 0.0);
     let mut best_distance = f64::NEG_INFINITY;
-    for segment in polygon.segments() {
+    let mut best_face = 0u32;
+    for (face_index, segment) in polygon.segments().enumerate() {
         let outward = -(segment.to - segment.from).perpendicular().normalized();
         if outward.magnitude_f64() < 1e-9 {
             continue;
@@ -94,6 +105,7 @@ pub(crate) fn circle_polygon<U: Copy>(center: Vec2<U>, radius: f64, polygon: &Po
         if distance > best_distance {
             best_distance = distance;
             best_outward = outward;
+            best_face = face_index as u32;
         }
     }
     if inside {
@@ -105,10 +117,11 @@ pub(crate) fn circle_polygon<U: Copy>(center: Vec2<U>, radius: f64, polygon: &Po
             normal: -best_outward,
             depth,
             points: [point, point],
+            features: [best_face, 0],
             count: 1,
         });
     }
-    let closest = closest_point(center, polygon)?;
+    let (closest, face_index) = closest_point(center, polygon)?;
     let delta = closest - center;
     let distance = delta.magnitude_f64();
     if distance >= radius {
@@ -119,6 +132,7 @@ pub(crate) fn circle_polygon<U: Copy>(center: Vec2<U>, radius: f64, polygon: &Po
         normal,
         depth: PenetrationDepth::new(radius - distance),
         points: [closest, closest],
+        features: [face_index, 0],
         count: 1,
     })
 }
@@ -144,27 +158,30 @@ fn project<U>(polygon: &Polygon<U>, axis: Vec2<U>) -> Interval<U> {
 }
 
 /// The 1–2 endpoints of the edge of `polygon` most facing `normal`
-/// (the incident edge, no clipping) as array plus valid count.
-fn incident_edge<U: Copy>(polygon: &Polygon<U>, normal: Vec2<U>) -> ([Vec2<U>; 2], usize) {
+/// (the incident edge, no clipping): edge index, endpoint array and
+/// valid count.
+fn incident_edge<U: Copy>(polygon: &Polygon<U>, normal: Vec2<U>) -> (u32, [Vec2<U>; 2], usize) {
     let mut incident = None;
     let mut best_alignment = f64::NEG_INFINITY;
-    for segment in polygon.segments() {
+    for (index, segment) in polygon.segments().enumerate() {
         // For CCW polygons `edge.perpendicular()` is the inward
         // normal — the edge facing the reference body aligns with
         // `normal`.
         let alignment: f64 = (segment.to - segment.from).perpendicular().normalized().dot(&normal);
         if alignment > best_alignment {
             best_alignment = alignment;
-            incident = Some(segment);
+            incident = Some((index as u32, segment));
         }
     }
-    incident.map_or(([Vec2::new(0.0, 0.0); 2], 0), |segment| ([segment.from, segment.to], 2))
+    incident.map_or((0, [Vec2::new(0.0, 0.0); 2], 0), |(index, segment)| (index, [segment.from, segment.to], 2))
 }
 
-/// The closest boundary point of a polygon to `point`.
-fn closest_point<U: Copy>(point: Vec2<U>, polygon: &Polygon<U>) -> Option<Vec2<U>> {
+/// The closest boundary point of a polygon to `point`, with the
+/// index of the segment it lies on.
+fn closest_point<U: Copy>(point: Vec2<U>, polygon: &Polygon<U>) -> Option<(Vec2<U>, u32)> {
     polygon
         .segments()
-        .filter_map(|segment| segment.nearest(&point).map(|nearest| nearest.point))
-        .min_by(|a, b| a.distance_f64(&point).total_cmp(&b.distance_f64(&point)))
+        .enumerate()
+        .filter_map(|(index, segment)| segment.nearest(&point).map(|nearest| (nearest.point, index as u32)))
+        .min_by(|(a, _), (b, _)| a.distance_f64(&point).total_cmp(&b.distance_f64(&point)))
 }

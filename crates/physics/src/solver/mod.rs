@@ -11,6 +11,7 @@ mod rest_steps;
 mod sat;
 mod slop;
 mod solver;
+mod warm_seed;
 
 pub use baumgarte_factor::BaumgarteFactor;
 pub use config::SolverConfig;
@@ -22,3 +23,4 @@ pub(crate) use broad_phase::BroadPhase;
 pub(crate) use narrow_phase::Collision;
 pub(crate) use narrow_phase::collide;
 pub(crate) use solver::Solver;
+pub(crate) use warm_seed::WarmSeed;

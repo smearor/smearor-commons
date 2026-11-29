@@ -19,8 +19,12 @@ pub struct Contact<U = ()> {
     pub kind: ContactKind,
     /// Contact normal, pointing from `pair.0` toward `pair.1`.
     pub normal: Vec2<U>,
-    /// Contact points in world space.
-    pub points: Vec<Vec2<U>>,
+    /// Contact points in world space — the first `count` entries are
+    /// the manifold's 1–2 support points.
+    pub points: [Vec2<U>; 2],
+    /// How many entries of `points` are valid — the manifold's point
+    /// count.
+    pub count: usize,
     /// Penetration depth in units `U`.
     pub depth: PenetrationDepth,
 }

@@ -12,7 +12,7 @@ pub(crate) trait Solver<U> {
     /// velocities in place — `World::step` repeats it up to
     /// `SolverConfig::iterations` times and stops early once a pass
     /// applies nothing.
-    fn resolve_velocities(&mut self, collisions: &[Collision<U>], config: &SolverConfig) -> bool;
+    fn resolve_velocities(&mut self, collisions: &mut [Collision<U>], config: &SolverConfig) -> bool;
 
     /// Applies the Baumgarte positional correction pass — pushes
     /// overlapping bodies apart by `β·max(0, depth − slop)`.

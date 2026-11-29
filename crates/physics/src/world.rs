@@ -9,11 +9,15 @@ use crate::ContactCache;
 use crate::ContactKind;
 use crate::Impulse;
 use crate::KinematicState;
+use crate::Material;
 use crate::Mobility;
 use crate::SolverConfig;
 use crate::Speed;
 use crate::solver;
+use crate::solver::BroadPhase;
+use crate::solver::Collision;
 use crate::solver::Solver;
+use crate::solver::WarmSeed;
 use serde::Deserialize;
 use serde::Serialize;
 use smearor_commons_geometry::Polygon;
@@ -51,12 +55,21 @@ pub struct World<U = ()> {
     /// so a freshly loaded world reports existing pairs as `Began`.
     #[serde(skip)]
     cache: ContactCache<U>,
+    /// The live pairs' accumulated normal impulses — next step's
+    /// warm-start seeds, sorted by pair. Serialized solver state:
+    /// warm impulses steer the following steps' dynamics, so the
+    /// snapshot must carry them for a bit-identical replay.
+    #[serde(default)]
+    warm: Vec<WarmSeed>,
+    /// Rebuild buffer for `warm` — merged fresh per step.
+    #[serde(skip)]
+    warm_next: Vec<WarmSeed>,
     /// Broadphase scratch buffers — kept allocated across steps.
     #[serde(skip)]
-    broad: solver::BroadPhase<U>,
+    broad: BroadPhase<U>,
     /// This step's narrowphase collisions — solver input, not output.
     #[serde(skip)]
-    collisions: Vec<solver::Collision<U>>,
+    collisions: Vec<Collision<U>>,
     /// Fresh contacts before lifecycle classification — scratch.
     #[serde(skip)]
     fresh: Vec<Contact<U>>,
@@ -78,7 +91,9 @@ impl<U> World<U> {
             rested: Vec::new(),
             config,
             cache: ContactCache::new(),
-            broad: solver::BroadPhase::new(),
+            warm: Vec::new(),
+            warm_next: Vec::new(),
+            broad: BroadPhase::new(),
             collisions: Vec::new(),
             fresh: Vec::new(),
             polygons: Vec::new(),
@@ -177,26 +192,113 @@ impl<U> World<U> {
                 continue;
             };
             if let Some(collision) = solver::collide(a, a_body, self.polygons[a.as_usize()].as_ref(), b, b_body, self.polygons[b.as_usize()].as_ref()) {
-                self.fresh.push(Contact {
-                    pair: (self.bodies.id_at(a), self.bodies.id_at(b)),
-                    kind: ContactKind::Began,
-                    normal: collision.normal,
-                    points: collision.points[..collision.count].to_vec(),
-                    depth: collision.depth,
-                });
                 self.collisions.push(collision);
             }
         }
         for &(a, b) in sleeping {
             self.sleeping.push((self.bodies.id_at(a), self.bodies.id_at(b)));
         }
-        self.cache.update(&mut self.fresh, &self.sleeping, &mut self.contacts);
+
+        // Warm start — re-apply last step's accumulated normal
+        // impulses to persisting contact features before the first
+        // velocity pass, so a settled contact starts converged
+        // instead of re-solving from zero each step.
+        for collision in &mut self.collisions {
+            let pair = (self.bodies.id_at(collision.a), self.bodies.id_at(collision.b));
+            for i in 0..collision.count {
+                let j = warm_j(&self.warm, pair, collision.features[i]);
+                if j == 0.0 {
+                    continue;
+                }
+                let Some((body_a, body_b)) = self.bodies.two_mut(collision.a, collision.b) else {
+                    continue;
+                };
+                // the pre-warm impact velocity sets this point's
+                // target separating velocity — a settled contact
+                // (vn ≈ 0) targets 0, a still-falling one its bounce
+                let radius_a = collision.points[i] - body_a.position;
+                let radius_b = collision.points[i] - body_b.position;
+                let impact: f64 = -(body_b.velocity_at(radius_b) - body_a.velocity_at(radius_a)).dot::<f64>(&collision.normal);
+                collision.target[i] = Material::combined_restitution(&body_a.material, &body_b.material).as_f64() * impact.max(0.0);
+                let impulse = collision.normal * j;
+                body_a.apply_impulse_at(-impulse, collision.points[i] - body_a.position);
+                body_b.apply_impulse_at(impulse, collision.points[i] - body_b.position);
+                body_a.settle_or_wake(self.config.rest_threshold, self.config.rest_angular_threshold);
+                body_b.settle_or_wake(self.config.rest_threshold, self.config.rest_angular_threshold);
+                collision.accumulated[i] = j;
+            }
+        }
 
         for _ in 0..self.config.iterations.as_u32() {
-            if !self.bodies.resolve_velocities(&self.collisions, &self.config) {
+            if !self.bodies.resolve_velocities(&mut self.collisions, &self.config) {
                 break;
             }
         }
+
+        // The lifecycle merge runs after the velocity passes —
+        // alongside it this step's accumulated impulses become the
+        // next step's warm seeds: fresh pairs take the solver's
+        // accumulators, sleeping pairs keep their stored seed,
+        // ended pairs drop theirs.
+        self.fresh.extend(self.collisions.iter().map(|collision| Contact {
+            pair: (self.bodies.id_at(collision.a), self.bodies.id_at(collision.b)),
+            kind: ContactKind::Began,
+            normal: collision.normal,
+            points: collision.points,
+            count: collision.count,
+            depth: collision.depth,
+        }));
+        // Linear merge: the fresh seeds (collisions arrive
+        // pair-sorted) and the sleeping pairs' carried seeds are
+        // both in pair order.
+        self.warm_next.clear();
+        let mut collision_index = 0;
+        let mut sleeping_index = 0;
+        let mut seed_index = 0;
+        loop {
+            let collision_pair = self
+                .collisions
+                .get(collision_index)
+                .map(|collision| (self.bodies.id_at(collision.a), self.bodies.id_at(collision.b)));
+            let sleeping_pair = self.sleeping.get(sleeping_index).copied();
+            let carry = match (collision_pair, sleeping_pair) {
+                (None, None) => break,
+                (Some(collision_pair), Some(sleeping_pair)) => sleeping_pair < collision_pair,
+                (None, Some(_)) => true,
+                (Some(_), None) => false,
+            };
+            if carry {
+                // a frozen pair — carry its stored seed over (the
+                // sleeping walk is monotonic over the sorted store)
+                let Some(pair) = sleeping_pair else {
+                    break;
+                };
+                while self.warm.get(seed_index).is_some_and(|seed| seed.pair < pair) {
+                    seed_index += 1;
+                }
+                if let Some(seed) = self.warm.get(seed_index).filter(|seed| seed.pair == pair) {
+                    self.warm_next.push(seed.clone());
+                }
+                sleeping_index += 1;
+                continue;
+            }
+            let Some(collision) = self.collisions.get(collision_index) else {
+                break;
+            };
+            let pair = (self.bodies.id_at(collision.a), self.bodies.id_at(collision.b));
+            self.warm_next.push(WarmSeed {
+                pair,
+                impulses: [
+                    (collision.features[0], collision.accumulated[0]),
+                    (collision.features[1], collision.accumulated[1]),
+                ],
+                count: collision.count,
+            });
+            collision_index += 1;
+        }
+        std::mem::swap(&mut self.warm, &mut self.warm_next);
+        self.cache.update(&mut self.fresh, &self.sleeping, &mut self.contacts);
+
         self.bodies.correct_positions(&self.collisions, &self.config);
 
         for (id, body) in self.bodies.iter_mut() {
@@ -279,6 +381,19 @@ impl<U> World<U> {
         body.velocity = state.velocity;
         body.angular_velocity = state.angular_velocity;
     }
+}
+
+/// The stored warm-start impulse for `feature` of `pair` — `0.0`
+/// when the pair is unknown or the feature unmatched (a cold contact
+/// starts at zero either way).
+fn warm_j(warm: &[WarmSeed], pair: (BodyId, BodyId), feature: u32) -> f64 {
+    let Ok(slot) = warm.binary_search_by_key(&pair, |seed| seed.pair) else {
+        return 0.0;
+    };
+    warm[slot].impulses[..warm[slot].count]
+        .iter()
+        .find(|(stored, _)| *stored == feature)
+        .map_or(0.0, |(_, j)| *j)
 }
 
 impl<U> Default for World<U> {
@@ -707,7 +822,7 @@ mod tests {
         world.step(STEP);
         let ended = world.contacts().map(|contact| (contact.pair, contact.kind)).collect::<Vec<_>>();
         assert_eq!(ended, vec![((a, b), ContactKind::Ended)]);
-        assert!(!world.contacts().next().unwrap().points.is_empty());
+        assert!(world.contacts().next().unwrap().count > 0);
         // and then silence — no repeated Ended
         world.step(STEP);
         assert!(world.contacts().next().is_none());
@@ -923,6 +1038,66 @@ mod tests {
         );
         // and it decelerates against b, so the solver actually ran
         assert!(world.body(a).unwrap().velocity.x < 5.0);
+    }
+
+    #[test]
+    fn warm_seed_tracks_persistent_pairs() {
+        // an approaching pair collides → the accumulated impulse is
+        // stored as the next step's warm seed; once the pair ends,
+        // its seed drops
+        let mut world = World::new(config(2));
+        let a = world.insert(dynamic_circle(0.0, 10.0, 0.0));
+        let b = world.insert(dynamic_circle(19.0, 10.0, 0.0));
+        world.body_mut(b).unwrap().velocity = Vec2::new(-20.0, 0.0);
+        world.step(STEP);
+        assert_eq!(world.warm.len(), 1);
+        assert_eq!(world.warm[0].pair, (a, b));
+        assert!(world.warm[0].impulses[..world.warm[0].count].iter().all(|(_, j)| *j >= 0.0));
+        assert!(world.warm[0].impulses[..world.warm[0].count].iter().any(|(_, j)| *j > 0.0));
+        world.body_mut(b).unwrap().position = Vec2::new(500.0, 0.0);
+        world.step(STEP);
+        assert!(world.warm.is_empty());
+    }
+
+    #[test]
+    fn sleeping_pair_keeps_warm_seed() {
+        // a frozen pair keeps its stored impulse — when it wakes, the
+        // warm start resumes from where the contact settled
+        let mut world = World::new(config(2));
+        let a = world.insert(dynamic_circle(0.0, 10.0, 0.0));
+        let b = world.insert(dynamic_circle(19.7, 10.0, 0.0));
+        world.body_mut(b).unwrap().velocity = Vec2::new(-20.0, 0.0);
+        world.step(STEP);
+        assert_eq!(world.warm.len(), 1);
+        // freeze the pair in contact — the broadphase skips it next
+        // step and the seed must carry over untouched
+        world.body_mut(a).unwrap().resting = true;
+        world.body_mut(b).unwrap().resting = true;
+        world.step(STEP);
+        assert_eq!(world.warm.len(), 1);
+        assert_eq!(world.warm[0].pair, (a, b));
+    }
+
+    #[test]
+    fn warm_seed_survives_serde() {
+        // the warm store is solver state — a snapshot mid-contact
+        // must carry it or the reloaded world replays differently
+        let mut world = World::new(config(2));
+        world.insert(dynamic_circle(0.0, 10.0, 0.0));
+        let b = world.insert(dynamic_circle(19.0, 10.0, 0.0));
+        world.body_mut(b).unwrap().velocity = Vec2::new(-20.0, 0.0);
+        world.step(STEP);
+        let json = serde_json::to_string(&world).unwrap();
+        let mut restored: World<()> = serde_json::from_str(&json).unwrap();
+        assert_eq!(world.warm, restored.warm);
+        for _ in 0..10 {
+            world.step(STEP);
+            restored.step(STEP);
+        }
+        for ((id_a, body_a), (id_b, body_b)) in world.bodies().zip(restored.bodies()) {
+            assert_eq!(id_a, id_b);
+            assert_eq!(body_a, body_b);
+        }
     }
 
     #[test]
