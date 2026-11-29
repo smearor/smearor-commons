@@ -61,6 +61,9 @@ Per side: **pinned** seats (`Seat::at`) take their exact offset;
 `edge_margin` off the edge, **rotated to the side's orientation** —
 footprints computed via `footprint_for` at the target quarter turn.
 A spread group wider than its edge reports `DoesNotFit`.
+**Corner-anchored** seats (`Seat::at_corner`) land verbatim on their
+corner's diagonal lane towards the bounds' center — pinned like an
+edge seat, never spread.
 
 `SeatAssignment::RoundRobin` distributes items without a seat over
 `TableSide::ALL` in input order — item `i` lands on `ALL[i % 4]`.

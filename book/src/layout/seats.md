@@ -150,6 +150,14 @@ snapped to the anchor's rotation. It offers the same navigation
 (`perimeter_position`, `next_in`, `placement`, `fanned_placement`), so
 consumers that model users-as-poses get identical ergonomics.
 
+```rust
+// keep a pose's free facing, but let near-corner seats read
+// diagonally — the shared "corner seat = 45°" heuristic:
+pose.corner_snapped_orientation(Fraction::new(0.2))
+// seat within 20% of the edge → nearest_corner().diagonal()
+// further out → pose.orientation, unchanged
+```
+
 Wire note: `Seat`/`SeatPose` deliberately have no `zvariant` impl —
 `Option<Fraction>` has no D-Bus signature. They travel as
 `(TableAnchor, f64)` / `(TableAnchor, f64, f64)` triples with `NaN`

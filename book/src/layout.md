@@ -7,8 +7,9 @@ unit-generic over the `U` marker of `Vec2`/`Rect`.
 
 ## What's inside
 
-- [TableSides & Seats](./layout/seats.md) — `TableSide`, `Seat`,
-  perimeter navigation, seat placement, `SeatPose`
+- [TableSides & Seats](./layout/seats.md) — `TableSide`,
+  `TableCorner`, `TableAnchor`, `Seat`, perimeter navigation, seat
+  placement, `SeatPose`
 - [Items & Placements](./layout/items.md) — `LayoutItem`,
   `Placement`, `footprint_for` axis swaps
 - [Strategies](./layout/strategies.md) — `LayoutStrategy`,
@@ -35,9 +36,12 @@ graph LR
 - `TableSide::nearest(RotationRad)` snaps a free rotation to a side;
   `right_direction()`/`anchor_weights()` support edge math.
 
-A `Seat` is a `TableSide` plus an optional edge `Fraction` offset
-(`None` = let the strategy distribute). `perimeter_position()` orders
-seats along the table perimeter (clockwise, `0.0..4.0`);
+A `Seat` is a `TableAnchor` — `Side(TableSide)` or
+`Corner(TableCorner)` — plus an optional edge `Fraction` offset
+(`None` = let the strategy distribute). A corner seat pins to the
+corner point and reads on the corner's diagonal (`EighthTurn`).
+`perimeter_position()` orders seats along the table perimeter
+(clockwise, `0.0..4.0`, corners at the integer boundaries);
 `next_in`/`previous_in` find the next occupied seat in a roster;
 `placement()` positions a footprint in front of the seat;
 `fanned_placement()` fills the free spot nearest the seat, reusing gaps
