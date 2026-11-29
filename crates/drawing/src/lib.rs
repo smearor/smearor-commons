@@ -52,6 +52,7 @@ pub use cairo::ToyFont;
 pub use cairo::ViewSurface;
 #[cfg(feature = "cairo")]
 pub use cairo::copy_region_to_surface;
+#[cfg(feature = "cairo")]
 pub use cairo::image_surface_from_buffer;
 #[cfg(feature = "cairo")]
 pub use cairo::pixel_buffer_from_surface;
