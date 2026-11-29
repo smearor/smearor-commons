@@ -4,10 +4,10 @@
 <a href=#4 id=4 data-nosnippet>4</a></span><span class="kw">use </span><span class="kw">crate</span>::ops::DrawIndicatorOps;
 <a href=#5 id=5 data-nosnippet>5</a><span class="kw">use </span><span class="kw">crate</span>::ops::Gauge;
 <a href=#6 id=6 data-nosnippet>6</a><span class="kw">use </span><span class="kw">crate</span>::ops::ProgressBar;
-<a href=#7 id=7 data-nosnippet>7</a><span class="kw">use </span>smearor_commons_buffer::PixelBuffer;
-<a href=#8 id=8 data-nosnippet>8</a><span class="kw">use </span>smearor_commons_buffer::Rgba;
+<a href=#7 id=7 data-nosnippet>7</a><span class="kw">use </span>smearor_commons_buffer::AlphaPixels;
+<a href=#8 id=8 data-nosnippet>8</a><span class="kw">use </span>smearor_commons_buffer::PixelBuffer;
 <a href=#9 id=9 data-nosnippet>9</a>
-<a href=#10 id=10 data-nosnippet>10</a><span class="kw">impl </span>DrawIndicatorOps <span class="kw">for </span>PixelBuffer&lt;Rgba&gt; {
+<a href=#10 id=10 data-nosnippet>10</a><span class="kw">impl</span>&lt;F: AlphaPixels&gt; DrawIndicatorOps <span class="kw">for </span>PixelBuffer&lt;F&gt; {
 <a href=#11 id=11 data-nosnippet>11</a>    <span class="kw">fn </span>draw_progress_bar(<span class="kw-2">&amp;mut </span><span class="self">self</span>, bar: ProgressBar) -&gt; <span class="prelude-ty">Result</span>&lt;(), <span class="self">Self</span>::Error&gt; {
 <a href=#12 id=12 data-nosnippet>12</a>        <span class="self">self</span>.view_mut().draw_progress_bar(bar)
 <a href=#13 id=13 data-nosnippet>13</a>    }

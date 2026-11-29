@@ -4,7 +4,7 @@
 <a href=#4 id=4 data-nosnippet>4</a>/// font-registered name resolved through the consumer's resolver, or
 <a href=#5 id=5 data-nosnippet>5</a>/// a raw Unicode codepoint for fonts where the consumer already
 <a href=#6 id=6 data-nosnippet>6</a>/// knows the slot.
-<a href=#7 id=7 data-nosnippet>7</a></span><span class="attr">#[derive(Debug, Clone, Copy)]
+<a href=#7 id=7 data-nosnippet>7</a></span><span class="attr">#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 <a href=#8 id=8 data-nosnippet>8</a></span><span class="kw">pub enum </span>IconInput&lt;<span class="lifetime">'a</span>&gt; {
 <a href=#9 id=9 data-nosnippet>9</a>    <span class="doccomment">/// Icon name resolved through the spec's `resolve` function —
 <a href=#10 id=10 data-nosnippet>10</a>    /// unresolvable names draw the backend's placeholder.

@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["DrawingError"],"fn":["image_surface_from_buffer","pixel_buffer_from_surface"],"mod":["path"],"struct":["CairoTarget","Text","ToyFont","ViewSurface"]};
+window.SIDEBAR_ITEMS = {"enum":["DrawingError"],"fn":["copy_region_to_surface","image_surface_from_buffer","pixel_buffer_from_surface"],"mod":["path"],"struct":["CairoTarget","Text","ToyFont","ViewSurface"]};
