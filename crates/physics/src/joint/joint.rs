@@ -43,7 +43,7 @@ pub struct Joint<U = ()> {
     /// Which constraint equations the joint solves.
     pub kind: JointKind<U>,
     /// Pose offsets captured at [`World::insert_joint`] — the
-    /// lock targets of `Rigid`/`Slide` (MS2), serialized so a snapshot
+    /// lock targets of `Rigid`/`Slide`, serialized so a snapshot
     /// keeps them.
     pub(crate) captured: JointCapture<U>,
 }

@@ -30,6 +30,11 @@ pub struct SolverConfig {
     /// Steps under the rest thresholds before `resting` is set and the
     /// id lands in [`crate::World::rested`].
     pub rest_steps: RestSteps,
+    /// Whether solved joints get the Baumgarte positional pass —
+    /// `false` is the hard-joint bypass for consumers that only want
+    /// the velocity solve.
+    #[serde(default = "default_joint_position_correction")]
+    pub joint_position_correction: bool,
 }
 
 impl Default for SolverConfig {
@@ -41,6 +46,12 @@ impl Default for SolverConfig {
             rest_threshold: Speed::new(2.0),
             rest_angular_threshold: AngularVelocity::new(0.05),
             rest_steps: RestSteps::new(30),
+            joint_position_correction: default_joint_position_correction(),
         }
     }
+}
+
+/// Snapshots serialized before the flag existed keep the correction on.
+fn default_joint_position_correction() -> bool {
+    true
 }

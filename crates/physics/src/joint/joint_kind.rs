@@ -8,10 +8,11 @@ use smearor_commons_geometry::RotationRad;
 
 /// Which constraint equations a [`crate::Joint`] solves.
 ///
-/// `Spring` is solved today (explicit impulse pass before the contact
-/// iterations); `Rigid`, `Hinge`, `Slide` and `Distance` are declared
-/// for serde stability and are inert until the solved-constraint pass
-/// of phase MS2 lands — inserting them is valid, they apply no force.
+/// `Spring` runs as an explicit impulse pass before the contact
+/// iterations (soft by design); `Rigid`, `Hinge`, `Slide` and
+/// `Distance` are sequential-impulse constraints solved inside the
+/// `iterations` loop alongside contacts, with warm-started
+/// accumulators and a Baumgarte positional pass.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 pub enum JointKind<U = ()> {
@@ -21,21 +22,18 @@ pub enum JointKind<U = ()> {
     Spring(SpringConfig<U>),
     /// Anchors coincident plus fixed relative angle — a weld. The
     /// angle offset is captured at [`crate::World::insert_joint`].
-    /// Inert until MS2.
     Rigid,
-    /// Anchors coincident, relative angle free — a pivot. Inert until
-    /// MS2.
+    /// Anchors coincident, relative angle free — a pivot.
     Hinge,
     /// Anchors free along `axis` (a `body_a`-local direction), distance
     /// perpendicular to it fixed at the captured offset — a rail.
-    /// Inert until MS2.
     Slide {
         /// The free direction in `body_a`'s local frame — the frame
         /// rotates with the anchor body.
         axis: RotationRad,
     },
     /// One-sided distance limit — constrains only outside `min..max`,
-    /// free inside. The slack-leash primitive. Inert until MS2.
+    /// free inside. The slack-leash primitive.
     Distance {
         /// Lower bound — the joint pushes the anchors apart below it.
         min: Distance<U>,

@@ -22,6 +22,8 @@ use crate::Speed;
 use crate::solver;
 use crate::solver::BroadPhase;
 use crate::solver::Collision;
+use crate::solver::JointConstraint;
+use crate::solver::JointSeed;
 use crate::solver::Solver;
 use crate::solver::WarmSeed;
 use serde::Deserialize;
@@ -96,6 +98,19 @@ pub struct World<U = ()> {
     /// for binary search.
     #[serde(skip)]
     joint_blocklist: Vec<(ArenaIndex, ArenaIndex)>,
+    /// The live joints' accumulated row impulses — next step's
+    /// warm-start seeds, sorted by `JointId`. Serialized solver state
+    /// like `warm`: joint impulses steer the following steps'
+    /// dynamics, so the snapshot must carry them for a bit-identical
+    /// replay.
+    #[serde(default)]
+    joint_seed: Vec<JointSeed>,
+    /// Rebuild buffer for `joint_seed` — merged fresh per step.
+    #[serde(skip)]
+    joint_seed_next: Vec<JointSeed>,
+    /// This step's built joint constraints — solver input, not output.
+    #[serde(skip)]
+    joint_constraints: Vec<JointConstraint<U>>,
 }
 
 impl<U> World<U> {
@@ -117,6 +132,9 @@ impl<U> World<U> {
             polygons: Vec::new(),
             sleeping: Vec::new(),
             joint_blocklist: Vec::new(),
+            joint_seed: Vec::new(),
+            joint_seed_next: Vec::new(),
+            joint_constraints: Vec::new(),
         }
     }
 
@@ -341,8 +359,17 @@ impl<U> World<U> {
         // converged contact passes land on top.
         solver::apply_spring_impulses(&self.joints, &mut self.bodies, dt, &self.config);
 
+        // Solved joints — rows built at the current poses, warm seeds
+        // re-applied, skipped pairs resting satisfied.
+        solver::build_constraints(&self.joints, &mut self.bodies, &self.joint_seed, &self.config, &mut self.joint_constraints);
+
+        // Joint pass first, contact pass second — hard contacts get
+        // the last word of each iteration; both run unconditionally so
+        // a converged subset cannot early-out the other.
         for _ in 0..self.config.iterations.as_u32() {
-            if !self.bodies.resolve_velocities(&mut self.collisions, &self.config) {
+            let applied = self.bodies.resolve_joint_velocities(&mut self.joint_constraints, &self.config)
+                | self.bodies.resolve_velocities(&mut self.collisions, &self.config);
+            if !applied {
                 break;
             }
         }
@@ -411,7 +438,26 @@ impl<U> World<U> {
         std::mem::swap(&mut self.warm, &mut self.warm_next);
         self.cache.update(&mut self.fresh, &self.sleeping, &mut self.contacts);
 
+        // Joint seeds follow the same lifecycle: constraints built
+        // this step (JointId order — the arena iterates it) take the
+        // solver's accumulators, skipped joints keep their stored
+        // seed, ended joints drop theirs.
+        self.joint_seed_next.clear();
+        let mut constraint_index = 0;
+        for (joint_id, _) in self.joints.iter() {
+            if let Some(constraint) = self.joint_constraints.get(constraint_index).filter(|constraint| constraint.joint == joint_id) {
+                constraint_index += 1;
+                self.joint_seed_next.push(JointSeed::from_rows(joint_id, &constraint.rows));
+                continue;
+            }
+            if let Ok(slot) = self.joint_seed.binary_search_by_key(&joint_id, |seed| seed.joint) {
+                self.joint_seed_next.push(self.joint_seed[slot].clone());
+            }
+        }
+        std::mem::swap(&mut self.joint_seed, &mut self.joint_seed_next);
+
         self.bodies.correct_positions(&self.collisions, &self.config);
+        self.bodies.correct_joint_positions(&self.joint_constraints, &self.config);
 
         for (id, body) in self.bodies.iter_mut() {
             if !body.mobility.is_dynamic() || body.resting {
@@ -1420,6 +1466,206 @@ mod tests {
         let json = serde_json::to_string(&world).unwrap();
         let mut restored: World<()> = serde_json::from_str(&json).unwrap();
         assert_eq!(restored.joints().count(), 1);
+        for _ in 0..10 {
+            world.step(STEP);
+            restored.step(STEP);
+        }
+        for ((id_a, body_a), (id_b, body_b)) in world.bodies().zip(restored.bodies()) {
+            assert_eq!(id_a, id_b);
+            assert_eq!(body_a, body_b);
+        }
+    }
+
+    #[test]
+    fn rigid_joint_moves_pair_as_one() {
+        // the weld pulls the anchors coincident, holds the captured
+        // angle and carries external impulses as one body
+        let mut world = World::default();
+        let a = world.insert(dynamic_circle(0.0, 10.0, 0.0));
+        let b = world.insert(dynamic_circle(30.0, 10.0, 0.0));
+        let joint = world.insert_joint(Joint::new(a, Vec2::new(0.0, 0.0), b, Vec2::new(0.0, 0.0), JointKind::Rigid));
+        for _ in 0..60 {
+            world.step(STEP);
+        }
+        let distance = world.joint(joint).unwrap().world_distance(&world).unwrap().as_f64();
+        // converges to the slop boundary — correction stops under
+        // `SolverConfig::slop` so the weld does not micro-jitter
+        assert!(distance < 0.6, "anchor gap {distance}");
+        let center_a = world.body(a).unwrap().position;
+        world.apply_impulse(a, Impulse::new(50.0, 0.0), center_a);
+        for _ in 0..60 {
+            world.step(STEP);
+        }
+        let va = world.body(a).unwrap().velocity.x;
+        let vb = world.body(b).unwrap().velocity.x;
+        assert!((va - vb).abs() < 1.0, "va {va} vb {vb}");
+        let distance = world.joint(joint).unwrap().world_distance(&world).unwrap().as_f64();
+        assert!(distance < 0.6, "anchor gap after impulse {distance}");
+    }
+
+    #[test]
+    fn hinge_locks_anchor_frees_rotation() {
+        // off-center anchors coincident at insert — the dynamic side
+        // swings around the hinge point, its angle free to grow
+        let mut world = World::default();
+        let pivot = world.insert(Body::static_body(Collider::from(Circle::new(5.0).unwrap()), material(0.0)));
+        let arm = world.insert(dynamic_circle(20.0, 10.0, 0.0));
+        let joint = world.insert_joint(Joint::new(pivot, Vec2::new(10.0, 0.0), arm, Vec2::new(-10.0, 0.0), JointKind::Hinge));
+        world.body_mut(arm).unwrap().velocity = Vec2::new(0.0, 60.0);
+        for _ in 0..40 {
+            world.step(STEP);
+        }
+        let distance = world.joint(joint).unwrap().world_distance(&world).unwrap().as_f64();
+        assert!(distance < 1.0, "hinge anchor gap {distance}");
+        assert!(world.body(arm).unwrap().angle.as_f64().abs() > 0.3, "rotation stays free");
+    }
+
+    #[test]
+    fn slide_rail_locks_normal_and_rotation() {
+        // a rail along world-x: along-axis motion is free, the
+        // perpendicular separation holds the captured offset and the
+        // relative angle stays locked
+        let mut world = World::default();
+        let rail = world.insert(Body::static_body(Collider::from(Circle::new(5.0).unwrap()), material(0.0)));
+        let rider = world.insert(dynamic_circle(0.0, 10.0, 0.0));
+        world.body_mut(rider).unwrap().position = Vec2::new(0.0, 15.0);
+        world.insert_joint(Joint::new(
+            rail,
+            Vec2::new(0.0, 0.0),
+            rider,
+            Vec2::new(0.0, 0.0),
+            JointKind::Slide { axis: RotationRad::ZERO },
+        ));
+        let rider_body = world.body_mut(rider).unwrap();
+        rider_body.velocity = Vec2::new(50.0, -30.0);
+        rider_body.angular_velocity = Radians::new(1.0);
+        for _ in 0..80 {
+            world.step(STEP);
+        }
+        let body = world.body(rider).unwrap();
+        assert!(body.position.x > 40.0, "along-axis is free, x {}", body.position.x);
+        assert!((body.position.y - 15.0).abs() < 1.5, "rail offset holds, y {}", body.position.y);
+        assert!(body.angular_velocity.as_f64().abs() < 0.1, "rotation locked, ω {}", body.angular_velocity.as_f64());
+        assert!(body.angle.as_f64().abs() < 0.2, "angle returns to captured, {}", body.angle.as_f64());
+    }
+
+    #[test]
+    fn distance_joint_only_bites_outside_band() {
+        // slack inside the band — no force, bodies stay put
+        let mut world = World::default();
+        let a = world.insert(dynamic_circle(0.0, 5.0, 0.0));
+        let b = world.insert(dynamic_circle(10.0, 5.0, 0.0));
+        world.insert_joint(Joint::new(
+            a,
+            Vec2::new(0.0, 0.0),
+            b,
+            Vec2::new(0.0, 0.0),
+            JointKind::Distance {
+                min: Distance::new(5.0),
+                max: Distance::new(15.0),
+            },
+        ));
+        for _ in 0..30 {
+            world.step(STEP);
+        }
+        assert_eq!(world.body(a).unwrap().position.x, 0.0);
+        assert_eq!(world.body(b).unwrap().position.x, 10.0);
+
+        // beyond max — pulled back toward the band edge
+        let mut world = World::default();
+        let a = world.insert(dynamic_circle(0.0, 5.0, 0.0));
+        let b = world.insert(dynamic_circle(25.0, 5.0, 0.0));
+        let joint = world.insert_joint(Joint::new(
+            a,
+            Vec2::new(0.0, 0.0),
+            b,
+            Vec2::new(0.0, 0.0),
+            JointKind::Distance {
+                min: Distance::new(5.0),
+                max: Distance::new(15.0),
+            },
+        ));
+        for _ in 0..120 {
+            world.step(STEP);
+        }
+        let distance = world.joint(joint).unwrap().world_distance(&world).unwrap().as_f64();
+        assert!((distance - 15.0).abs() < 1.5, "leash dist {distance}");
+
+        // below min — pushed apart to the band edge
+        let mut world = World::default();
+        let a = world.insert(dynamic_circle(0.0, 5.0, 0.0));
+        let b = world.insert(dynamic_circle(2.0, 5.0, 0.0));
+        let joint = world.insert_joint(Joint::new(
+            a,
+            Vec2::new(0.0, 0.0),
+            b,
+            Vec2::new(0.0, 0.0),
+            JointKind::Distance {
+                min: Distance::new(5.0),
+                max: Distance::new(15.0),
+            },
+        ));
+        for _ in 0..120 {
+            world.step(STEP);
+        }
+        let distance = world.joint(joint).unwrap().world_distance(&world).unwrap().as_f64();
+        assert!((distance - 5.0).abs() < 1.5, "push dist {distance}");
+    }
+
+    #[test]
+    fn satisfied_rigid_pair_sleeps() {
+        // error ≈ 0 and both resting — the joint skips building and
+        // the pair keeps sleeping (the rest rule)
+        let mut world = World::default();
+        let a = world.insert(dynamic_circle(0.0, 10.0, 0.0));
+        let b = world.insert(dynamic_circle(0.0, 10.0, 0.0));
+        world.body_mut(a).unwrap().resting = true;
+        world.body_mut(b).unwrap().resting = true;
+        world.insert_joint(Joint::new(a, Vec2::new(0.0, 0.0), b, Vec2::new(0.0, 0.0), JointKind::Rigid));
+        world.step(STEP);
+        assert!(world.body(a).unwrap().resting);
+        assert!(world.body(b).unwrap().resting);
+    }
+
+    #[test]
+    fn kinematic_driver_wakes_joint_partner() {
+        // a moving kinematic endpoint always rebuilds the constraint —
+        // the dynamic side wakes and follows
+        let mut world = World::default();
+        let driver = world.insert(Body::kinematic(Collider::from(Circle::new(5.0).unwrap()), material(0.0)));
+        let follower = world.insert(dynamic_circle(20.0, 10.0, 0.0));
+        world.body_mut(driver).unwrap().velocity = Vec2::new(100.0, 0.0);
+        world.body_mut(follower).unwrap().resting = true;
+        world.insert_joint(Joint::new(
+            driver,
+            Vec2::new(0.0, 0.0),
+            follower,
+            Vec2::new(0.0, 0.0),
+            JointKind::Distance {
+                min: Distance::ZERO,
+                max: Distance::new(10.0),
+            },
+        ));
+        for _ in 0..30 {
+            world.step(STEP);
+        }
+        assert!(!world.body(follower).unwrap().resting);
+        assert!(world.body(follower).unwrap().position.x > 20.0);
+    }
+
+    #[test]
+    fn joint_seeds_survive_serde() {
+        // tensioned joint → serialize → the accumulated row impulses
+        // ride along — the replayed world steps bit-identically
+        let mut world = World::default();
+        let a = world.insert(dynamic_circle(0.0, 10.0, 0.0));
+        let b = world.insert(dynamic_circle(30.0, 10.0, 0.0));
+        world.insert_joint(Joint::new(a, Vec2::new(0.0, 0.0), b, Vec2::new(0.0, 0.0), JointKind::Rigid));
+        for _ in 0..5 {
+            world.step(STEP);
+        }
+        let json = serde_json::to_string(&world).unwrap();
+        let mut restored: World<()> = serde_json::from_str(&json).unwrap();
         for _ in 0..10 {
             world.step(STEP);
             restored.step(STEP);
