@@ -1,3 +1,5 @@
+use crate::CircleOverlap;
+use crate::Distance;
 use crate::Rect;
 use crate::Vec2;
 use serde::Deserialize;
@@ -62,6 +64,23 @@ impl<U> Circle<U, f64> {
     /// alone does not count (`distance < r1 + r2`).
     pub fn overlaps(&self, other: &Self) -> bool {
         self.center.distance_f64(&other.center) < self.radius + other.radius
+    }
+
+    /// The overlap of the two disks - direction, depth and deepest
+    /// point of the lens-shaped intersection. `None` when the disks
+    /// do not share interior points (a boundary touch is no overlap).
+    pub fn overlap(&self, other: &Self) -> Option<CircleOverlap<U>> {
+        let delta = other.center - self.center;
+        let distance_squared = delta.x * delta.x + delta.y * delta.y;
+        let radius_sum = self.radius + other.radius;
+        if distance_squared >= radius_sum * radius_sum {
+            return None;
+        }
+        let distance = distance_squared.sqrt();
+        let normal = if distance < 1e-9 { Vec2::new(1.0, 0.0) } else { delta / distance };
+        let depth = Distance::new(radius_sum - distance);
+        let point = self.center + normal * (self.radius - depth.as_f64() * 0.5);
+        Some(CircleOverlap { normal, depth, point })
     }
 
     /// The axis-aligned square fully containing the disk
