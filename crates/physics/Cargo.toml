@@ -26,3 +26,6 @@ smearor-commons-geometry.workspace = true
 smearor-commons-timing = { workspace = true, optional = true }
 thiserror.workspace = true
 zvariant = { workspace = true, optional = true }
+
+[dev-dependencies]
+serde_json = { workspace = true, features = ["float_roundtrip"] }

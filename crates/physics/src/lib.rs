@@ -52,6 +52,7 @@ pub use collider::Collider;
 pub use collider::Convex;
 pub use collider::Obb;
 pub use contact::Contact;
+pub(crate) use contact::ContactCache;
 pub use contact::ContactKind;
 pub use contact::PenetrationDepth;
 pub use error::PhysicsError;

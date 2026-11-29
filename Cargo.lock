@@ -2493,6 +2493,7 @@ dependencies = [
  "async-graphql",
  "schemars",
  "serde",
+ "serde_json",
  "smearor-commons-geometry",
  "smearor-commons-timing",
  "thiserror 2.0.21",

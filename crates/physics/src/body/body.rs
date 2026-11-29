@@ -30,8 +30,14 @@ pub struct Body<U = ()> {
     pub mobility: Mobility,
     /// World-space center.
     pub position: Vec2<U>,
+    /// Center at the previous step — the `prev → cur` interpolation
+    /// source for render smoothing under fixed timesteps.
+    pub prev_position: Vec2<U>,
     /// Pose rotation — the single source of collider orientation.
     pub angle: RotationRad,
+    /// Rotation at the previous step — the `prev → cur`
+    /// interpolation source.
+    pub prev_angle: RotationRad,
     /// Linear velocity (`U` per second).
     pub velocity: Velocity<U>,
     /// Angular velocity (rad/s).
@@ -74,7 +80,9 @@ impl<U> Body<U> {
         Self {
             mobility,
             position: Vec2::new(0.0, 0.0),
+            prev_position: Vec2::new(0.0, 0.0),
             angle: RotationRad::ZERO,
+            prev_angle: RotationRad::ZERO,
             velocity: Vec2::new(0.0, 0.0),
             angular_velocity: Radians::ZERO,
             collider,

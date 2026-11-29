@@ -5,6 +5,7 @@ use crate::Body;
 use crate::BodyArena;
 use crate::BodyId;
 use crate::Contact;
+use crate::ContactCache;
 use crate::ContactKind;
 use crate::Impulse;
 use crate::KinematicState;
@@ -18,6 +19,8 @@ use serde::Serialize;
 use smearor_commons_geometry::Radians;
 use smearor_commons_geometry::RotationRad;
 use smearor_commons_geometry::Vec2;
+#[cfg(feature = "timing")]
+use smearor_commons_timing::FixedTimestep;
 use std::time::Duration;
 
 /// The simulation world in unit `U` — typically `Pixels` for board
@@ -33,12 +36,20 @@ pub struct World<U = ()> {
     /// The generational body arena — tombstoned slots keep the
     /// `BodyId` order stable across [`World::remove`].
     bodies: BodyArena<U>,
-    /// Contacts of the last [`World::step`].
+    /// Contacts of the last [`World::step`] — a transient step
+    /// output, not snapshot state.
+    #[serde(skip)]
     contacts: Vec<Contact<U>>,
-    /// Bodies that settled during the last [`World::step`].
+    /// Bodies that settled during the last [`World::step`] —
+    /// a transient step output.
+    #[serde(skip)]
     rested: Vec<BodyId>,
     /// Solver tuning constants.
     config: SolverConfig,
+    /// The contact-pair lifecycle tracker — transient event state,
+    /// so a freshly loaded world reports existing pairs as `Began`.
+    #[serde(skip)]
+    cache: ContactCache<U>,
 }
 
 impl<U> World<U> {
@@ -50,6 +61,7 @@ impl<U> World<U> {
             contacts: Vec::new(),
             rested: Vec::new(),
             config,
+            cache: ContactCache::new(),
         }
     }
 
@@ -62,8 +74,8 @@ impl<U> World<U> {
     }
 
     /// Removes a body, tombstoning its slot — the `BodyId` order of
-    /// the survivors does not move. (Once the contact cache lands in
-    /// P3, live contacts of the removed body emit `Ended` here.)
+    /// the survivors does not move. Live contacts of the removed
+    /// body emit one [`ContactKind::Ended`] at the next step.
     pub fn remove(&mut self, id: BodyId) -> Option<Body<U>> {
         self.bodies.remove(id)
     }
@@ -107,6 +119,8 @@ impl<U> World<U> {
         self.rested.clear();
 
         for (_, body) in self.bodies.iter_mut() {
+            body.prev_position = body.position;
+            body.prev_angle = body.angle;
             match body.mobility {
                 Mobility::Kinematic => {
                     body.position += body.velocity * dt;
@@ -124,12 +138,13 @@ impl<U> World<U> {
         }
 
         let mut collisions = Vec::new();
+        let mut fresh = Vec::new();
         for (a, b) in solver::pairs(self.bodies.slots()) {
             let (Some(a_body), Some(b_body)) = (self.bodies.at(a), self.bodies.at(b)) else {
                 continue;
             };
             if let Some(collision) = solver::collide(a, a_body, b, b_body) {
-                self.contacts.push(Contact {
+                fresh.push(Contact {
                     pair: (self.bodies.id_at(a), self.bodies.id_at(b)),
                     kind: ContactKind::Began,
                     normal: collision.normal,
@@ -139,6 +154,7 @@ impl<U> World<U> {
                 collisions.push(collision);
             }
         }
+        self.contacts = self.cache.update(fresh);
 
         for _ in 0..self.config.iterations.as_u32() {
             self.bodies.resolve_velocities(&collisions, &self.config);
@@ -165,10 +181,28 @@ impl<U> World<U> {
         }
     }
 
+    /// Frame-time in → fixed sim steps via
+    /// [`FixedTimestep`]: pushes `frame_dt` into the accumulator and
+    /// runs every due tick through [`World::step`]. Returns the steps
+    /// run; `timestep.alpha()` is the render-interpolation weight for
+    /// `prev_position`/`prev_angle` → current pose. The
+    /// `MAX_TICKS`-cap inherits `timing`'s spiral-of-death guard.
+    #[cfg(feature = "timing")]
+    pub fn step_with(&mut self, timestep: &mut FixedTimestep, frame_dt: Duration) -> u32
+    where
+        U: Copy,
+    {
+        let ticks = timestep.push(frame_dt);
+        for _ in 0..ticks {
+            self.step(timestep.tick());
+        }
+        ticks
+    }
+
     /// Contacts of the last [`World::step`] — consumer events for
-    /// sounds, bump animations and clamp policies. Every hit is
-    /// reported as [`ContactKind::Began`] until the contact cache
-    /// lands in P3.
+    /// sounds, bump animations and clamp policies. The contact cache
+    /// stamps every hit as `Began`/`Persisted`/`Ended` — `Ended`
+    /// events carry the last manifold so separations can be drawn.
     pub fn contacts(&self) -> impl Iterator<Item = &Contact<U>> {
         self.contacts.iter()
     }
@@ -612,5 +646,201 @@ mod tests {
             assert_eq!(body_a.angle, body_b.angle);
             assert_eq!(body_a.angular_velocity, body_b.angular_velocity);
         }
+    }
+
+    #[test]
+    fn contact_lifecycle() {
+        let mut world = World::default();
+        let a = world.insert(dynamic_circle(0.0, 10.0, 0.0));
+        let b = world.insert(dynamic_circle(15.0, 10.0, 0.0));
+        world.step(STEP);
+        assert_eq!(
+            world.contacts().map(|contact| (contact.pair, contact.kind)).collect::<Vec<_>>(),
+            vec![((a, b), ContactKind::Began)]
+        );
+        // still touching → the kept pair is a Persisted, not a new Began
+        world.step(STEP);
+        assert_eq!(
+            world.contacts().map(|contact| (contact.pair, contact.kind)).collect::<Vec<_>>(),
+            vec![((a, b), ContactKind::Persisted)]
+        );
+        // separated → exactly one Ended carrying the last manifold
+        world.body_mut(b).unwrap().position = Vec2::new(100.0, 0.0);
+        world.step(STEP);
+        let ended = world.contacts().map(|contact| (contact.pair, contact.kind)).collect::<Vec<_>>();
+        assert_eq!(ended, vec![((a, b), ContactKind::Ended)]);
+        assert!(!world.contacts().next().unwrap().points.is_empty());
+        // and then silence — no repeated Ended
+        world.step(STEP);
+        assert!(world.contacts().next().is_none());
+    }
+
+    #[test]
+    fn contact_cache_recollides() {
+        let mut world = World::default();
+        let a = world.insert(dynamic_circle(0.0, 10.0, 0.0));
+        let b = world.insert(dynamic_circle(15.0, 10.0, 0.0));
+        world.step(STEP);
+        world.body_mut(b).unwrap().position = Vec2::new(100.0, 0.0);
+        world.step(STEP);
+        world.step(STEP);
+        // recollision after the cached Ended is a fresh Began
+        world.body_mut(b).unwrap().position = Vec2::new(15.0, 0.0);
+        world.step(STEP);
+        assert_eq!(
+            world.contacts().map(|contact| (contact.pair, contact.kind)).collect::<Vec<_>>(),
+            vec![((a, b), ContactKind::Began)]
+        );
+    }
+
+    #[test]
+    fn remove_emits_ended() {
+        let mut world = World::default();
+        let a = world.insert(dynamic_circle(0.0, 10.0, 0.0));
+        let b = world.insert(dynamic_circle(15.0, 10.0, 0.0));
+        world.step(STEP);
+        world.remove(b);
+        // the removed body's live contact emits exactly one Ended
+        world.step(STEP);
+        assert_eq!(
+            world.contacts().map(|contact| (contact.pair, contact.kind)).collect::<Vec<_>>(),
+            vec![((a, b), ContactKind::Ended)]
+        );
+        world.step(STEP);
+        assert!(world.contacts().next().is_none());
+    }
+
+    #[test]
+    fn contact_order_deterministic() {
+        fn scenario() -> World<()> {
+            let mut world = World::default();
+            world.insert(dynamic_circle(0.0, 10.0, 0.0));
+            world.insert(dynamic_circle(15.0, 10.0, 0.0));
+            let c = world.insert(dynamic_circle(25.0, 10.0, 0.0));
+            let d = world.insert(dynamic_circle(500.0, 10.0, 0.0));
+            world.body_mut(d).unwrap().velocity = Vec2::new(-200.0, 0.0);
+            world.step(STEP);
+            world.remove(c);
+            world.step(STEP);
+            world
+        }
+        let first = scenario();
+        let second = scenario();
+        // contacts are sorted by the canonical pair — identical runs
+        // produce identical event lists
+        let kinds = |world: &World<()>| world.contacts().map(|contact| (contact.pair, contact.kind)).collect::<Vec<_>>();
+        assert_eq!(kinds(&first), kinds(&second));
+        let pairs = first.contacts().map(|contact| contact.pair).collect::<Vec<_>>();
+        let mut sorted = pairs.clone();
+        sorted.sort();
+        assert_eq!(pairs, sorted);
+    }
+
+    #[test]
+    fn rested_fires_once() {
+        let mut world = World::new(config(2));
+        let body = world.insert(dynamic_circle(0.0, 10.0, 0.0));
+        world.body_mut(body).unwrap().velocity = Vec2::new(1.0, 0.0);
+        world.step(STEP);
+        assert!(world.rested().next().is_none());
+        // the flank fires exactly once when resting flips
+        world.step(STEP);
+        assert_eq!(world.rested().collect::<Vec<_>>(), vec![body]);
+        // sustained rest reports nothing further
+        world.step(STEP);
+        assert!(world.rested().next().is_none());
+        // wake → settle again → the flank fires again
+        world.apply_impulse(body, Vec2::new(1.0, 0.0), world.body(body).unwrap().position);
+        world.step(STEP);
+        world.step(STEP);
+        assert_eq!(world.rested().collect::<Vec<_>>(), vec![body]);
+    }
+
+    #[cfg(feature = "timing")]
+    #[test]
+    fn step_with_runs_fixed_ticks() {
+        use smearor_commons_timing::FixedTimestep;
+        let mut world = World::default();
+        let body = world.insert(dynamic_circle(0.0, 1.0, 0.0));
+        world.body_mut(body).unwrap().velocity = Vec2::new(100.0, 0.0);
+        let mut timestep = FixedTimestep::new(STEP);
+        // 40 ms at 16 ms ticks → two steps plus leftover
+        assert_eq!(world.step_with(&mut timestep, Duration::from_millis(40)), 2);
+        assert!((world.body(body).unwrap().position.x - 3.2).abs() < EPSILON);
+        // a stalled frame caps at MAX_TICKS instead of spiraling
+        assert_eq!(world.step_with(&mut timestep, Duration::from_secs(1)), FixedTimestep::MAX_TICKS);
+    }
+
+    #[cfg(feature = "timing")]
+    #[test]
+    fn frame_partition_invariant() {
+        use smearor_commons_timing::FixedTimestep;
+        fn run(frames: &[u64]) -> World<()> {
+            let mut world = World::default();
+            let body = world.insert(dynamic_circle(0.0, 1.0, 0.0));
+            world.body_mut(body).unwrap().velocity = Vec2::new(100.0, 20.0);
+            let mut timestep = FixedTimestep::new(STEP);
+            for millis in frames {
+                world.step_with(&mut timestep, Duration::from_millis(*millis));
+            }
+            world
+        }
+        // the same sim time in different frame splits runs the same
+        // ticks → bit-identical poses
+        let split = run(&[16, 16, 16]);
+        let whole = run(&[48]);
+        for ((_, body_a), (_, body_b)) in split.bodies().zip(whole.bodies()) {
+            assert_eq!(body_a.position, body_b.position);
+            assert_eq!(body_a.velocity, body_b.velocity);
+        }
+    }
+
+    #[test]
+    fn serde_world_roundtrip() {
+        let mut world = World::default();
+        let a = world.insert(dynamic_circle(0.0, 10.0, 0.5));
+        let b = world.insert(dynamic_obb(15.0, Vec2::new(8.0, 6.0), 0.3));
+        world.body_mut(a).unwrap().velocity = Vec2::new(50.0, 10.0);
+        world.body_mut(a).unwrap().angular_velocity = Radians::new(0.5);
+        world.body_mut(b).unwrap().angle = RotationRad::new(0.3);
+        world.step(STEP);
+        let json = serde_json::to_string(&world).unwrap();
+        let mut restored: World<()> = serde_json::from_str(&json).unwrap();
+        // ids, poses and velocities survive the roundtrip untouched
+        for ((id_a, body_a), (id_b, body_b)) in world.bodies().zip(restored.bodies()) {
+            assert_eq!(id_a, id_b);
+            assert_eq!(body_a.position, body_b.position);
+            assert_eq!(body_a.velocity, body_b.velocity);
+            assert_eq!(body_a.angle, body_b.angle);
+            assert_eq!(body_a.angular_velocity, body_b.angular_velocity);
+        }
+        assert!(restored.body(a).is_some());
+        // and the simulation continues bit-identically
+        world.step(STEP);
+        restored.step(STEP);
+        for ((_, body_a), (_, body_b)) in world.bodies().zip(restored.bodies()) {
+            assert_eq!(body_a.position, body_b.position);
+            assert_eq!(body_a.velocity, body_b.velocity);
+        }
+    }
+
+    #[test]
+    fn serde_restores_tombstones() {
+        let mut world = World::default();
+        let a = world.insert(dynamic_circle(0.0, 10.0, 0.0));
+        let b = world.insert(dynamic_circle(50.0, 10.0, 0.0));
+        let c = world.insert(dynamic_circle(100.0, 10.0, 0.0));
+        world.remove(b);
+        let json = serde_json::to_string(&world).unwrap();
+        let mut restored: World<()> = serde_json::from_str(&json).unwrap();
+        // the stale id stays dead and the tombstoned slot is reused
+        // with the same bumped generation
+        assert!(restored.body(b).is_none());
+        assert_eq!(restored.bodies().map(|(id, _)| id).collect::<Vec<_>>(), vec![a, c]);
+        let fresh = restored.insert(dynamic_circle(200.0, 10.0, 0.0));
+        assert_eq!(fresh.index(), b.index());
+        assert_ne!(fresh, b);
+        let expected = world.insert(dynamic_circle(200.0, 10.0, 0.0));
+        assert_eq!(fresh, expected);
     }
 }
