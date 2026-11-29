@@ -19,9 +19,11 @@ pub(crate) struct PolygonContact<U> {
     pub(crate) normal: Vec2<U>,
     /// Penetration depth in units `U`.
     pub(crate) depth: PenetrationDepth,
-    /// Contact points in world space — 1–2 support points of the
-    /// incident feature.
-    pub(crate) points: Vec<Vec2<U>>,
+    /// Contact points in world space — the first `count` entries
+    /// are the 1–2 support points of the incident feature.
+    pub(crate) points: [Vec2<U>; 2],
+    /// How many entries of `points` are valid — 1–2 by convention.
+    pub(crate) count: usize,
 }
 
 /// The scalar interval a polygon covers on a SAT axis — in unit `U`,
@@ -69,7 +71,8 @@ pub(crate) fn sat<U: Copy>(a: &Polygon<U>, b: &Polygon<U>, center_a: Vec2<U>, ce
     Some(PolygonContact {
         normal,
         depth: PenetrationDepth::new(min_overlap.as_f64()),
-        points: incident,
+        points: incident.0,
+        count: incident.1,
     })
 }
 
@@ -101,7 +104,8 @@ pub(crate) fn circle_polygon<U: Copy>(center: Vec2<U>, radius: f64, polygon: &Po
         return Some(PolygonContact {
             normal: -best_outward,
             depth,
-            points: vec![point],
+            points: [point, point],
+            count: 1,
         });
     }
     let closest = closest_point(center, polygon)?;
@@ -114,7 +118,8 @@ pub(crate) fn circle_polygon<U: Copy>(center: Vec2<U>, radius: f64, polygon: &Po
     Some(PolygonContact {
         normal,
         depth: PenetrationDepth::new(radius - distance),
-        points: vec![closest],
+        points: [closest, closest],
+        count: 1,
     })
 }
 
@@ -139,8 +144,8 @@ fn project<U>(polygon: &Polygon<U>, axis: Vec2<U>) -> Interval<U> {
 }
 
 /// The 1–2 endpoints of the edge of `polygon` most facing `normal`
-/// (the incident edge, no clipping).
-fn incident_edge<U: Copy>(polygon: &Polygon<U>, normal: Vec2<U>) -> Vec<Vec2<U>> {
+/// (the incident edge, no clipping) as array plus valid count.
+fn incident_edge<U: Copy>(polygon: &Polygon<U>, normal: Vec2<U>) -> ([Vec2<U>; 2], usize) {
     let mut incident = None;
     let mut best_alignment = f64::NEG_INFINITY;
     for segment in polygon.segments() {
@@ -153,7 +158,7 @@ fn incident_edge<U: Copy>(polygon: &Polygon<U>, normal: Vec2<U>) -> Vec<Vec2<U>>
             incident = Some(segment);
         }
     }
-    incident.map_or_else(Vec::new, |segment| vec![segment.from, segment.to])
+    incident.map_or(([Vec2::new(0.0, 0.0); 2], 0), |segment| ([segment.from, segment.to], 2))
 }
 
 /// The closest boundary point of a polygon to `point`.

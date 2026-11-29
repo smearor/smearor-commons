@@ -24,9 +24,14 @@ impl<U> Solver<U> for BodyArena<U> {
     /// Resting bodies that receive an impulse over the rest threshold
     /// wake; under it they re-freeze at `v = ω = 0` — a light brush
     /// does not disturb a settled card.
-    fn resolve_velocities(&mut self, collisions: &[Collision<U>], config: &SolverConfig) {
+    ///
+    /// Returns whether any impulse was applied — a pass without one
+    /// is converged (no contact is approaching), so `World::step`
+    /// stops iterating early instead of running all `iterations`.
+    fn resolve_velocities(&mut self, collisions: &[Collision<U>], config: &SolverConfig) -> bool {
+        let mut applied = false;
         for collision in collisions {
-            for point in &collision.points {
+            for point in &collision.points[..collision.count] {
                 let Some((a, b)) = self.two_mut(collision.a, collision.b) else {
                     break;
                 };
@@ -45,6 +50,7 @@ impl<U> Solver<U> for BodyArena<U> {
                 }
                 let normal_velocity: f64 = (b.velocity_at(radius_b) - a.velocity_at(radius_a)).dot(&collision.normal);
                 if normal_velocity < 0.0 {
+                    applied = true;
                     let restitution = Material::combined_restitution(&a.material, &b.material).as_f64();
                     let j = -(1.0 + restitution) * normal_velocity / effective_mass;
                     let impulse = collision.normal * j;
@@ -59,6 +65,7 @@ impl<U> Solver<U> for BodyArena<U> {
                 b.settle_or_wake(config.rest_threshold, config.rest_angular_threshold);
             }
         }
+        applied
     }
 
     /// Baumgarte positional correction — pushes overlapping bodies

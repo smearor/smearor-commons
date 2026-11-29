@@ -16,6 +16,7 @@ use crate::solver;
 use crate::solver::Solver;
 use serde::Deserialize;
 use serde::Serialize;
+use smearor_commons_geometry::Polygon;
 use smearor_commons_geometry::Radians;
 use smearor_commons_geometry::RotationRad;
 use smearor_commons_geometry::Vec2;
@@ -50,6 +51,21 @@ pub struct World<U = ()> {
     /// so a freshly loaded world reports existing pairs as `Began`.
     #[serde(skip)]
     cache: ContactCache<U>,
+    /// Broadphase scratch buffers — kept allocated across steps.
+    #[serde(skip)]
+    broad: solver::BroadPhase<U>,
+    /// This step's narrowphase collisions — solver input, not output.
+    #[serde(skip)]
+    collisions: Vec<solver::Collision<U>>,
+    /// Fresh contacts before lifecycle classification — scratch.
+    #[serde(skip)]
+    fresh: Vec<Contact<U>>,
+    /// World polygons memoized per body for the step — scratch.
+    #[serde(skip)]
+    polygons: Vec<Option<Polygon<U>>>,
+    /// Frozen pairs the broadphase skipped — scratch.
+    #[serde(skip)]
+    sleeping: Vec<(BodyId, BodyId)>,
 }
 
 impl<U> World<U> {
@@ -62,6 +78,11 @@ impl<U> World<U> {
             rested: Vec::new(),
             config,
             cache: ContactCache::new(),
+            broad: solver::BroadPhase::new(),
+            collisions: Vec::new(),
+            fresh: Vec::new(),
+            polygons: Vec::new(),
+            sleeping: Vec::new(),
         }
     }
 
@@ -137,29 +158,46 @@ impl<U> World<U> {
             }
         }
 
-        let mut collisions = Vec::new();
-        let mut fresh = Vec::new();
-        for (a, b) in solver::pairs(self.bodies.slots()) {
+        // World polygons are memoized per body — a body in k
+        // candidate pairs expands once, not k times.
+        self.polygons.clear();
+        self.polygons.extend(
+            self.bodies
+                .slots()
+                .iter()
+                .map(|slot| slot.as_ref().and_then(|body| body.collider.polygon(body.position, body.angle))),
+        );
+
+        self.collisions.clear();
+        self.fresh.clear();
+        self.sleeping.clear();
+        let (candidates, sleeping) = self.broad.pairs(self.bodies.slots());
+        for &(a, b) in candidates {
             let (Some(a_body), Some(b_body)) = (self.bodies.at(a), self.bodies.at(b)) else {
                 continue;
             };
-            if let Some(collision) = solver::collide(a, a_body, b, b_body) {
-                fresh.push(Contact {
+            if let Some(collision) = solver::collide(a, a_body, self.polygons[a.as_usize()].as_ref(), b, b_body, self.polygons[b.as_usize()].as_ref()) {
+                self.fresh.push(Contact {
                     pair: (self.bodies.id_at(a), self.bodies.id_at(b)),
                     kind: ContactKind::Began,
                     normal: collision.normal,
-                    points: collision.points.clone(),
+                    points: collision.points[..collision.count].to_vec(),
                     depth: collision.depth,
                 });
-                collisions.push(collision);
+                self.collisions.push(collision);
             }
         }
-        self.contacts = self.cache.update(fresh);
+        for &(a, b) in sleeping {
+            self.sleeping.push((self.bodies.id_at(a), self.bodies.id_at(b)));
+        }
+        self.cache.update(&mut self.fresh, &self.sleeping, &mut self.contacts);
 
         for _ in 0..self.config.iterations.as_u32() {
-            self.bodies.resolve_velocities(&collisions, &self.config);
+            if !self.bodies.resolve_velocities(&self.collisions, &self.config) {
+                break;
+            }
         }
-        self.bodies.correct_positions(&collisions, &self.config);
+        self.bodies.correct_positions(&self.collisions, &self.config);
 
         for (id, body) in self.bodies.iter_mut() {
             if !body.mobility.is_dynamic() || body.resting {
@@ -842,5 +880,70 @@ mod tests {
         assert_ne!(fresh, b);
         let expected = world.insert(dynamic_circle(200.0, 10.0, 0.0));
         assert_eq!(fresh, expected);
+    }
+
+    #[test]
+    fn resting_pair_stays_persisted() {
+        // overlap 0.3 ≤ slop — no Baumgarte push, the pair freezes in
+        // contact: the broadphase skips the sleeping pair and the
+        // cache must keep it Persisted, not flap it to Ended
+        let mut world = World::new(config(2));
+        let a = world.insert(dynamic_circle(0.0, 10.0, 0.0));
+        let b = world.insert(dynamic_circle(19.7, 10.0, 0.0));
+        for _ in 0..4 {
+            world.step(STEP);
+        }
+        assert!(world.body(a).unwrap().resting && world.body(b).unwrap().resting);
+        for _ in 0..4 {
+            world.step(STEP);
+            assert_eq!(
+                world.contacts().map(|contact| (contact.pair, contact.kind)).collect::<Vec<_>>(),
+                vec![((a, b), ContactKind::Persisted)]
+            );
+        }
+    }
+
+    #[test]
+    fn woken_resting_pair_resolves() {
+        // a waking body is not sleepable — the pair re-enters the
+        // narrowphase and resolves like any live contact
+        let mut world = World::new(config(2));
+        let a = world.insert(dynamic_circle(0.0, 10.0, 0.0));
+        let b = world.insert(dynamic_circle(19.7, 10.0, 0.0));
+        for _ in 0..4 {
+            world.step(STEP);
+        }
+        world.apply_impulse(a, Vec2::new(5.0, 0.0), world.body(a).unwrap().position);
+        world.step(STEP);
+        // the impulse pushed a toward b — a live Persisted contact
+        assert!(!world.body(a).unwrap().resting);
+        assert_eq!(
+            world.contacts().map(|contact| (contact.pair, contact.kind)).collect::<Vec<_>>(),
+            vec![((a, b), ContactKind::Persisted)]
+        );
+        // and it decelerates against b, so the solver actually ran
+        assert!(world.body(a).unwrap().velocity.x < 5.0);
+    }
+
+    #[test]
+    fn teleported_resting_body_ends_contact() {
+        // an external pose change marks the sleeping pair dirty — the
+        // pair re-enters the broadphase and the separation emits one
+        // Ended instead of a stale Persisted
+        let mut world = World::new(config(2));
+        let a = world.insert(dynamic_circle(0.0, 10.0, 0.0));
+        let b = world.insert(dynamic_circle(19.7, 10.0, 0.0));
+        for _ in 0..4 {
+            world.step(STEP);
+        }
+        assert!(world.body(a).unwrap().resting && world.body(b).unwrap().resting);
+        world.body_mut(b).unwrap().position = Vec2::new(500.0, 0.0);
+        world.step(STEP);
+        assert_eq!(
+            world.contacts().map(|contact| (contact.pair, contact.kind)).collect::<Vec<_>>(),
+            vec![((a, b), ContactKind::Ended)]
+        );
+        world.step(STEP);
+        assert!(world.contacts().next().is_none());
     }
 }

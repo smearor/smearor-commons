@@ -18,6 +18,7 @@ pub use iterations::Iterations;
 pub use rest_steps::RestSteps;
 pub use slop::Slop;
 
-pub(crate) use broad_phase::pairs;
+pub(crate) use broad_phase::BroadPhase;
+pub(crate) use narrow_phase::Collision;
 pub(crate) use narrow_phase::collide;
 pub(crate) use solver::Solver;

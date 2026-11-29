@@ -30,40 +30,60 @@ impl<U> ContactCache<U> {
         Self { known: BTreeMap::new() }
     }
 
-    /// Classifies this step's `fresh` contacts and returns the full
-    /// event list, sorted by pair: `Began` for new pairs, `Persisted`
-    /// for kept ones (fresh manifold), plus one `Ended` per cached
-    /// pair that did not hit — carrying its last manifold so the
-    /// consumer can draw the separation. The cache keeps only the
-    /// live set: a pair colliding again after `Ended` is a fresh
-    /// `Began`.
-    pub(crate) fn update(&mut self, fresh: Vec<Contact<U>>) -> Vec<Contact<U>>
+    /// Classifies this step's contacts and fills `events` (capacity
+    /// reused across steps) with the full, pair-sorted event list:
+    /// `Began` for new pairs, `Persisted` for kept ones (fresh
+    /// manifold) and for `sleeping` pairs the broadphase skipped
+    /// while frozen (last manifold carried over — identical poses
+    /// would reproduce an identical manifold anyway), plus one
+    /// `Ended` per known pair that neither hit nor slept. The cache
+    /// keeps only the live set: a pair colliding again after `Ended`
+    /// is a fresh `Began`.
+    pub(crate) fn update(&mut self, fresh: &mut Vec<Contact<U>>, sleeping: &[(BodyId, BodyId)], events: &mut Vec<Contact<U>>)
     where
         U: Copy,
     {
-        let mut events = Vec::with_capacity(fresh.len() + self.known.len());
-        let mut next = BTreeMap::new();
-        for mut contact in fresh {
-            contact.kind = if self.known.contains_key(&contact.pair) {
+        debug_assert!(fresh.iter().is_sorted_by_key(|contact| contact.pair), "fresh contacts arrive pair-sorted");
+        debug_assert!(sleeping.is_sorted(), "sleeping pairs arrive pair-sorted");
+        events.clear();
+        // `Ended` candidates first — the check only needs the inputs:
+        // `fresh` and `sleeping` are pair-sorted, so membership is a
+        // binary search, no extra tree structure per step.
+        let ended: Vec<(BodyId, BodyId)> = self
+            .known
+            .keys()
+            .filter(|pair| fresh.binary_search_by(|contact| contact.pair.cmp(pair)).is_err() && sleeping.binary_search(pair).is_err())
+            .copied()
+            .collect();
+        for contact in fresh.drain(..) {
+            let kind = if self.known.contains_key(&contact.pair) {
                 ContactKind::Persisted
             } else {
                 ContactKind::Began
             };
-            next.insert(contact.pair, contact.clone());
+            let contact = Contact { kind, ..contact };
+            self.known.insert(contact.pair, contact.clone());
             events.push(contact);
         }
-        for (pair, last) in &self.known {
-            if !next.contains_key(pair) {
+        for pair in sleeping {
+            if let Some(last) = self.known.get(pair) {
                 events.push(Contact {
                     pair: *pair,
-                    kind: ContactKind::Ended,
+                    kind: ContactKind::Persisted,
                     ..last.clone()
                 });
             }
         }
-        self.known = next;
+        for pair in ended {
+            if let Some(last) = self.known.remove(&pair) {
+                events.push(Contact {
+                    pair,
+                    kind: ContactKind::Ended,
+                    ..last
+                });
+            }
+        }
         events.sort_by_key(|contact| contact.pair);
-        events
     }
 }
 

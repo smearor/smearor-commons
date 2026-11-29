@@ -8,9 +8,11 @@ use crate::solver::narrow_phase::Collision;
 /// Baumgarte positional correction, driven by the collision set the
 /// narrowphase produced for the current step.
 pub(crate) trait Solver<U> {
-    /// Runs `SolverConfig::iterations` sequential-impulse passes over
-    /// `collisions`, updating velocities in place.
-    fn resolve_velocities(&mut self, collisions: &[Collision<U>], config: &SolverConfig);
+    /// One sequential-impulse pass over `collisions`, updating
+    /// velocities in place — `World::step` repeats it up to
+    /// `SolverConfig::iterations` times and stops early once a pass
+    /// applies nothing.
+    fn resolve_velocities(&mut self, collisions: &[Collision<U>], config: &SolverConfig) -> bool;
 
     /// Applies the Baumgarte positional correction pass — pushes
     /// overlapping bodies apart by `β·max(0, depth − slop)`.
