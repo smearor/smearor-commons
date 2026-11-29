@@ -8,11 +8,12 @@ replayable.
 flowchart TD
     s1["Damping &amp; kinematic velocities"] --> s2["Integrate position/angle (snapshot prev)"]
     s2 --> s3["Broadphase: uniform grid + AABB prefilter"]
-    s3 --> s4["Narrowphase: Collision manifolds"]
-    s4 --> s5["Warm start: stored impulses"]
-    s5 --> s6["Sequential impulses (normal + friction)"]
-    s6 --> s7["Baumgarte positional correction"]
-    s7 --> s8["Contact lifecycle &amp; rest bookkeeping"]
+    s3 --> s4["Narrowphase: Collision manifolds (joint pairs filtered)"]
+    s4 --> s5["Warm start: contact + joint seeds"]
+    s5 --> s6["Spring impulses (explicit, once per step)"]
+    s6 --> s7["Iterations: joint rows, then contacts"]
+    s7 --> s8["Baumgarte positional correction (contacts + joints)"]
+    s8 --> s9["Contact lifecycle &amp; rest bookkeeping"]
 ```
 
 ## Broadphase
@@ -94,6 +95,15 @@ Per contact point per iteration (`SolverConfig.iterations` ≈ 8):
   `μ = 0` is a frictionless pair.
 - **Baumgarte** positional correction at `β ≈ 0.2` above the `Slop`
   threshold — linear only, it sinks penetration without adding spin.
+
+[Joints](./joints.md) share the loop: `Rigid`/`Hinge`/`Slide`/
+`Distance` decompose into solver rows (same `K` denominators, same
+accumulated-impulse scheme via `joint_seed`) that run *before* the
+contact pass each iteration — hard contacts keep the last word, and
+the early-out short-circuits on `joints | contacts` together.
+Positional correction handles them too, additionally correcting the
+angular rows `Rigid`/`Slide` carry (angle drift is monotonic, so no
+slop applies — unlike contacts, which stay linear-only).
 
 ## Damping
 

@@ -7,11 +7,12 @@ snapshot is *replayable*: a restored world continues bit-identically.
 
 Serialized: the `BodyArena` **including generations and the free
 list** — `BodyId`s stay stable, tombstones stay tombstones, slot reuse
-replays the same generation bump. Every body's pose, velocities,
-`prev_*`, `resting` flag, collider, material, plus `SolverConfig` and
-the **warm-start seeds** (`WarmSeed` per live pair) — the accumulated
-impulses steer the next steps' dynamics, so the snapshot must carry
-them to continue bit-identically.
+replays the same generation bump — and the `JointArena` the same way.
+Every body's pose, velocities, `prev_*`, `resting` flag, collider,
+material, plus `SolverConfig` and the **warm-start seeds** (`WarmSeed`
+per live pair, `JointSeed` per live joint) — the accumulated impulses
+steer the next steps' dynamics, so the snapshot must carry them to
+continue bit-identically.
 
 Skipped as transient step outputs: `contacts`, `rested`, and the
 `ContactCache` — a pair that was touching before the snapshot

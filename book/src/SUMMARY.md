@@ -66,6 +66,7 @@
 - [Physics](./physics.md)
   - [Bodies](./physics/bodies.md)
   - [Colliders](./physics/colliders.md)
+  - [Joints](./physics/joints.md)
   - [Solver](./physics/solver.md)
   - [Events](./physics/events.md)
   - [Fixed Timestep](./physics/timestep.md)

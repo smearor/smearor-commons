@@ -10,6 +10,9 @@ through a fixed pipeline and reports typed contact events.
   generational `BodyId` arena, rest state
 - [Colliders](./physics/colliders.md) — `Circle`, `Obb` and `Convex`
   colliders, `Material` combine rules
+- [Joints](./physics/joints.md) — `Joint` binds two bodies: `Spring`
+  as an explicit damped force, `Rigid`/`Hinge`/`Slide`/`Distance` as
+  warm-started solver rows, `collide_connected` narrowphase filter
 - [Solver](./physics/solver.md) — the fixed pipeline: uniform-grid
   broadphase with sleeping pairs, SAT narrowphase, warm-started
   sequential impulses with rotation, Coulomb friction, Baumgarte
@@ -26,7 +29,8 @@ flowchart LR
     forces["damping + kinematics"] --> integrate["integrate poses"]
     integrate --> broad["AABB broadphase"]
     broad --> narrow["narrowphase: circle/SAT"]
-    narrow --> impulses["sequential impulses"]
+    narrow --> warm["warm start + spring impulses"]
+    warm --> impulses["sequential impulses: joints + contacts"]
     impulses --> positions["Baumgarte correction"]
     positions --> events["contact lifecycle + rest"]
 ```

@@ -17,6 +17,11 @@ Every collider stores *local extents* and expands to a world-space
 the solver and renderers already share. `aabb(position, angle)` feeds
 the broadphase.
 
+<figure class="diagram">
+  <img src="img/colliders.svg" alt="Three collider miniatures: Circle — a circle with a radius arrow from its center; Obb — an axis-aligned box with half-extent arrows hx and hy and a dashed rotated ghost showing that the world angle lives on Body; Convex — a hexagon with vertices v0 through v5 numbered in CCW order and a winding arrow on the first edge">
+  <figcaption>the three <code>Collider</code> variants — extents are local (yellow arrows); an <code>Obb</code>'s world orientation comes from <code>Body::angle</code>, not the collider</figcaption>
+</figure>
+
 ## Validated constructors
 
 - `Circle::new(radius)` — rejects non-positive radius.
