@@ -119,6 +119,22 @@ impl<U> Mul<f64> for Distance<U> {
     }
 }
 
+/// The schema mirrors the serde wire format: a bare number.
+#[cfg(feature = "schemars")]
+impl<U> schemars::JsonSchema for Distance<U> {
+    fn schema_name() -> std::borrow::Cow<'static, str> {
+        "Distance".into()
+    }
+
+    fn json_schema(generator: &mut schemars::SchemaGenerator) -> schemars::Schema {
+        <f64 as schemars::JsonSchema>::json_schema(generator)
+    }
+
+    fn inline_schema() -> bool {
+        true
+    }
+}
+
 /// `factor * distance` - the mirrored spelling of `distance * factor`.
 impl<U> Mul<Distance<U>> for f64 {
     type Output = Distance<U>;
