@@ -98,7 +98,10 @@ impl<U> World<U> {
     /// 6. Baumgarte positional correction over the contacts.
     /// 7. Rest update — settle counters, `resting` freeze and the
     ///    `rested()` report of this step.
-    pub fn step(&mut self, dt: Duration) {
+    pub fn step(&mut self, dt: Duration)
+    where
+        U: Copy,
+    {
         let dt = dt.as_secs_f64();
         self.contacts.clear();
         self.rested.clear();
@@ -130,7 +133,7 @@ impl<U> World<U> {
                     pair: (self.bodies.id_at(a), self.bodies.id_at(b)),
                     kind: ContactKind::Began,
                     normal: collision.normal,
-                    points: vec![collision.point],
+                    points: collision.points.clone(),
                     depth: collision.depth,
                 });
                 collisions.push(collision);
@@ -182,13 +185,11 @@ impl<U> World<U> {
     /// body wakes.
     pub fn apply_impulse(&mut self, id: BodyId, impulse: Impulse<U>, point: Vec2<U>) {
         let Some(body) = self.body_mut(id) else { return };
-        let inverse_mass = body.mobility.inverse_mass();
-        if inverse_mass == 0.0 {
+        if body.mobility.inverse_mass() == crate::InverseMass::ZERO {
             return;
         }
-        body.velocity += impulse * inverse_mass;
         let lever = point - body.position;
-        body.angular_velocity = body.angular_velocity + Radians::new(body.mobility.inverse_inertia() * lever.cross::<f64>(&impulse));
+        body.apply_impulse_at(impulse, lever);
         body.resting = false;
         body.rest_counter.reset();
     }
@@ -219,11 +220,14 @@ mod tests {
     use super::*;
     use crate::Circle;
     use crate::Collider;
+    use crate::Convex;
     use crate::Damping;
     use crate::Friction;
     use crate::Mass;
     use crate::Material;
     use crate::MomentOfInertia;
+    use crate::Obb;
+    use crate::PhysicsError;
     use crate::RestSteps;
     use smearor_commons_geometry::Fraction;
 
@@ -418,5 +422,195 @@ mod tests {
         // non-kinematic ids are a silent no-op
         world.set_kinematic_state(card, KinematicState::new(Vec2::new(0.0, 0.0), RotationRad::ZERO, Vec2::new(0.0, 0.0), Radians::ZERO));
         assert_ne!(world.body(card).unwrap().position, Vec2::new(0.0, 0.0));
+    }
+
+    fn dynamic_obb(x: f64, half_extents: Vec2<()>, restitution: f64) -> Body<()> {
+        let mut body = Body::dynamic(
+            Mass::new(1.0),
+            MomentOfInertia::new(1.0),
+            Collider::from(Obb::new(half_extents).unwrap()),
+            material(restitution),
+        )
+        .unwrap();
+        body.position = Vec2::new(x, 0.0);
+        body
+    }
+
+    fn hexagon(radius: f64) -> Vec<Vec2<()>> {
+        (0..6)
+            .map(|index| {
+                let angle = std::f64::consts::FRAC_PI_3 * index as f64;
+                Vec2::new(radius * angle.cos(), radius * angle.sin())
+            })
+            .collect()
+    }
+
+    #[test]
+    fn obb_rotated_head_on() {
+        let mut world = World::default();
+        let rotated = world.insert(dynamic_obb(-8.0, Vec2::new(10.0, 10.0), 0.5));
+        world.body_mut(rotated).unwrap().angle = RotationRad::new(std::f64::consts::FRAC_PI_4);
+        world.body_mut(rotated).unwrap().velocity = Vec2::new(100.0, 0.0);
+        let wall = world.insert(Body::static_body(Collider::from(Obb::new(Vec2::new(10.0, 10.0)).unwrap()), material(0.5)));
+        world.body_mut(wall).unwrap().position = Vec2::new(10.0, 0.0);
+        world.step(STEP);
+        // the 45°-corner pokes into the wall face — the impulse
+        // resolves the approach and the eccentric contact spins the box
+        assert!(world.body(rotated).unwrap().velocity.x < 100.0);
+        assert_ne!(world.body(rotated).unwrap().angular_velocity, Radians::ZERO);
+    }
+
+    #[test]
+    fn hexagon_pair() {
+        let mut world = World::default();
+        let hex_a =
+            world.insert(Body::dynamic(Mass::new(1.0), MomentOfInertia::new(1.0), Collider::from(Convex::new(hexagon(10.0)).unwrap()), material(0.0)).unwrap());
+        let hex_b =
+            world.insert(Body::dynamic(Mass::new(1.0), MomentOfInertia::new(1.0), Collider::from(Convex::new(hexagon(10.0)).unwrap()), material(0.0)).unwrap());
+        // flat faces overlap: hex vertex-to-vertex distance is 2R, start at 1.7R
+        world.body_mut(hex_b).unwrap().position = Vec2::new(17.0, 0.0);
+        world.step(Duration::ZERO);
+        assert!(world.contacts().next().is_some());
+        let before = world.body(hex_b).unwrap().position.x - world.body(hex_a).unwrap().position.x;
+        for _ in 0..10 {
+            world.step(STEP);
+        }
+        // the solver pushes the overlapping pair apart
+        assert!(world.body(hex_b).unwrap().position.x - world.body(hex_a).unwrap().position.x > before);
+    }
+
+    #[test]
+    fn friction_caps_tangent() {
+        for friction in [0.0, 1.0] {
+            let mut world = World::<()>::default();
+            let slider = world.insert(
+                Body::dynamic(
+                    Mass::new(1.0),
+                    MomentOfInertia::new(1.0),
+                    Collider::from(Circle::new(10.0).unwrap()),
+                    Material::new(Fraction::ZERO, Friction::new(friction), Damping::ZERO),
+                )
+                .unwrap(),
+            );
+            world.body_mut(slider).unwrap().position = Vec2::new(0.0, 29.0);
+            world.body_mut(slider).unwrap().velocity = Vec2::new(100.0, -10.0);
+            world.insert(Body::static_body(
+                Collider::from(Obb::new(Vec2::new(100.0, 20.0)).unwrap()),
+                Material::new(Fraction::ZERO, Friction::new(1.0), Damping::ZERO),
+            ));
+            world.step(STEP);
+            let tangential = world.body(slider).unwrap().velocity.x;
+            if friction == 0.0 {
+                // μ = 0 → no tangential braking at all
+                assert!((tangential - 100.0).abs() < EPSILON);
+            } else {
+                // μ > 0 → the Coulomb impulse brakes the slide
+                assert!(tangential < 100.0);
+                assert!(tangential > 0.0);
+            }
+        }
+    }
+
+    #[test]
+    fn circle_vs_obb() {
+        let mut world = World::default();
+        let puck = world.insert(dynamic_circle(-5.0, 10.0, 0.0));
+        let card = world.insert(dynamic_obb(12.0, Vec2::new(10.0, 10.0), 0.0));
+        world.body_mut(puck).unwrap().velocity = Vec2::new(100.0, 0.0);
+        world.step(Duration::ZERO);
+        // the mixed pair resolves like a head-on: the puck transfers
+        // momentum into the card
+        assert!(world.body(puck).unwrap().velocity.x < 100.0);
+        assert!(world.body(card).unwrap().velocity.x > 0.0);
+    }
+
+    #[test]
+    fn penetration_slop_pushes() {
+        let mut world = World::default();
+        let a = world.insert(dynamic_obb(0.0, Vec2::new(10.0, 10.0), 0.0));
+        let b = world.insert(dynamic_obb(15.0, Vec2::new(10.0, 10.0), 0.0));
+        for _ in 0..30 {
+            world.step(STEP);
+        }
+        // the overlapped pair drifted apart past the slop band and
+        // settled without jitter — no residual velocity
+        assert!(world.body(b).unwrap().position.x - world.body(a).unwrap().position.x > 15.0);
+        assert!(world.body(a).unwrap().velocity.magnitude_f64() < 1.0);
+        assert!(world.body(b).unwrap().velocity.magnitude_f64() < 1.0);
+    }
+
+    #[test]
+    fn convex_validation_rejects() {
+        // fewer than 3 vertices
+        assert_eq!(
+            Convex::<()>::new(vec![Vec2::new(0.0, 0.0), Vec2::new(1.0, 0.0)]),
+            Err(PhysicsError::DegenerateCollider {
+                reason: "convex polygon needs at least 3 vertices"
+            })
+        );
+        // a dart — the inner vertex makes it concave
+        let dart = vec![
+            Vec2::new(0.0, 0.0),
+            Vec2::new(4.0, 0.0),
+            Vec2::new(1.0, 1.0),
+            Vec2::new(4.0, 4.0),
+            Vec2::new(0.0, 4.0),
+        ];
+        assert_eq!(Convex::<()>::new(dart), Err(PhysicsError::NonConvexCollider));
+        // collinear vertices span no area
+        let line = vec![Vec2::new(0.0, 0.0), Vec2::new(1.0, 0.0), Vec2::new(2.0, 0.0)];
+        assert_eq!(
+            Convex::<()>::new(line),
+            Err(PhysicsError::DegenerateCollider {
+                reason: "convex polygon vertices are collinear"
+            })
+        );
+        // clockwise input is accepted and normalized to CCW
+        let cw = vec![Vec2::new(0.0, 0.0), Vec2::new(0.0, 2.0), Vec2::new(2.0, 2.0), Vec2::new(2.0, 0.0)];
+        assert!(Convex::<()>::new(cw).is_ok());
+    }
+
+    #[test]
+    fn off_center_impulse_spins() {
+        let mut world = World::default();
+        let card = world.insert(dynamic_circle(0.0, 10.0, 0.0));
+        let center = world.body(card).unwrap().position;
+        let impulse = Vec2::new(0.0, 10.0);
+        let point = center + Vec2::new(5.0, 0.0);
+        world.apply_impulse(card, impulse, point);
+        // Δω = invI·cross(r, J) = 1·(5·10 − 0·0) = 50
+        assert!((world.body(card).unwrap().angular_velocity.as_f64() - 50.0).abs() < EPSILON);
+        assert!((world.body(card).unwrap().velocity.y - 10.0).abs() < EPSILON);
+    }
+
+    #[test]
+    fn deterministic_replay_rotated() {
+        fn scenario() -> World<()> {
+            let mut world = World::default();
+            let rotated = world.insert(dynamic_obb(0.0, Vec2::new(10.0, 8.0), 0.4));
+            world.body_mut(rotated).unwrap().angle = RotationRad::new(0.7);
+            world.body_mut(rotated).unwrap().velocity = Vec2::new(60.0, 30.0);
+            world.body_mut(rotated).unwrap().angular_velocity = Radians::new(0.5);
+            let hex = world
+                .insert(Body::dynamic(Mass::new(1.0), MomentOfInertia::new(1.0), Collider::from(Convex::new(hexagon(12.0)).unwrap()), material(0.3)).unwrap());
+            world.body_mut(hex).unwrap().position = Vec2::new(15.0, 5.0);
+            world.body_mut(hex).unwrap().velocity = Vec2::new(-40.0, -10.0);
+            let puck = world.insert(dynamic_circle(30.0, 8.0, 0.2));
+            world.body_mut(puck).unwrap().velocity = Vec2::new(-50.0, 20.0);
+            world
+        }
+        let mut first = scenario();
+        let mut second = scenario();
+        for _ in 0..10 {
+            first.step(STEP);
+            second.step(STEP);
+        }
+        for ((id_a, body_a), (id_b, body_b)) in first.bodies().zip(second.bodies()) {
+            assert_eq!(id_a, id_b);
+            assert_eq!(body_a.position, body_b.position);
+            assert_eq!(body_a.velocity, body_b.velocity);
+            assert_eq!(body_a.angle, body_b.angle);
+            assert_eq!(body_a.angular_velocity, body_b.angular_velocity);
+        }
     }
 }

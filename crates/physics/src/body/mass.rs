@@ -1,6 +1,7 @@
 //! [`Mass`] — the body-mass newtype, validated `> 0` at
 //! [`crate::Body::dynamic`].
 
+use crate::InverseMass;
 use serde::Deserialize;
 use serde::Serialize;
 use std::fmt::Display;
@@ -23,10 +24,10 @@ impl Mass {
         self.0
     }
 
-    /// `1/m` — the solver's inverse-mass weight for impulse and
+    /// `1/m` — the solver's [`InverseMass`] weight for impulse and
     /// positional-correction math.
-    pub fn inverse(self) -> f64 {
-        1.0 / self.0
+    pub fn inverse(self) -> InverseMass {
+        InverseMass::new(1.0 / self.0)
     }
 }
 

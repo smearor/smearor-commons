@@ -84,6 +84,21 @@ impl<U> Body<U> {
         }
     }
 
+    /// The velocity of the body's material point at `offset` from its
+    /// center — `v + ω×r` with `ω×r = ω·perpendicular(r)` in 2D.
+    pub(crate) fn velocity_at(&self, offset: Vec2<U>) -> Vec2<U> {
+        self.velocity + offset.perpendicular() * self.angular_velocity.as_f64()
+    }
+
+    /// Applies `impulse` at `offset` from the center — `Δv = j·invM`
+    /// linear, `Δω = invI·cross(offset, j)` angular. Immovable bodies
+    /// carry [`crate::InverseMass::ZERO`]/`InverseInertia::ZERO` and
+    /// stay untouched by construction.
+    pub(crate) fn apply_impulse_at(&mut self, impulse: Vec2<U>, offset: Vec2<U>) {
+        self.velocity += impulse * self.mobility.inverse_mass().as_f64();
+        self.angular_velocity = self.angular_velocity + Radians::new(self.mobility.inverse_inertia().as_f64() * offset.cross::<f64>(&impulse));
+    }
+
     /// Wakes a resting body whose speed or spin crossed the rest
     /// thresholds, or re-freezes it at `v = ω = 0` when the impulse it
     /// just received stayed a light brush — called from impulse

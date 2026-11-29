@@ -1,5 +1,7 @@
 //! [`Mobility`] — the type-state enum carrying the mass invariant.
 
+use crate::InverseInertia;
+use crate::InverseMass;
 use crate::Mass;
 use crate::MomentOfInertia;
 use serde::Deserialize;
@@ -35,19 +37,21 @@ impl Mobility {
         matches!(self, Self::Dynamic { .. })
     }
 
-    /// `1/m` for `Dynamic` bodies, `0.0` (infinite mass) otherwise.
-    pub(crate) fn inverse_mass(&self) -> f64 {
+    /// `1/m` for `Dynamic` bodies, [`InverseMass::ZERO`] (infinite
+    /// mass) otherwise.
+    pub(crate) fn inverse_mass(&self) -> InverseMass {
         match self {
             Self::Dynamic { mass, .. } => mass.inverse(),
-            _ => 0.0,
+            _ => InverseMass::ZERO,
         }
     }
 
-    /// `1/I` for `Dynamic` bodies, `0.0` otherwise.
-    pub(crate) fn inverse_inertia(&self) -> f64 {
+    /// `1/I` for `Dynamic` bodies, [`InverseInertia::ZERO`]
+    /// otherwise.
+    pub(crate) fn inverse_inertia(&self) -> InverseInertia {
         match self {
             Self::Dynamic { inertia, .. } => inertia.inverse(),
-            _ => 0.0,
+            _ => InverseInertia::ZERO,
         }
     }
 }

@@ -27,7 +27,7 @@ pub enum PhysicsError {
     },
 
     /// A `Convex` collider whose vertices fail the convexity check —
-    /// the SAT solver requires strictly convex shapes (lands in P2).
+    /// the SAT solver requires strictly convex shapes.
     #[error("convex collider vertices are not convex")]
     NonConvexCollider,
 }

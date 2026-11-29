@@ -8,3 +8,5 @@ mod obb;
 
 pub use circle::Circle;
 pub use collider::Collider;
+pub use convex::Convex;
+pub use obb::Obb;

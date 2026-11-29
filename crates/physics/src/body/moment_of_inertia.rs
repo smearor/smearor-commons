@@ -1,6 +1,7 @@
 //! [`MomentOfInertia`] — the rotational-inertia newtype, validated
 //! `> 0` at [`crate::Body::dynamic`].
 
+use crate::InverseInertia;
 use serde::Deserialize;
 use serde::Serialize;
 use std::fmt::Display;
@@ -23,9 +24,10 @@ impl MomentOfInertia {
         self.0
     }
 
-    /// `1/I` — the solver's inverse-inertia weight for torque math.
-    pub fn inverse(self) -> f64 {
-        1.0 / self.0
+    /// `1/I` — the solver's [`crate::InverseInertia`] weight for
+    /// torque math.
+    pub fn inverse(self) -> InverseInertia {
+        InverseInertia::new(1.0 / self.0)
     }
 }
 

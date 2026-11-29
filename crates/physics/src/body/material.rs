@@ -13,7 +13,7 @@ pub struct Material {
     /// Restitution coefficient `0..=1` (`0` plastic, `1` elastic).
     pub restitution: Fraction,
     /// Coulomb friction coefficient `>= 0` — the tangential impulse
-    /// cap during contact resolution (lands in P2).
+    /// cap during contact resolution.
     pub friction: Friction,
     /// Exponential damping rate per second.
     pub damping: Damping,
@@ -36,7 +36,7 @@ impl Material {
     }
 
     /// Combined friction of a contact — the geometric mean
-    /// `sqrt(μa·μb)` (used by tangential resolution in P2).
+    /// `sqrt(μa·μb)` — the tangential impulse combine rule.
     pub fn combined_friction(a: &Self, b: &Self) -> Friction {
         Friction::new((a.friction.as_f64() * b.friction.as_f64()).sqrt())
     }

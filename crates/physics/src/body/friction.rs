@@ -4,7 +4,7 @@ use serde::Deserialize;
 use serde::Serialize;
 
 /// Coulomb friction coefficient `>= 0` — caps the tangential impulse
-/// `|j_t| <= μ·j_n` during contact resolution (lands in P2).
+/// `|j_t| <= μ·j_n` during contact resolution.
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd, Serialize, Deserialize)]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 #[serde(transparent)]
