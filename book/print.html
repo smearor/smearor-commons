@@ -37,10 +37,10 @@
             const path_to_root = "";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-40027c15.js";
+            window.path_to_searchindex_js = "searchindex-6dfb3c09.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-80ab3a15.js"></script>
+        <script src="toc-e91b46e6.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -3536,8 +3536,9 @@ primitives; what a placed item <em>is</em> stays downstream. Everything is
 unit-generic over the <code>U</code> marker of <code>Vec2</code>/<code>Rect</code>.</p>
 <h2 id="whats-inside-4"><a class="header" href="#whats-inside-4">What’s inside</a></h2>
 <ul>
-<li><a href="#tablesides--seats">TableSides &amp; Seats</a> — <code>TableSide</code>, <code>Seat</code>,
-perimeter navigation, seat placement, <code>SeatPose</code></li>
+<li><a href="#tablesides--seats">TableSides &amp; Seats</a> — <code>TableSide</code>,
+<code>TableCorner</code>, <code>TableAnchor</code>, <code>Seat</code>, perimeter navigation, seat
+placement, <code>SeatPose</code></li>
 <li><a href="#items--placements">Items &amp; Placements</a> — <code>LayoutItem</code>,
 <code>Placement</code>, <code>footprint_for</code> axis swaps</li>
 <li><a href="#strategies-1">Strategies</a> — <code>LayoutStrategy</code>,
@@ -3562,9 +3563,12 @@ defines the reading orientation of items placed in front of it:</p>
 <li><code>TableSide::nearest(RotationRad)</code> snaps a free rotation to a side;
 <code>right_direction()</code>/<code>anchor_weights()</code> support edge math.</li>
 </ul>
-<p>A <code>Seat</code> is a <code>TableSide</code> plus an optional edge <code>Fraction</code> offset
-(<code>None</code> = let the strategy distribute). <code>perimeter_position()</code> orders
-seats along the table perimeter (clockwise, <code>0.0..4.0</code>);
+<p>A <code>Seat</code> is a <code>TableAnchor</code> — <code>Side(TableSide)</code> or
+<code>Corner(TableCorner)</code> — plus an optional edge <code>Fraction</code> offset
+(<code>None</code> = let the strategy distribute). A corner seat pins to the
+corner point and reads on the corner’s diagonal (<code>EighthTurn</code>).
+<code>perimeter_position()</code> orders seats along the table perimeter
+(clockwise, <code>0.0..4.0</code>, corners at the integer boundaries);
 <code>next_in</code>/<code>previous_in</code> find the next occupied seat in a roster;
 <code>placement()</code> positions a footprint in front of the seat;
 <code>fanned_placement()</code> fills the free spot nearest the seat, reusing gaps
@@ -3724,6 +3728,14 @@ unit into the call.</p>
 snapped to the anchor’s rotation. It offers the same navigation
 (<code>perimeter_position</code>, <code>next_in</code>, <code>placement</code>, <code>fanned_placement</code>), so
 consumers that model users-as-poses get identical ergonomics.</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>// keep a pose's free facing, but let near-corner seats read
+// diagonally — the shared "corner seat = 45°" heuristic:
+pose.corner_snapped_orientation(Fraction::new(0.2))
+// seat within 20% of the edge → nearest_corner().diagonal()
+// further out → pose.orientation, unchanged
+<span class="boring">}</span></code></pre>
 <p>Wire note: <code>Seat</code>/<code>SeatPose</code> deliberately have no <code>zvariant</code> impl —
 <code>Option&lt;Fraction&gt;</code> has no D-Bus signature. They travel as
 <code>(TableAnchor, f64)</code> / <code>(TableAnchor, f64, f64)</code> triples with <code>NaN</code>
@@ -3850,7 +3862,10 @@ let seats = SeatLayout {
 <strong>unpinned</strong> items spread along the edge centered as a group, each
 <code>edge_margin</code> off the edge, <strong>rotated to the side’s orientation</strong> —
 footprints computed via <code>footprint_for</code> at the target quarter turn.
-A spread group wider than its edge reports <code>DoesNotFit</code>.</p>
+A spread group wider than its edge reports <code>DoesNotFit</code>.
+<strong>Corner-anchored</strong> seats (<code>Seat::at_corner</code>) land verbatim on their
+corner’s diagonal lane towards the bounds’ center — pinned like an
+edge seat, never spread.</p>
 <p><code>SeatAssignment::RoundRobin</code> distributes items without a seat over
 <code>TableSide::ALL</code> in input order — item <code>i</code> lands on <code>ALL[i % 4]</code>.</p>
 <h2 id="anchorweights--the-9-point-grid"><a class="header" href="#anchorweights--the-9-point-grid"><code>AnchorWeights</code> — the 9-point grid</a></h2>
@@ -4445,6 +4460,517 @@ Rotation::Free(RotationRad::from_degrees(45.0)).edge(); // None
 <p>The <code>From&lt;SmearorLayer&gt; for Layer</code> conversion rides on the same
 <code>gtk4-layer-shell</code> gate — the crate stays pure <code>std</code> + <code>serde</code>
 without it.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="smearor-commons-physics"><a class="header" href="#smearor-commons-physics">smearor-commons-physics</a></h1>
+<p>Deterministic 2D rigid-body simulation for the table domain — pure
+<code>std</code>, headless and unit-tagged: a <code>World&lt;U&gt;</code> steps generational bodies
+through a fixed pipeline and reports typed contact events.</p>
+<h2 id="whats-inside-6"><a class="header" href="#whats-inside-6">What’s inside</a></h2>
+<ul>
+<li><a href="#bodies">Bodies</a> — <code>Body</code>, the <code>Mobility</code> kinds, the
+generational <code>BodyId</code> arena, rest state</li>
+<li><a href="#colliders">Colliders</a> — <code>Circle</code>, <code>Obb</code> and <code>Convex</code>
+colliders, <code>Material</code> combine rules</li>
+<li><a href="#solver">Solver</a> — the seven-step pipeline: AABB
+broadphase, SAT narrowphase, sequential impulses with rotation,
+Coulomb friction, Baumgarte correction</li>
+<li><a href="#events">Events</a> — <code>Contact</code> + <code>ContactKind</code>
+(<code>Began</code>/<code>Persisted</code>/<code>Ended</code>) and the <code>rested()</code> flank</li>
+<li><a href="#fixed-timestep">Fixed Timestep</a> — <code>step_with</code> accumulator
+glue and <code>prev → cur</code> render interpolation</li>
+<li><a href="#snapshots">Snapshots</a> — serde world snapshots with
+stable <code>BodyId</code>s and preserved tombstones</li>
+</ul>
+<pre class="mermaid">flowchart LR
+    forces["damping + kinematics"] --&gt; integrate["integrate poses"]
+    integrate --&gt; broad["AABB broadphase"]
+    broad --&gt; narrow["narrowphase: circle/SAT"]
+    narrow --&gt; impulses["sequential impulses"]
+    impulses --&gt; positions["Baumgarte correction"]
+    positions --&gt; events["contact lifecycle + rest"]
+</pre>
+
+<h2 id="design-anchors"><a class="header" href="#design-anchors">Design anchors</a></h2>
+<ul>
+<li><strong>One rotation source</strong> — colliders store <em>extents only</em>; position
+and <code>angle</code> live on <code>Body</code>. A collider type that cached its own
+orientation could disagree with the body’s pose and silently break
+SAT.</li>
+<li><strong>Generational arena, not ECS</strong> — <code>BodyId</code> is <code>ArenaIndex</code> +
+<code>GenerationCounter</code>; bodies are simulation objects iterated in
+stable <code>BodyId</code> order. A removal tombstones its slot — replay
+replays the same index reuse and the same <code>BodyId</code> sequence.</li>
+<li><strong>f64 core, typed everywhere</strong> — the solver core is <code>f64</code> (enough
+for the table domain, SIMD-friendly); every boundary is a newtype
+(<code>Mass</code>, <code>Speed</code>, <code>PenetrationDepth</code>, <code>BaumgarteFactor</code>, …) or a
+geometry quantity (<code>Vec2&lt;U&gt;</code>, <code>Distance&lt;U&gt;</code>, <code>Radians</code>). Adjacent
+<code>f64</code>/<code>u32</code> fields can’t be swapped silently.</li>
+<li><strong>Determinism as a contract</strong> — <code>f64</code> operations in <code>BodyId</code>
+order, tombstones carried across snapshots. Two identical command
+streams produce bit-identical states — the property the floating
+board’s event sourcing relies on.</li>
+</ul>
+<h2 id="feature-gates-1"><a class="header" href="#feature-gates-1">Feature gates</a></h2>
+<ul>
+<li><code>schemars</code> — <code>JsonSchema</code> for the public types</li>
+<li><code>timing</code> — <code>World::step_with</code>, the <code>FixedTimestep</code> accumulator glue</li>
+<li><code>async-graphql</code>, <code>zbus</code> — transport facades like every other crate</li>
+</ul>
+<h2 id="at-a-glance"><a class="header" href="#at-a-glance">At a glance</a></h2>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use smearor_commons_physics::*;
+use std::time::Duration;
+
+let mut world = World::&lt;()&gt;::default();
+let tile = world.insert(
+    Body::dynamic(Mass::new(1.0), MomentOfInertia::new(0.5),
+                  Collider::Circle(Circle::new(10.0).unwrap()), Material::default())
+        .unwrap(),
+);
+world.step(Duration::from_millis(16));
+for contact in world.contacts() {
+    println!("{:?} {:?} at {:?}", contact.pair, contact.kind, contact.points);
+}
+<span class="boring">}</span></code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="bodies"><a class="header" href="#bodies">Bodies</a></h1>
+<p>A <code>Body</code> is a simulation object in a <code>World&lt;U&gt;</code>: world-space pose
+(<code>position</code> + <code>angle</code>), linear and angular velocities, the previous
+pose for render interpolation, plus the <code>collider</code>, <code>material</code> and
+<code>mobility</code> the solver reads.</p>
+<h2 id="mobility--the-hierarchy-stays-explicit"><a class="header" href="#mobility--the-hierarchy-stays-explicit">Mobility — the hierarchy stays explicit</a></h2>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>pub enum Mobility {
+    /// Mass-driven; the solver moves it.
+    Dynamic { mass: Mass, inertia: MomentOfInertia },
+    /// Scripted; infinite mass, moves other bodies.
+    Kinematic,
+    /// Immovable; a collider without motion.
+    Static,
+}
+<span class="boring">}</span></code></pre>
+<p>The enum <em>is</em> the invariant: inverse mass/inertia are derived
+(<code>mobility.inverse_mass()</code> / <code>inverse_inertia()</code> — <code>Kinematic</code>/<code>Static</code>
+return <code>InverseMass::ZERO</code> = infinite mass), so a dynamic body can
+never end up <code>mass == 0</code> by construction. <code>Body::dynamic</code> validates
+positivity (<code>InvalidMass</code> carries the rejected <code>Mass</code>/
+<code>MomentOfInertia</code> values).</p>
+<h2 id="bodyid--generational-arena"><a class="header" href="#bodyid--generational-arena"><code>BodyId</code> — generational arena</a></h2>
+<p><code>World</code> stores bodies in a <code>BodyArena</code>: slot + generation. A stale id
+— one whose slot was reused — returns <code>None</code> instead of resurrecting
+the wrong body, and tombstones keep the iteration order stable across
+removals and snapshots.</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>let id = world.insert(Body::static_body(collider, Material::default()));
+world.remove(id);            // tombstones the slot
+assert!(world.body(id).is_none());   // stale id — dead for good
+<span class="boring">}</span></code></pre>
+<h2 id="resting"><a class="header" href="#resting">Resting</a></h2>
+<p>A dynamic body below <code>SolverConfig.rest_threshold</code> (a <code>Speed</code>) and
+<code>rest_angular_threshold</code> (an <code>AngularVelocity</code>) for <code>rest_steps</code>
+consecutive steps flips <code>resting</code>, freezes <code>v = ω = 0</code> and lands once
+in <code>World::rested()</code> — a flank, not a level. A purely <em>spinning</em> body
+does not count as resting; any contact or impulse wakes it.</p>
+<h2 id="manipulating-bodies"><a class="header" href="#manipulating-bodies">Manipulating bodies</a></h2>
+<ul>
+<li><code>World::apply_impulse(id, impulse, point)</code> — adds linear velocity
+<em>and</em> angular velocity via <code>offset = point − position</code>; a no-op on
+kinematic/static bodies and missing ids.</li>
+<li><code>World::set_kinematic_state(id, state)</code> — deterministic scripted
+motion: the world derives <code>v = Δp/dt</code>, <code>ω = Δθ/dt</code> at the next step,
+so scripted bodies push dynamic ones with a real velocity instead of
+teleporting.</li>
+<li><code>Body::velocity_at(offset)</code> — <code>v + ω×r</code>, the velocity of a material
+point (used internally for contact velocities; public for tooling).</li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="colliders"><a class="header" href="#colliders">Colliders</a></h1>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>pub enum Collider&lt;U&gt; {
+    /// Round body — the common case for tiles and pucks.
+    Circle(Circle&lt;U&gt;),
+    /// Oriented box — extents only; the world orientation lives
+    /// on `Body::angle`.
+    Obb(Obb&lt;U&gt;),
+    /// Convex polygon — the general case (hexes, cut-outs).
+    Convex(Convex&lt;U&gt;),
+}
+<span class="boring">}</span></code></pre>
+<p>Every collider stores <em>local extents</em> and expands to a world-space
+<code>Polygon&lt;U&gt;</code> via <code>polygon(position, angle)</code> — the same geometry type
+the solver and renderers already share. <code>aabb(position, angle)</code> feeds
+the broadphase.</p>
+<h2 id="validated-constructors"><a class="header" href="#validated-constructors">Validated constructors</a></h2>
+<ul>
+<li><code>Circle::new(radius)</code> — rejects non-positive radius.</li>
+<li><code>Obb::new(half_extents)</code> — rejects non-positive half extents.</li>
+<li><code>Convex::new(vertices)</code> — the strictest: <code>&lt; 3</code> vertices or a
+collinear outline → <code>DegenerateCollider</code>; mixed-sign edge cross
+products → <code>NonConvexCollider</code> (a vertex order that silently poisons
+SAT normals is caught at construction). Clockwise input is
+normalized to CCW automatically.</li>
+</ul>
+<h2 id="material"><a class="header" href="#material"><code>Material</code></a></h2>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>pub struct Material {
+    /// Bounciness `e ∈ [0, 1]` — combined per pair via `max`.
+    pub restitution: Fraction,
+    /// Coulomb coefficient `μ ≥ 0` — combined via `sqrt(μa·μb)`.
+    pub friction: Friction,
+    /// Fraction of velocity lost per second (box2d factor form).
+    pub damping: Damping,
+}
+<span class="boring">}</span></code></pre>
+<p><code>Material::default()</code> is frictionless, restitution-less and
+undamped — the conservative baseline for tiles.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="solver"><a class="header" href="#solver">Solver</a></h1>
+<p><code>World::step(dt)</code> runs one fixed-size pass — the same seven steps in
+the same order every tick, which is what makes the simulation
+replayable.</p>
+<pre class="mermaid">flowchart TD
+    s1["Damping &amp;amp; kinematic velocities"] --&gt; s2["Integrate position/angle (snapshot prev)"]
+    s2 --&gt; s3["Broadphase: pair sweep + AABB prefilter"]
+    s3 --&gt; s4["Narrowphase: Collision manifolds"]
+    s4 --&gt; s5["Sequential impulses (normal + friction)"]
+    s5 --&gt; s6["Baumgarte positional correction"]
+    s6 --&gt; s7["Contact lifecycle &amp;amp; rest bookkeeping"]
+</pre>
+
+<h2 id="broadphase"><a class="header" href="#broadphase">Broadphase</a></h2>
+<p>Pair sweep over <code>BodyId</code>-ordered bodies — dynamic pairs, plus
+dynamic-vs-kinematic/static — prefiltered by each collider’s world
+<code>aabb</code>. Kinematic/static-vs-static pairs never reach the narrowphase.</p>
+<h2 id="narrowphase"><a class="header" href="#narrowphase">Narrowphase</a></h2>
+<p>Dispatched by collider combination:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Pair</th><th>Algorithm</th></tr>
+</thead>
+<tbody>
+<tr><td>Circle × Circle</td><td><code>geometry::Circle::overlap</code> — geometric fact from the geometry crate, adapted into the solver’s manifold</td></tr>
+<tr><td>Circle × Polygon</td><td>closest point on the polygon’s <code>Segment</code>s (<code>Segment::nearest</code>); center-inside escapes over the min-distance face with <code>depth = radius + h</code></td></tr>
+<tr><td>Polygon × Polygon</td><td>SAT over both edge-normal sets — smallest-overlap axis gives the MTV; the incident edge contributes 1–2 support points (no face clipping)</td></tr>
+</tbody>
+</table>
+</div>
+<figure class="diagram">
+  <img src="physics/img/sat-axis.svg" alt="Two overlapping convex polygons projected onto a test axis — the interval overlap between max(min) and min(max) is the separation depth on that axis">
+  <figcaption>every candidate axis gets an <code>Interval</code> projection — the axis with the smallest overlap supplies <code>normal</code> and <code>depth</code></figcaption>
+</figure>
+<p>The <code>PolygonContact</code>/<code>Collision</code> currency is physics-side by
+contract: <code>normal</code> is oriented <code>a → b</code> (a solver convention), <code>depth</code>
+is a <code>PenetrationDepth</code> newtype, and the 1–2-point manifold is a
+physics simplification — geometry stays owner of the geometric facts
+(<code>segments()</code>, <code>nearest()</code>, <code>bounding_box()</code>, <code>Interval</code> projections).</p>
+<h2 id="sequential-impulses"><a class="header" href="#sequential-impulses">Sequential impulses</a></h2>
+<figure class="diagram">
+  <img src="physics/img/contact-manifold.svg" alt="A circle body hitting the corner of a rotated box — radius arms r_a and r_b connect each center to the contact point; the impulse along normal n produces spin because the lever is off-center">
+  <figcaption>a corner contact: <code>r_a × n ≠ 0</code>, so part of the impulse becomes <code>ω</code> — a dead-center hit stays linear</figcaption>
+</figure>
+<p>Per contact point per iteration (<code>SolverConfig.iterations</code> ≈ 8):</p>
+<ul>
+<li><strong>Effective mass</strong> <code>K = invM1 + invM2 + invI1·(r1×n)² + invI2·(r2×n)²</code>
+— off-center hits trade linear for angular velocity,
+<code>Δω = invI·cross(r, j·n)</code>.</li>
+<li><strong>Restitution</strong> <code>e = max(e_a, e_b)</code>.</li>
+<li><strong>Coulomb friction</strong> <code>|j_t| ≤ μ·j_n</code> with <code>μ = sqrt(μ_a·μ_b)</code>;
+<code>μ = 0</code> is a frictionless pair.</li>
+<li><strong>Baumgarte</strong> positional correction at <code>β ≈ 0.2</code> above the <code>Slop</code>
+threshold — linear only, it sinks penetration without adding spin.</li>
+</ul>
+<h2 id="damping"><a class="header" href="#damping">Damping</a></h2>
+<p><code>v *= 1 / (1 + dt·damping)</code>, <code>ω</code> likewise — the box2d factor form,
+which is stable at any <code>dt</code> (unlike a naive <code>v -= dt·d·v</code>).</p>
+<h2 id="determinism"><a class="header" href="#determinism">Determinism</a></h2>
+<p><code>f64</code> operations in <code>BodyId</code> order, tombstone-stable iteration, no
+hash iteration anywhere (the contact cache is a <code>BTreeMap</code>). Two runs
+of the same command stream are bit-identical — verified by the
+<code>deterministic_replay*</code> tests.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="events"><a class="header" href="#events">Events</a></h1>
+<p>A step’s outputs are two typed streams — <code>World::contacts()</code> and
+<code>World::rested()</code> — read them after <code>step</code>, they’re replaced next
+step.</p>
+<h2 id="contact--contactkind"><a class="header" href="#contact--contactkind"><code>Contact</code> + <code>ContactKind</code></a></h2>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>pub struct Contact&lt;U&gt; {
+    /// Canonical pair — the lower `BodyId` first.
+    pub pair: (BodyId, BodyId),
+    /// Lifecycle of the pair this step.
+    pub kind: ContactKind,
+    /// Contact normal (unit `U` vector), oriented a → b.
+    pub normal: Vec2&lt;U&gt;,
+    /// Contact points (1–2), world space.
+    pub points: Vec&lt;Vec2&lt;U&gt;&gt;,
+    /// Penetration depth along `normal`.
+    pub depth: PenetrationDepth,
+}
+<span class="boring">}</span></code></pre>
+<ul>
+<li><code>Began</code> — the pair touched this step for the first time (or again
+after separation — a recollision is a fresh <code>Began</code>).</li>
+<li><code>Persisted</code> — the pair stayed in contact; the manifold is refreshed.</li>
+<li><code>Ended</code> — the pair separated this step, emitted <strong>once</strong> with the
+last known manifold, so a consumer can still draw the separation.
+Removing a body emits <code>Ended</code> for each of its live contacts the same
+way.</li>
+</ul>
+<figure class="diagram">
+  <img src="physics/img/contact-lifecycle.svg" alt="Three stages of one contact pair: overlapping circles emit Began, then Persisted while touching, then a single Ended carrying the last manifold once separated">
+  <figcaption>one pair walks Began → Persisted* → Ended — after <code>Ended</code> the cache forgets it and stays silent</figcaption>
+</figure>
+<h2 id="the-cache-and-why-btreemap"><a class="header" href="#the-cache-and-why-btreemap">The cache, and why <code>BTreeMap</code></a></h2>
+<p>A <code>ContactCache</code> remembers live pairs between steps; classification is
+a set-difference over fresh vs. cached pairs. It is a <code>BTreeMap</code>, not
+a <code>HashMap</code> — hash iteration order would leak into <code>contacts()</code> and
+break the determinism contract. <code>contacts()</code> is sorted by canonical
+pair; identical runs emit identical event lists.</p>
+<h2 id="rested"><a class="header" href="#rested"><code>rested()</code></a></h2>
+<p>The other flank: <code>BodyId</code>s whose <code>resting</code> flag <em>flipped to true</em>
+this step. Sustained rest reports nothing; waking and re-settling
+fires again. Pair it with <code>contacts()</code> to drive both “a tile landed”
+sound and “the pile settled” UI.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="fixed-timestep"><a class="header" href="#fixed-timestep">Fixed Timestep</a></h1>
+<p>Physics wants fixed <code>dt</code>; frames arrive at whatever cadence the
+compositor gives. Behind <code>feature = "timing"</code>, <code>World::step_with</code>
+glues the two via <code>smearor-commons-timing</code>’s <code>FixedTimestep</code>
+accumulator:</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use smearor_commons_timing::FixedTimestep;
+
+let mut timestep = FixedTimestep::new(Duration::from_millis(16));
+
+// per frame — whatever the display actually delivered
+let ticks = world.step_with(&amp;mut timestep, frame_dt);
+<span class="boring">}</span></code></pre>
+<p><code>step_with</code> returns how many fixed ticks ran: <code>frame_dt</code> accumulates,
+<code>ticks = acc / tick</code> steps run, the leftover stays banked. A stalled
+frame is capped at <code>FixedTimestep::MAX_TICKS</code> (8) instead of spiraling
+— the sim time lost is deliberately dropped.</p>
+<figure class="diagram">
+  <img src="physics/img/fixed-timestep.svg" alt="A 40 ms frame partitioned into two 16 ms ticks plus an 8 ms banked leftover; below, a body&#39;s previous and current poses are lerped by alpha 0.5 for the drawn position">
+  <figcaption>40 ms of frame time → two <code>step()</code> ticks + 8 ms banked; the leftover fraction <code>α</code> interpolates <code>prev → cur</code></figcaption>
+</figure>
+<h2 id="render-interpolation"><a class="header" href="#render-interpolation">Render interpolation</a></h2>
+<p>Fixed ticks make bodies jump discretely; <code>Body::prev_position</code> /
+<code>prev_angle</code> snapshot the pose before each step so a renderer can
+blend <code>prev → cur</code> by the accumulator remainder:</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>let alpha = timestep.alpha();   // 0.0..1.0 leftover fraction
+let draw_pos = body.prev_position.lerp(body.position, alpha);
+<span class="boring">}</span></code></pre>
+<p>The same-split invariant holds: 3 × 16 ms and 1 × 48 ms run the same
+ticks and produce bit-identical poses (<code>frame_partition_invariant</code>
+test).</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="snapshots"><a class="header" href="#snapshots">Snapshots</a></h1>
+<p><code>serde</code> is unconditional — <code>World&lt;U&gt;</code> serializes whole, and the
+snapshot is <em>replayable</em>: a restored world continues bit-identically.</p>
+<h2 id="what-survives--and-what-doesnt"><a class="header" href="#what-survives--and-what-doesnt">What survives — and what doesn’t</a></h2>
+<p>Serialized: the <code>BodyArena</code> <strong>including generations and the free
+list</strong> — <code>BodyId</code>s stay stable, tombstones stay tombstones, slot reuse
+replays the same generation bump. Every body’s pose, velocities,
+<code>prev_*</code>, <code>resting</code> flag, collider, material, plus <code>SolverConfig</code>.</p>
+<p>Skipped as transient step outputs: <code>contacts</code>, <code>rested</code>, and the
+<code>ContactCache</code> — a pair that was touching before the snapshot
+re-emits <code>Began</code> after load. That is deliberate: snapshot consumers
+get a fresh event baseline rather than a resurrected <code>Persisted</code>.</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>let json = serde_json::to_string(&amp;world)?;
+let mut restored: World&lt;()&gt; = serde_json::from_str(&amp;json)?;
+// ids, poses, velocities identical — step() continues deterministically
+<span class="boring">}</span></code></pre>
+<h2 id="the-float-roundtrip-caveat"><a class="header" href="#the-float-roundtrip-caveat">The float-roundtrip caveat</a></h2>
+<p><code>serde_json</code>‘s default parser can lose 1 ULP on <code>f64</code>; the
+bit-identical roundtrip requires enabling serde_json’s
+<code>float_roundtrip</code> feature somewhere in the dependency graph (physics’
+own test suite pulls it in as a dev-dependency). Bincode and other
+binary formats are exact regardless.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="smearor-commons-timing"><a class="header" href="#smearor-commons-timing">smearor-commons-timing</a></h1>
+<p>Frame-timing vocabulary for the Smearor ecosystem — pure <code>std</code>
+(<code>Instant</code>/<code>Duration</code>), no GUI, no backend, no drawing dependency.
+One shared <code>FrameRate</code> newtype, a throttle for render loops, a meter
+for what actually arrives, clocks for per-frame deltas and domain
+time, and a fixed-timestep accumulator for deterministic simulation.</p>
+<h2 id="whats-inside-7"><a class="header" href="#whats-inside-7">What’s inside</a></h2>
+<ul>
+<li><a href="#rates--limiting">Rates &amp; Limiting</a> — <code>FrameRate</code>, the
+<code>FrameLimiter</code> budget gate, <code>FrameMeter</code> + <code>FrameStats</code> and the
+<code>FrameCount</code>/<code>AtomicFrameCount</code> counters</li>
+<li><a href="#clocks">Clocks</a> — <code>DeltaClock</code> + <code>DeltaTick</code> with EMA
+<code>Smoothing</code>, <code>Timer</code> deadlines, <code>ScaledClock</code> domain time that can
+pause and scale</li>
+<li><a href="#fixed-timestep-1">Fixed Timestep</a> — the <code>FixedTimestep</code>
+accumulator: <code>push</code>, <code>MAX_TICKS</code>, <code>leftover</code>, <code>alpha</code></li>
+</ul>
+<pre class="mermaid">flowchart LR
+    rate["FrameRate (fps)"] --&gt; limiter["FrameLimiter.acquire → due?"]
+    limiter --&gt; paint["render callback"]
+    meter["FrameMeter.record"] --&gt; stats["FrameStats + achieved fps"]
+    dt["wall time"] --&gt; clock["DeltaClock.tick → DeltaTick"]
+    dt --&gt; step["FixedTimestep.push → n ticks"]
+    scaled["ScaledClock"] --&gt; domain["domain time: pause / scale"]
+</pre>
+
+<h2 id="the-pieces-at-a-glance"><a class="header" href="#the-pieces-at-a-glance">The pieces at a glance</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Type</th><th>Role</th></tr>
+</thead>
+<tbody>
+<tr><td><code>FrameRate</code></td><td>the fps newtype everything shares — slider, config, compositor hint</td></tr>
+<tr><td><code>FrameLimiter</code></td><td>turns a rate into render decisions — <code>acquire()</code> says <em>due</em>, <code>invalidate()</code> forces it</td></tr>
+<tr><td><code>FrameMeter</code></td><td>counts arrived frames, reports achieved rate + <code>FrameStats</code> (mean/max/smoothed/overruns)</td></tr>
+<tr><td><code>DeltaClock</code></td><td>per-frame wall delta as <code>DeltaTick</code> — raw <code>dt</code> plus EMA-<code>smoothed</code></td></tr>
+<tr><td><code>Timer</code></td><td>one-shot deadline for cooldowns and debounces</td></tr>
+<tr><td><code>ScaledClock</code></td><td>domain time that pauses and scales — game time, scrub positions, replays</td></tr>
+<tr><td><code>FixedTimestep</code></td><td>banks wall time, releases whole <code>tick</code>s — stable integrators at any render rate</td></tr>
+</tbody>
+</table>
+</div>
+<p>The limiter and the meter are deliberately separate halves: one
+<em>decides</em> whether to paint, the other <em>measures</em> what happened — so a
+CPU-bound rasterizer can throttle while a HUD shows the achieved rate
+through the same vocabulary.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="rates--limiting"><a class="header" href="#rates--limiting">Rates &amp; Limiting</a></h1>
+<h2 id="framerate--the-shared-fps-newtype"><a class="header" href="#framerate--the-shared-fps-newtype"><code>FrameRate</code> — the shared fps newtype</a></h2>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>pub struct FrameRate(pub f64);
+
+impl FrameRate {
+    pub const DEFAULT: Self = Self(60.0);
+    pub const fn new(fps: f64) -&gt; Self;
+    pub fn frame_budget(self) -&gt; Duration;   // 1 / fps
+    pub fn exceeds(self, other: Self) -&gt; bool;
+}
+<span class="boring">}</span></code></pre>
+<p>Everything timing-related speaks <code>FrameRate</code> — a UI slider, a config
+value, a compositor hint. <code>frame_budget()</code> is the duration one frame
+may take under the cap; <code>exceeds</code> compares without float fuzz.</p>
+<h2 id="framelimiter--the-render-throttle"><a class="header" href="#framelimiter--the-render-throttle"><code>FrameLimiter</code> — the render throttle</a></h2>
+<p>A lock-free budget gate (<code>Send + Sync</code>) for render callbacks:
+<code>acquire()</code> returns <code>true</code> at most once per <code>rate.frame_budget()</code> and
+records the instant, so the next frame becomes due one budget later.
+<code>invalidate()</code> forces the next <code>acquire()</code> due immediately — call it
+when the scene changed for non-time reasons (input, resize, zoom), so
+skipping a frame never delays feedback.</p>
+<figure class="diagram">
+  <img src="timing/img/frame-budget.svg" alt="Timeline of acquire calls against a 16.7 ms budget — the first call and every call after a full budget are due; calls inside the budget are throttled; invalidate forces the next call due">
+  <figcaption><code>acquire()</code> is due once per <code>frame_budget()</code> — <code>invalidate()</code> makes the next call due regardless of elapsed time</figcaption>
+</figure>
+<p><code>set_rate</code> takes <code>&amp;self</code> (the cap is an atomic bit pattern), so a
+controls slider retunes a running loop; already-elapsed time counts
+toward the <em>new</em> budget.</p>
+<h2 id="framemeter--what-actually-arrived"><a class="header" href="#framemeter--what-actually-arrived"><code>FrameMeter</code> — what actually arrived</a></h2>
+<p>The complementary instrument: <code>record()</code> a frame as it happens (or
+<code>record_frames(n)</code> for batch paths), then read:</p>
+<ul>
+<li><code>sample()</code> — rate over the sampling window; <code>average()</code> — since
+epoch; <code>last_rate()</code> — the most recent window</li>
+<li><code>record_frame_time(dt)</code> — feeds the <code>FrameStats</code> track</li>
+<li><code>stats()</code> → <code>FrameStats { samples, mean, max, smoothed, overruns }</code> —
+<code>overruns</code> counts frames exceeding the <code>set_target</code> budget: the jank
+counter</li>
+<li><code>reset()</code> — restart both tracks</li>
+</ul>
+<p><code>FrameCount</code> is the u64 newtype for totals; <code>AtomicFrameCount</code> the
+thread-safe counter behind <code>record_frames</code>.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="clocks"><a class="header" href="#clocks">Clocks</a></h1>
+<h2 id="deltaclock--per-frame-wall-deltas"><a class="header" href="#deltaclock--per-frame-wall-deltas"><code>DeltaClock</code> — per-frame wall deltas</a></h2>
+<p><code>tick()</code> returns a <code>DeltaTick { dt, smoothed }</code>: the raw wall time
+since the previous tick, and its exponential moving average for
+jitter-tolerant integration.</p>
+<figure class="diagram">
+  <img src="timing/img/ema-smoothing.svg" alt="Jittery raw frame deltas as bars with a nearly flat EMA line through them — the smoothed value absorbs frame-time spikes">
+  <figcaption>raw <code>dt</code> jitters frame to frame; the EMA (α = <code>Smoothing::DEFAULT</code> 0.1) gives integrators a steady estimate</figcaption>
+</figure>
+<p><code>Smoothing</code> is the EMA weight <code>α ∈ [0, 1]</code>: <code>OFF</code> freezes the estimate
+at the first sample, <code>FULL</code> disables smoothing (<code>smoothed == dt</code>),
+<code>DEFAULT</code> is <code>0.1</code>. The first tick seeds the EMA with its raw <code>dt</code>.
+<code>elapsed()</code> reports wall time since construction; <code>reset()</code> restarts
+both tracks.</p>
+<h2 id="timer--one-shot-deadlines"><a class="header" href="#timer--one-shot-deadlines"><code>Timer</code> — one-shot deadlines</a></h2>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>let timer = Timer::new(Duration::from_millis(200));
+timer.is_expired();   // past the deadline?
+timer.remaining();    // time left (saturates at zero)
+timer.progress();     // elapsed / duration in 0.0..=1.0
+timer.restart(d);     // restart with a new duration
+<span class="boring">}</span></code></pre>
+<p>The cooldown/debounce primitive — <code>progress</code> doubles as the eased
+weight for UI effects like a fading highlight.</p>
+<h2 id="scaledclock--domain-time-that-pauses-and-scales"><a class="header" href="#scaledclock--domain-time-that-pauses-and-scales"><code>ScaledClock</code> — domain time that pauses and scales</a></h2>
+<p>Wall time always advances; domain time shouldn’t. <code>ScaledClock</code>
+carries a <code>scale</code> factor and a running flag — <code>elapsed()</code> reports
+scaled domain time, <code>real_elapsed()</code> the untouched wall time:</p>
+<ul>
+<li><code>pause()</code> freezes <code>elapsed()</code> (but not <code>real_elapsed()</code>)</li>
+<li><code>resume()</code> continues accumulating under the current scale</li>
+<li><code>set_scale(2.0)</code> doubles playback; <code>0.5</code> half-speed; <code>0.0</code> a pause
+that keeps the running flag</li>
+<li><code>reset()</code> zeroes both tracks</li>
+</ul>
+<figure class="diagram">
+  <img src="timing/img/scaled-clock.svg" alt="Cumulative elapsed time over wall time: real time climbs linearly while domain time runs at 1x, flattens during pause, resumes at half speed, then doubles">
+  <figcaption>domain time (cyan) runs 1×, pauses flat, resumes at 0.5×, then 2× — wall time (gray) never notices</figcaption>
+</figure>
+<p>Game time, scrub positions, replay speed — anywhere a clock must not
+simply follow the wall.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="fixed-timestep-1"><a class="header" href="#fixed-timestep-1">Fixed Timestep</a></h1>
+<p><code>FixedTimestep</code> banks wall-clock time and releases it in fixed <code>tick</code>
+slices — the classic <em>accumulator</em> pattern that keeps integrators
+stable at any render rate.</p>
+<figure class="diagram">
+  <img src="timing/img/accumulator.svg" alt="push adds elapsed wall time to a leftover bank; whole 16 ms ticks are released as step calls while the sub-tick remainder stays banked as the alpha fraction; beyond 8 ticks the excess is discarded">
+  <figcaption><code>push(elapsed)</code> banks time → whole ticks release → the sub-tick remainder stays as <code>leftover</code>, or <code>alpha</code> = leftover/tick</figcaption>
+</figure>
+<h2 id="the-contract"><a class="header" href="#the-contract">The contract</a></h2>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>let mut stepper = FixedTimestep::new(Duration::from_millis(16));
+
+let ticks = stepper.push(frame_dt);   // whole ticks due, ≤ MAX_TICKS
+for _ in 0..ticks {
+    sim.step(stepper.tick());
+}
+let alpha = stepper.alpha();          // leftover / tick in 0..=1
+<span class="boring">}</span></code></pre>
+<ul>
+<li><code>push(elapsed) -&gt; u32</code> — adds to <code>leftover</code>, returns how many whole
+<code>tick</code>s became due</li>
+<li><code>tick()</code> / <code>leftover()</code> — the configured slice and the banked
+remainder</li>
+<li><code>alpha()</code> — <code>leftover / tick</code>, the interpolation weight toward the
+next state for render smoothing (see the physics crate’s
+<code>prev → cur</code> blend)</li>
+<li><code>MAX_TICKS = 8</code> — the spiral-of-death guard: a push releasing more
+than 8 ticks returns <code>MAX_TICKS</code> and <strong>discards</strong> the excess, so a
+stalled frame can never queue unbounded catch-up work</li>
+</ul>
+<h2 id="why-fixed-ticks"><a class="header" href="#why-fixed-ticks">Why fixed ticks</a></h2>
+<p>Integrating <code>v·dt</code> with arbitrary <code>dt</code> makes the same input produce
+different trajectories depending on frame pacing. Banked fixed ticks
+decouple <em>simulation time</em> from <em>frame time</em>: 3 × 16 ms and 1 × 48 ms
+run the same three ticks — which is what determinism and replay need.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="license"><a class="header" href="#license">License</a></h1>
 <p>MIT License</p>

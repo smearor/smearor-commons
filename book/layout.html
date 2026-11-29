@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-40027c15.js";
+            window.path_to_searchindex_js = "searchindex-6dfb3c09.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-80ab3a15.js"></script>
+        <script src="toc-e91b46e6.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -185,8 +185,9 @@ primitives; what a placed item <em>is</em> stays downstream. Everything is
 unit-generic over the <code>U</code> marker of <code>Vec2</code>/<code>Rect</code>.</p>
 <h2 id="whats-inside"><a class="header" href="#whats-inside">What’s inside</a></h2>
 <ul>
-<li><a href="./layout/seats.html">TableSides &amp; Seats</a> — <code>TableSide</code>, <code>Seat</code>,
-perimeter navigation, seat placement, <code>SeatPose</code></li>
+<li><a href="./layout/seats.html">TableSides &amp; Seats</a> — <code>TableSide</code>,
+<code>TableCorner</code>, <code>TableAnchor</code>, <code>Seat</code>, perimeter navigation, seat
+placement, <code>SeatPose</code></li>
 <li><a href="./layout/items.html">Items &amp; Placements</a> — <code>LayoutItem</code>,
 <code>Placement</code>, <code>footprint_for</code> axis swaps</li>
 <li><a href="./layout/strategies.html">Strategies</a> — <code>LayoutStrategy</code>,
@@ -211,9 +212,12 @@ defines the reading orientation of items placed in front of it:</p>
 <li><code>TableSide::nearest(RotationRad)</code> snaps a free rotation to a side;
 <code>right_direction()</code>/<code>anchor_weights()</code> support edge math.</li>
 </ul>
-<p>A <code>Seat</code> is a <code>TableSide</code> plus an optional edge <code>Fraction</code> offset
-(<code>None</code> = let the strategy distribute). <code>perimeter_position()</code> orders
-seats along the table perimeter (clockwise, <code>0.0..4.0</code>);
+<p>A <code>Seat</code> is a <code>TableAnchor</code> — <code>Side(TableSide)</code> or
+<code>Corner(TableCorner)</code> — plus an optional edge <code>Fraction</code> offset
+(<code>None</code> = let the strategy distribute). A corner seat pins to the
+corner point and reads on the corner’s diagonal (<code>EighthTurn</code>).
+<code>perimeter_position()</code> orders seats along the table perimeter
+(clockwise, <code>0.0..4.0</code>, corners at the integer boundaries);
 <code>next_in</code>/<code>previous_in</code> find the next occupied seat in a roster;
 <code>placement()</code> positions a footprint in front of the seat;
 <code>fanned_placement()</code> fills the free spot nearest the seat, reusing gaps

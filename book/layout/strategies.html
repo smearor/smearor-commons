@@ -36,10 +36,10 @@
             const path_to_root = "../";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-40027c15.js";
+            window.path_to_searchindex_js = "../searchindex-6dfb3c09.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-80ab3a15.js"></script>
+        <script src="../toc-e91b46e6.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -232,7 +232,10 @@ let seats = SeatLayout {
 <strong>unpinned</strong> items spread along the edge centered as a group, each
 <code>edge_margin</code> off the edge, <strong>rotated to the side’s orientation</strong> —
 footprints computed via <code>footprint_for</code> at the target quarter turn.
-A spread group wider than its edge reports <code>DoesNotFit</code>.</p>
+A spread group wider than its edge reports <code>DoesNotFit</code>.
+<strong>Corner-anchored</strong> seats (<code>Seat::at_corner</code>) land verbatim on their
+corner’s diagonal lane towards the bounds’ center — pinned like an
+edge seat, never spread.</p>
 <p><code>SeatAssignment::RoundRobin</code> distributes items without a seat over
 <code>TableSide::ALL</code> in input order — item <code>i</code> lands on <code>ALL[i % 4]</code>.</p>
 <h2 id="anchorweights--the-9-point-grid"><a class="header" href="#anchorweights--the-9-point-grid"><code>AnchorWeights</code> — the 9-point grid</a></h2>
