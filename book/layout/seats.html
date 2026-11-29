@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-4a91bd84.js";
+            window.path_to_searchindex_js = "../searchindex-40027c15.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-80ab3a15.js"></script>
@@ -225,25 +225,64 @@ SideSet::ALL;                      // all four
 so iteration is deterministic regardless of construction order; serde
 is a list of side names (<code>["bottom","left"]</code>). An empty selection
 reports <code>LayoutError::EmptySides</code>.</p>
-<h2 id="seat--side-plus-optional-edge-offset"><a class="header" href="#seat--side-plus-optional-edge-offset"><code>Seat</code> — side plus optional edge offset</a></h2>
+<h2 id="tablecorner--the-four-meeting-points"><a class="header" href="#tablecorner--the-four-meeting-points"><code>TableCorner</code> — the four meeting points</a></h2>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
-</span>use smearor_commons_layout::Seat;
+</span>use smearor_commons_layout::TableCorner;
+use smearor_commons_geometry::{EighthTurn, Rect, Vec2};
+
+TableCorner::ALL;                          // perimeter order: BottomRight → BottomLeft → TopLeft → TopRight
+TableCorner::BottomLeft.diagonal();        // EighthTurn::Deg45 — facing into the surface
+TableCorner::TopLeft.adjacent_sides();     // (TableSide::Left, TableSide::Top)
+TableCorner::BottomRight.origin(bounds);   // the corner's point inside bounds
+TableCorner::from_perimeter(1.0);          // BottomLeft — shared inverse of Seat::perimeter_position
+<span class="boring">}</span></code></pre>
+<p>Where <code>TableSide</code> says <em>which edge</em> a seat belongs to, <code>TableCorner</code>
+says <em>which corner</em> — the meeting point of two adjacent sides
+(<code>adjacent_sides()</code> returns them in perimeter order). Corners sit at
+the integer perimeter positions <code>0.0..3.0</code> that
+<code>Seat::perimeter_position</code> wraps at, and <code>diagonal()</code> is the
+<code>EighthTurn</code> between the adjacent edges’ quarter turns — the rotation
+corner-anchored items snap to instead of an edge’s <code>QuarterTurn</code>.</p>
+<h2 id="seat--anchor-plus-optional-edge-offset"><a class="header" href="#seat--anchor-plus-optional-edge-offset"><code>Seat</code> — anchor plus optional edge offset</a></h2>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use smearor_commons_layout::{Seat, TableAnchor, TableCorner, TableSide};
 use smearor_commons_geometry::Fraction;
 
-Seat::new(TableSide::Left);                     // side only — strategy distributes
+Seat::new(TableSide::Left);                      // side only — strategy distributes
 Seat::at(TableSide::Bottom, Fraction::new(0.3)); // pinned 30% along the edge
 Seat::center(TableSide::Top);                    // pinned at HALF
+Seat::at_corner(TableCorner::BottomLeft);        // pinned to the corner point
 <span class="boring">}</span></code></pre>
-<p><code>offset</code> is <code>None</code> or <code>Some(Fraction)</code> (<code>0.0</code> = edge start). The <code>None</code>
+<p>A seat’s <code>anchor</code> is a <code>TableAnchor</code> — <code>Side(TableSide)</code> or
+<code>Corner(TableCorner)</code>. An edge seat reads its <code>offset</code> (<code>None</code> or
+<code>Some(Fraction)</code>, <code>0.0</code> = edge start) along the edge axis; the <code>None</code>
 case matters: it says <em>“assigned to this side, spread me with the
-others”</em> rather than <em>“center me”</em>.</p>
+others”</em> rather than <em>“center me”</em>. A corner seat pins to the corner
+point itself — <code>offset</code> is meaningless there — and faces diagonally
+into the surface.</p>
+<p><code>TableAnchor::rotation()</code> is the one lookup for the reading rotation:
+the edge’s <code>QuarterTurn</code> or the corner’s diagonal <code>EighthTurn</code>
+(45°/135°/225°/315°). Serde is untagged (<code>"bottom"</code>, <code>"bottom_left"</code>),
+so a <code>TableSide</code> wire slot upgrades to an anchor transparently.</p>
+<h3 id="corner-helpers"><a class="header" href="#corner-helpers">Corner helpers</a></h3>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>seat.nearest_corner()                    // the corner nearer the seat's position
+seat.corner_distance()                   // 0.0 pinned / 0.5 mid-edge (corner anchors: 0.0)
+seat.corner_snapped(Fraction::new(0.1))  // Side → Corner inside the snap radius
+<span class="boring">}</span></code></pre>
+<p><code>corner_snapped</code> is the conversion producers apply when a dragged or
+position-derived seat enters a corner’s snap radius — the <em>decision</em>
+lives where the seat is derived, and every downstream consumer reads
+the explicit anchor.</p>
 <h2 id="perimeter-navigation"><a class="header" href="#perimeter-navigation">Perimeter navigation</a></h2>
 <p><code>perimeter_position()</code> maps a seat to <code>0.0..4.0</code> — the bottom edge
 <code>0..1</code> (right-to-left), left <code>1..2</code> (bottom-to-top), top <code>2..3</code>
-(left-to-right), right <code>3..4</code> (top-to-bottom). Continuous at the
-corners, so <code>next_in</code>/<code>previous_in</code> walk a roster clockwise and
-counter-clockwise, skipping empty sides.</p>
+(left-to-right), right <code>3..4</code> (top-to-bottom). Corners sit on the
+integer boundary positions, so <code>next_in</code>/<code>previous_in</code> walk a roster
+clockwise and counter-clockwise, skipping empty sides.</p>
 <h2 id="placement-in-front-of-a-seat"><a class="header" href="#placement-in-front-of-a-seat">Placement in front of a seat</a></h2>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
@@ -256,17 +295,21 @@ seat.fanned_placement(bounds, footprint, margin, &amp;taken, gap)
 // reuses gaps in the edge lane, may land a row behind when the
 // lane is full
 <span class="boring">}</span></code></pre>
+<p>Corner seats place on the diagonal lane towards the bounds’ center —
+<code>margin</code> insets along the corner’s bisector, the rotation is the
+corner’s <code>EighthTurn</code>. Fanning runs along the same diagonal.</p>
 <p><code>margin</code>/<code>gap</code> take <code>impl Into&lt;Distance&lt;U&gt;&gt;</code> — a bare <code>f64</code> reads as
 the <code>bounds</code> coordinate space, a <code>Distance&lt;Millimeters&gt;</code> carries its
 unit into the call.</p>
 <h2 id="seatpose--a-seat-with-a-face"><a class="header" href="#seatpose--a-seat-with-a-face"><code>SeatPose</code> — a seat with a face</a></h2>
-<p><code>Seat { side, offset }</code> says <em>where</em>; <code>SeatPose { seat, orientation: RotationRad }</code> adds <em>which way the user faces</em> — a free angle, not
-snapped to the side’s quarter turn. It offers the same navigation
+<p><code>Seat { anchor, offset }</code> says <em>where</em>; <code>SeatPose { seat, orientation: RotationRad }</code> adds <em>which way the user faces</em> — a free angle, not
+snapped to the anchor’s rotation. It offers the same navigation
 (<code>perimeter_position</code>, <code>next_in</code>, <code>placement</code>, <code>fanned_placement</code>), so
 consumers that model users-as-poses get identical ergonomics.</p>
 <p>Wire note: <code>Seat</code>/<code>SeatPose</code> deliberately have no <code>zvariant</code> impl —
-<code>Option&lt;Fraction&gt;</code> has no D-Bus signature. They travel as <code>(TableSide, f64)</code> / <code>(TableSide, f64, f64)</code> triples with <code>NaN</code> for the unpinned
-offset.</p>
+<code>Option&lt;Fraction&gt;</code> has no D-Bus signature. They travel as
+<code>(TableAnchor, f64)</code> / <code>(TableAnchor, f64, f64)</code> triples with <code>NaN</code>
+for the unpinned offset.</p>
 
                     </main>
 
