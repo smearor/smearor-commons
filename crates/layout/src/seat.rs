@@ -1,4 +1,5 @@
 use crate::Placement;
+use crate::TableCorner;
 use crate::TableSide;
 use serde::Deserialize;
 use serde::Serialize;
@@ -114,6 +115,40 @@ impl Seat {
             TableSide::Top => 2.0 + offset,
             TableSide::Right => 3.0 + offset,
         }
+    }
+
+    /// The [`TableCorner`] nearer this seat's position along the edge:
+    /// an `offset` below `HALF` resolves to the corner the edge starts
+    /// from in the perimeter walk, at or above `HALF` to the corner it
+    /// ends at - so a seat pinned to a shared corner agrees with its
+    /// neighbor side's answer, matching `perimeter_position`.
+    ///
+    /// An unpinned `offset` resolves to `HALF`, like
+    /// [`Self::placement`] - the edge's end corner.
+    pub fn nearest_corner(&self) -> TableCorner {
+        let start_half = self.offset.unwrap_or(Fraction::HALF) < Fraction::HALF;
+        match (self.side, start_half) {
+            (TableSide::Bottom, true) => TableCorner::BottomLeft,
+            (TableSide::Bottom, false) => TableCorner::BottomRight,
+            (TableSide::Left, true) => TableCorner::TopLeft,
+            (TableSide::Left, false) => TableCorner::BottomLeft,
+            (TableSide::Top, true) => TableCorner::TopLeft,
+            (TableSide::Top, false) => TableCorner::TopRight,
+            (TableSide::Right, true) => TableCorner::TopRight,
+            (TableSide::Right, false) => TableCorner::BottomRight,
+        }
+    }
+
+    /// The distance along the edge to the nearer corner: `0.0` pinned
+    /// to a corner, `0.5` mid-edge. Consumers threshold this to
+    /// decide when a seat counts as a corner seat (diagonal facing,
+    /// corner regions) instead of an edge seat.
+    ///
+    /// An unpinned `offset` resolves to `HALF` - mid-edge, the
+    /// maximum distance.
+    pub fn corner_distance(&self) -> Fraction {
+        let offset = self.offset.unwrap_or(Fraction::HALF).as_f64();
+        Fraction::new(offset.min(1.0 - offset))
     }
 
     /// The occupied seat one step clockwise along the table perimeter:
@@ -309,6 +344,7 @@ fn nearest_free_slot(blocked: &mut [(f64, f64)]) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::Seat;
+    use crate::TableCorner;
     use crate::TableSide;
     use smearor_commons_geometry::Fraction;
     use smearor_commons_geometry::Pixels;
@@ -335,6 +371,33 @@ mod tests {
         assert_eq!(Seat::at(TableSide::Top, Fraction::new(0.0)).perimeter_position(), 2.0);
         assert_eq!(Seat::at(TableSide::Top, Fraction::new(1.0)).perimeter_position(), 3.0);
         assert_eq!(Seat::at(TableSide::Right, Fraction::new(0.0)).perimeter_position(), 3.0);
+    }
+
+    /// `nearest_corner` agrees with `perimeter_position`: a seat
+    /// pinned to a shared corner resolves to that corner from both
+    /// neighbor sides.
+    #[test]
+    fn nearest_corner_is_continuous_at_corners() {
+        assert_eq!(Seat::at(TableSide::Bottom, Fraction::new(0.0)).nearest_corner(), TableCorner::BottomLeft);
+        assert_eq!(Seat::at(TableSide::Left, Fraction::new(1.0)).nearest_corner(), TableCorner::BottomLeft);
+        assert_eq!(Seat::at(TableSide::Left, Fraction::new(0.0)).nearest_corner(), TableCorner::TopLeft);
+        assert_eq!(Seat::at(TableSide::Top, Fraction::new(0.0)).nearest_corner(), TableCorner::TopLeft);
+        assert_eq!(Seat::at(TableSide::Top, Fraction::new(1.0)).nearest_corner(), TableCorner::TopRight);
+        assert_eq!(Seat::at(TableSide::Right, Fraction::new(0.0)).nearest_corner(), TableCorner::TopRight);
+        assert_eq!(Seat::at(TableSide::Right, Fraction::new(1.0)).nearest_corner(), TableCorner::BottomRight);
+        assert_eq!(Seat::at(TableSide::Bottom, Fraction::new(1.0)).nearest_corner(), TableCorner::BottomRight);
+    }
+
+    /// `corner_distance` measures to the nearer corner: `0.0` pinned,
+    /// `0.5` mid-edge, and an unpinned offset reads as mid-edge.
+    #[test]
+    fn corner_distance_measures_to_nearer_corner() {
+        assert_eq!(Seat::at(TableSide::Bottom, Fraction::new(0.0)).corner_distance(), Fraction::ZERO);
+        assert_eq!(Seat::at(TableSide::Bottom, Fraction::new(1.0)).corner_distance(), Fraction::ZERO);
+        assert_eq!(Seat::at(TableSide::Bottom, Fraction::new(0.25)).corner_distance(), Fraction::new(0.25));
+        assert_eq!(Seat::at(TableSide::Bottom, Fraction::new(0.75)).corner_distance(), Fraction::new(0.25));
+        assert_eq!(Seat::center(TableSide::Bottom).corner_distance(), Fraction::HALF);
+        assert_eq!(Seat::new(TableSide::Bottom).corner_distance(), Fraction::HALF);
     }
 
     /// `next_in` skips empty sides and visits two seats on one side in

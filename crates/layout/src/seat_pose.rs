@@ -3,6 +3,7 @@ use crate::Seat;
 use serde::Deserialize;
 use serde::Serialize;
 use smearor_commons_geometry::Distance;
+use smearor_commons_geometry::Fraction;
 use smearor_commons_geometry::Rect;
 use smearor_commons_geometry::Rotation;
 use smearor_commons_geometry::RotationRad;
@@ -96,6 +97,19 @@ impl SeatPose {
     /// [`Seat::previous_in`].
     pub fn previous_in(&self, roster: &[Seat]) -> Option<Seat> {
         self.seat.previous_in(roster)
+    }
+
+    /// `orientation` snapped to the nearer corner's diagonal when the
+    /// seat sits within `max_distance` of it (see
+    /// [`Seat::corner_distance`]): a corner seat's content reads
+    /// diagonally - `45°`/`135°`/`225°`/`315°` - instead of along the
+    /// edge. Seats further than `max_distance` keep `orientation`.
+    pub fn corner_snapped_orientation(&self, max_distance: Fraction) -> RotationRad {
+        if self.seat.corner_distance() <= max_distance {
+            RotationRad::from_degrees(self.seat.nearest_corner().diagonal().degrees())
+        } else {
+            self.orientation
+        }
     }
 
     /// Places `footprint` in front of the seat like [`Seat::placement`],
@@ -221,6 +235,21 @@ mod tests {
         let schema = serde_json::to_value(schemars::schema_for!(SeatPose)).unwrap();
         let text = schema.to_string();
         assert!(text.contains("\"seat\"") && text.contains("\"orientation\""));
+    }
+
+    /// A seat within `max_distance` of a corner snaps its facing to
+    /// the corner's diagonal; further away, `orientation` keeps.
+    #[test]
+    fn corner_snapped_orientation_diagonalizes_corner_seats() {
+        let cornered = SeatPose::new(Seat::at(TableSide::Bottom, Fraction::new(0.1)), RotationRad::ZERO);
+        assert_eq!(cornered.corner_snapped_orientation(Fraction::new(0.2)).to_degrees(), 45.0);
+
+        let edged = SeatPose::new(Seat::at(TableSide::Bottom, Fraction::new(0.4)), RotationRad::ZERO);
+        assert_eq!(edged.corner_snapped_orientation(Fraction::new(0.2)).to_degrees(), 0.0);
+
+        // The right edge's top end is the top-right corner: Deg225.
+        let posed = SeatPose::new(Seat::at(TableSide::Right, Fraction::new(0.05)), RotationRad::ZERO);
+        assert_eq!(posed.corner_snapped_orientation(Fraction::new(0.1)).to_degrees(), 225.0);
     }
 
     #[cfg(feature = "async-graphql")]
