@@ -6,6 +6,8 @@ use crate::Rect;
 use crate::Segment;
 use crate::SquareMillimeters;
 use crate::Vec2;
+use serde::Deserialize;
+use serde::Serialize;
 use std::ops::Deref;
 
 /// The miter cap for [`Polygon::offset`] corners - acute corners
@@ -16,8 +18,25 @@ const MITER_CAP: f64 = 4.0;
 /// outlines, park blobs - the last point connects back to the
 /// first. Derefs to the `[Vec2]` slice so every `&[Vec2]`
 /// geometry helper keeps working.
-#[derive(Debug, Clone, PartialEq)]
+///
+/// `Clone`/`PartialEq` are manual impls: the generic `U` only tags
+/// the coordinate unit, so `Polygon<U>` must not derive bounds on `U`.
+#[derive(Debug, Serialize, Deserialize)]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
+#[serde(transparent)]
 pub struct Polygon<U>(pub Vec<Vec2<U>>);
+
+impl<U> Clone for Polygon<U> {
+    fn clone(&self) -> Self {
+        Self(self.0.clone())
+    }
+}
+
+impl<U> PartialEq for Polygon<U> {
+    fn eq(&self, other: &Self) -> bool {
+        self.0 == other.0
+    }
+}
 
 impl<U> Polygon<U> {
     /// A polygon from its vertex ring.
