@@ -1,4 +1,5 @@
 use crate::Placement;
+use crate::TableAnchor;
 use crate::TableCorner;
 use crate::TableSide;
 use serde::Deserialize;
@@ -6,33 +7,40 @@ use serde::Serialize;
 use smearor_commons_geometry::Distance;
 use smearor_commons_geometry::Fraction;
 use smearor_commons_geometry::Rect;
-use smearor_commons_geometry::Rotation;
 use smearor_commons_geometry::RotationRad;
 use smearor_commons_geometry::Vec2;
 
-/// A seat on a tabletop surface: which [`TableSide`] it faces plus
-/// where along that edge it sits.
+/// A seat on a tabletop surface: which [`TableAnchor`] it attaches to
+/// plus where along that anchor it sits.
 ///
 /// A seat is more than a side - users can sit anywhere along an edge
 /// (two on one long side, off-center), so the offset carries the
 /// position along the edge axis. `offset` `None` means "assigned to
 /// the side, a strategy may distribute the item along it";
 /// `Some(fraction)` pins the item to that edge position
-/// (`HALF` = centered). Which *user* sits there stays consumer domain.
+/// (`HALF` = centered). A corner seat (`anchor` =
+/// [`TableAnchor::Corner`]) pins to the corner point itself - `offset`
+/// is meaningless there - and faces diagonally into the surface (see
+/// [`TableCorner::diagonal`]). Which *user* sits there stays consumer
+/// domain.
 ///
 /// No `zvariant::Type` impl: `Option<Fraction>` has no D-Bus signature
 /// (the format knows no nullable) - wire consumers transport a seat as
-/// a `(TableSide, f64)` pair with `NaN` for an unpinned offset.
+/// a `(TableAnchor, f64)` pair with `NaN` for an unpinned offset.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "async-graphql", derive(async_graphql::SimpleObject, async_graphql::InputObject))]
 #[cfg_attr(feature = "async-graphql", graphql(input_name = "SeatInput"))]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 pub struct Seat {
-    /// The table edge the seat faces.
-    pub side: TableSide,
+    /// What the seat attaches to - a table edge or a table corner.
+    /// Reads the legacy `side` spelling, writes `anchor` (untagged
+    /// `TableAnchor`: `"bottom"` or `"bottom_left"`).
+    #[serde(alias = "side")]
+    pub anchor: TableAnchor,
     /// Position along the edge axis (`0.0` = edge start, `1.0` = edge
     /// end, `0.5` = centered). `None` leaves distribution along the
-    /// side to the strategy.
+    /// side to the strategy - and is the only meaningful state for
+    /// corner seats, which pin to a point.
     pub offset: Option<Fraction>,
 }
 
@@ -40,12 +48,18 @@ impl Seat {
     /// A seat assigned to `side` without a pinned position - a
     /// strategy distributes the item along the edge.
     pub const fn new(side: TableSide) -> Self {
-        Self { side, offset: None }
+        Self {
+            anchor: TableAnchor::Side(side),
+            offset: None,
+        }
     }
 
     /// A seat pinned to `offset` along the edge of `side`.
     pub const fn at(side: TableSide, offset: Fraction) -> Self {
-        Self { side, offset: Some(offset) }
+        Self {
+            anchor: TableAnchor::Side(side),
+            offset: Some(offset),
+        }
     }
 
     /// A seat centered on `side`'s edge.
@@ -53,23 +67,60 @@ impl Seat {
         Self::at(side, Fraction::HALF)
     }
 
-    /// The seat one step clockwise (`side` steps, `offset` keeps).
+    /// A seat pinned to `corner` - the corner point, diagonally
+    /// facing.
+    pub const fn at_corner(corner: TableCorner) -> Self {
+        Self {
+            anchor: TableAnchor::Corner(corner),
+            offset: None,
+        }
+    }
+
+    /// The edge this seat anchors to - `None` for corner seats.
+    pub const fn side(&self) -> Option<TableSide> {
+        self.anchor.side()
+    }
+
+    /// The corner this seat anchors to - `None` for edge seats.
+    pub const fn corner(&self) -> Option<TableCorner> {
+        self.anchor.corner()
+    }
+
+    /// The seat one step clockwise: a `Side` seat steps to the next
+    /// side, a `Corner` seat onto the edge its corner leaves by (the
+    /// second of [`TableCorner::adjacent_sides`]). `offset` keeps.
     pub fn clockwise(&self) -> Self {
-        Self {
-            side: self.side.clockwise(),
-            ..*self
+        match self.anchor {
+            TableAnchor::Side(side) => Self {
+                anchor: TableAnchor::Side(side.clockwise()),
+                ..*self
+            },
+            TableAnchor::Corner(corner) => Self {
+                anchor: TableAnchor::Side(corner.adjacent_sides().1),
+                ..*self
+            },
         }
     }
 
-    /// The seat one step counter-clockwise.
+    /// The seat one step counter-clockwise - the mirror of
+    /// [`Self::clockwise`]: a `Corner` seat steps onto the edge its
+    /// corner is arrived on (the first of
+    /// [`TableCorner::adjacent_sides`]).
     pub fn counter_clockwise(&self) -> Self {
-        Self {
-            side: self.side.counter_clockwise(),
-            ..*self
+        match self.anchor {
+            TableAnchor::Side(side) => Self {
+                anchor: TableAnchor::Side(side.counter_clockwise()),
+                ..*self
+            },
+            TableAnchor::Corner(corner) => Self {
+                anchor: TableAnchor::Side(corner.adjacent_sides().0),
+                ..*self
+            },
         }
     }
 
-    /// The centered seat nearest a (free) rotation.
+    /// The centered seat nearest a (free) rotation - always
+    /// side-anchored.
     pub fn nearest(rotation: RotationRad) -> Self {
         Self::center(TableSide::nearest(rotation))
     }
@@ -78,6 +129,10 @@ impl Seat {
     /// picks the edge, `offset` is the position's projection onto that
     /// edge's axis, clamped to `0.0..=1.0` - the inverse of the anchor
     /// math in [`Self::placement`].
+    ///
+    /// Always produces side-anchored seats - apply
+    /// [`Self::corner_snapped`] when positions near a corner should
+    /// pin to it instead.
     ///
     /// Used to derive a seat from a physical marker position (see
     /// [`crate::SeatPose`]). Degenerate (zero-extent) bounds pin the
@@ -102,53 +157,85 @@ impl Seat {
     /// (bottom-to-top), the top edge `2..3` (left-to-right), the right
     /// edge `3..4` (top-to-bottom) - continuous at the corners, so
     /// seats on neighboring sides compare directly. An unpinned
-    /// `offset` resolves to `HALF`, like [`Self::placement`].
+    /// `offset` resolves to `HALF`, like [`Self::placement`]. Corner
+    /// seats sit at the integer boundary positions (see
+    /// [`TableCorner::perimeter_position`]).
     ///
     /// The coordinate orders seats for "pass to the next occupied
     /// seat" and lets consumers position seat indicators around the
     /// table.
     pub fn perimeter_position(&self) -> f64 {
-        let offset = self.offset.unwrap_or(Fraction::HALF).as_f64();
-        match self.side {
-            TableSide::Bottom => 1.0 - offset,
-            TableSide::Left => 2.0 - offset,
-            TableSide::Top => 2.0 + offset,
-            TableSide::Right => 3.0 + offset,
+        match self.anchor {
+            TableAnchor::Side(side) => {
+                let offset = self.offset.unwrap_or(Fraction::HALF).as_f64();
+                match side {
+                    TableSide::Bottom => 1.0 - offset,
+                    TableSide::Left => 2.0 - offset,
+                    TableSide::Top => 2.0 + offset,
+                    TableSide::Right => 3.0 + offset,
+                }
+            }
+            TableAnchor::Corner(corner) => corner.perimeter_position(),
         }
     }
 
-    /// The [`TableCorner`] nearer this seat's position along the edge:
-    /// an `offset` below `HALF` resolves to the corner the edge starts
-    /// from in the perimeter walk, at or above `HALF` to the corner it
-    /// ends at - so a seat pinned to a shared corner agrees with its
-    /// neighbor side's answer, matching `perimeter_position`.
+    /// The [`TableCorner`] nearer this seat's position: a corner seat
+    /// resolves to itself; an edge seat with an `offset` below `HALF`
+    /// resolves to the corner the edge starts from in the perimeter
+    /// walk, at or above `HALF` to the corner it ends at - so a seat
+    /// pinned to a shared corner agrees with its neighbor side's
+    /// answer, matching `perimeter_position`.
     ///
     /// An unpinned `offset` resolves to `HALF`, like
     /// [`Self::placement`] - the edge's end corner.
     pub fn nearest_corner(&self) -> TableCorner {
-        let start_half = self.offset.unwrap_or(Fraction::HALF) < Fraction::HALF;
-        match (self.side, start_half) {
-            (TableSide::Bottom, true) => TableCorner::BottomLeft,
-            (TableSide::Bottom, false) => TableCorner::BottomRight,
-            (TableSide::Left, true) => TableCorner::TopLeft,
-            (TableSide::Left, false) => TableCorner::BottomLeft,
-            (TableSide::Top, true) => TableCorner::TopLeft,
-            (TableSide::Top, false) => TableCorner::TopRight,
-            (TableSide::Right, true) => TableCorner::TopRight,
-            (TableSide::Right, false) => TableCorner::BottomRight,
+        match self.anchor {
+            TableAnchor::Corner(corner) => corner,
+            TableAnchor::Side(side) => {
+                let start_half = self.offset.unwrap_or(Fraction::HALF) < Fraction::HALF;
+                match (side, start_half) {
+                    (TableSide::Bottom, true) => TableCorner::BottomLeft,
+                    (TableSide::Bottom, false) => TableCorner::BottomRight,
+                    (TableSide::Left, true) => TableCorner::TopLeft,
+                    (TableSide::Left, false) => TableCorner::BottomLeft,
+                    (TableSide::Top, true) => TableCorner::TopLeft,
+                    (TableSide::Top, false) => TableCorner::TopRight,
+                    (TableSide::Right, true) => TableCorner::TopRight,
+                    (TableSide::Right, false) => TableCorner::BottomRight,
+                }
+            }
         }
     }
 
     /// The distance along the edge to the nearer corner: `0.0` pinned
-    /// to a corner, `0.5` mid-edge. Consumers threshold this to
-    /// decide when a seat counts as a corner seat (diagonal facing,
-    /// corner regions) instead of an edge seat.
+    /// to a corner (always the case for corner-anchored seats), `0.5`
+    /// mid-edge. Consumers threshold this to decide when a seat counts
+    /// as a corner seat (diagonal facing, corner regions) instead of
+    /// an edge seat - see [`Self::corner_snapped`].
     ///
     /// An unpinned `offset` resolves to `HALF` - mid-edge, the
     /// maximum distance.
     pub fn corner_distance(&self) -> Fraction {
-        let offset = self.offset.unwrap_or(Fraction::HALF).as_f64();
-        Fraction::new(offset.min(1.0 - offset))
+        match self.anchor {
+            TableAnchor::Corner(_) => Fraction::ZERO,
+            TableAnchor::Side(_) => {
+                let offset = self.offset.unwrap_or(Fraction::HALF).as_f64();
+                Fraction::new(offset.min(1.0 - offset))
+            }
+        }
+    }
+
+    /// The seat re-anchored to the nearer corner when it sits within
+    /// `max_distance` of it ([`Self::corner_distance`]): the conversion
+    /// producers apply when a dragged or derived seat enters a
+    /// corner's snap radius. Corner-anchored seats and seats beyond
+    /// the threshold come back unchanged - the call is idempotent.
+    pub fn corner_snapped(&self, max_distance: Fraction) -> Self {
+        if self.corner_distance() <= max_distance {
+            Self::at_corner(self.nearest_corner())
+        } else {
+            *self
+        }
     }
 
     /// The occupied seat one step clockwise along the table perimeter:
@@ -189,23 +276,33 @@ impl Seat {
     }
 
     /// Places `footprint` in front of this seat: `margin` (scalar in
-    /// the space of `bounds`) off the edge, positioned along the
-    /// edge at `offset` (unpinned offsets resolve to `HALF`),
-    /// rotated so a user sitting there reads it correctly.
+    /// the space of `bounds`) off the anchor, positioned along the
+    /// edge at `offset` (unpinned offsets resolve to `HALF`) or on the
+    /// corner point's diagonal lane, rotated so a user sitting there
+    /// reads it correctly ([`TableAnchor::rotation`]).
     ///
     /// `footprint` is the item's extent *as displayed at the seat's
-    /// rotation* - compute it with [`crate::footprint_for`] when the
-    /// placement changes orientation.
+    /// rotation* - compute it with [`crate::footprint_for`] or
+    /// [`Vec2::rotated_bounds`] when the placement changes orientation.
     pub fn placement<U>(&self, bounds: Rect<U>, footprint: Vec2<U>, margin: impl Into<Distance<U>>) -> Placement<U> {
         let margin = margin.into().as_f64();
         let offset = self.offset.unwrap_or(Fraction::HALF).as_f64();
-        let center = match self.side {
-            TableSide::Bottom => Vec2::new(bounds.min.x + bounds.size.x * offset, bounds.min.y + bounds.size.y - margin - footprint.y / 2.0),
-            TableSide::Left => Vec2::new(bounds.min.x + margin + footprint.x / 2.0, bounds.min.y + bounds.size.y * offset),
-            TableSide::Top => Vec2::new(bounds.min.x + bounds.size.x * offset, bounds.min.y + margin + footprint.y / 2.0),
-            TableSide::Right => Vec2::new(bounds.min.x + bounds.size.x - margin - footprint.x / 2.0, bounds.min.y + bounds.size.y * offset),
+        let center = match self.anchor {
+            TableAnchor::Side(side) => match side {
+                TableSide::Bottom => Vec2::new(bounds.min.x + bounds.size.x * offset, bounds.min.y + bounds.size.y - margin - footprint.y / 2.0),
+                TableSide::Left => Vec2::new(bounds.min.x + margin + footprint.x / 2.0, bounds.min.y + bounds.size.y * offset),
+                TableSide::Top => Vec2::new(bounds.min.x + bounds.size.x * offset, bounds.min.y + margin + footprint.y / 2.0),
+                TableSide::Right => Vec2::new(bounds.min.x + bounds.size.x - margin - footprint.x / 2.0, bounds.min.y + bounds.size.y * offset),
+            },
+            TableAnchor::Corner(corner) => {
+                let origin = corner.origin(bounds);
+                let inward = (bounds.center() - origin).normalized();
+                // The footprint's half-extent along the inward diagonal.
+                let half = self.perpendicular_extent(footprint, inward) / 2.0;
+                origin + inward * (margin + half)
+            }
         };
-        Placement::new(center, Rotation::QuarterTurn(self.side.to_quarter_turn()), footprint)
+        Placement::new(center, self.anchor.rotation(), footprint)
     }
 
     /// Places the item in the best free spot nearest this seat: like
@@ -216,13 +313,14 @@ impl Seat {
     /// `taken` holds each occupying item as `(center, footprint)` -
     /// its live center and displayed extent; *every* item near the
     /// seat counts, regardless of any seat assignment. Spots are
-    /// evaluated as lanes perpendicular to the edge: lane 0 is the
+    /// evaluated as lanes perpendicular to the anchor: lane 0 is the
     /// edge lane at `margin` inset (the preferred position), deeper
-    /// lanes stack behind it. Within a lane the free center with the
-    /// smallest lateral distance wins, so slots freed by removed items
-    /// are reused and a bigger item only takes a middle slot when it
-    /// actually fits between its neighbors with `gap` clearance.
-    /// Candidates are scored by seat-space distance
+    /// lanes stack behind it; corner seats fan out along the corner's
+    /// diagonal towards the bounds' center. Within a lane the free
+    /// center with the smallest lateral distance wins, so slots freed
+    /// by removed items are reused and a bigger item only takes a
+    /// middle slot when it actually fits between its neighbors with
+    /// `gap` clearance. Candidates are scored by seat-space distance
     /// `hypot(offset, ROW_JUMP_WEIGHT * depth)`, so a card may leave
     /// the edge lane when the queue there reaches notably farther
     /// from the seat than a spot behind the first row.
@@ -242,11 +340,10 @@ impl Seat {
         const ROW_JUMP_WEIGHT: f64 = 2.0;
 
         let mut placement = self.placement(bounds, footprint, margin);
-        let right: Vec2<U> = self.side.right_direction();
-        let inward = Vec2::new(right.y, -right.x);
-        let anchor = placement.center;
-        let own_t = self.tangential_extent(footprint) / 2.0;
-        let own_p = self.perpendicular_extent(footprint) / 2.0;
+        let (right, inward) = self.lane_frame(bounds);
+        let lane_anchor = placement.center;
+        let own_t = self.tangential_extent(footprint, right) / 2.0;
+        let own_p = self.perpendicular_extent(footprint, inward) / 2.0;
         let anchor_inset = margin + own_p;
 
         let (mut best_offset, mut best_depth, mut best_score) = (0.0, 0.0, f64::MAX);
@@ -256,14 +353,14 @@ impl Seat {
             let mut inner_edge = lane_inset;
             for &(center, item_footprint) in taken {
                 let item_inset = self.inset_of(center, bounds);
-                let item_p = self.perpendicular_extent(item_footprint) / 2.0;
+                let item_p = self.perpendicular_extent(item_footprint, inward) / 2.0;
                 if (item_inset - lane_inset).abs() >= item_p + own_p + gap {
                     continue;
                 }
                 inner_edge = inner_edge.max(item_inset + item_p);
-                let delta = center - anchor;
+                let delta = center - lane_anchor;
                 let offset = delta.x * right.x + delta.y * right.y;
-                let item_t = self.tangential_extent(item_footprint) / 2.0;
+                let item_t = self.tangential_extent(item_footprint, right) / 2.0;
                 blocked.push((offset - item_t - gap - own_t, offset + item_t + gap + own_t));
             }
             let depth = lane_inset - anchor_inset;
@@ -285,31 +382,52 @@ impl Seat {
         placement
     }
 
-    /// The item's extent along this seat's edge axis - x for the
-    /// bottom/top edges, y for the left/right edges.
-    fn tangential_extent<U>(&self, footprint: Vec2<U>) -> f64 {
-        match self.side {
-            TableSide::Bottom | TableSide::Top => footprint.x,
-            TableSide::Left | TableSide::Right => footprint.y,
+    /// The seat's lane frame: `right` is the lateral direction along
+    /// the seat's edge (a corner's diagonal normal), `inward` the
+    /// perpendicular direction into the surface (the corner's diagonal
+    /// towards the bounds' center).
+    fn lane_frame<U>(&self, bounds: Rect<U>) -> (Vec2<U>, Vec2<U>) {
+        match self.anchor {
+            TableAnchor::Side(side) => {
+                let right: Vec2<U> = side.right_direction();
+                (right, Vec2::new(right.y, -right.x))
+            }
+            TableAnchor::Corner(corner) => {
+                let inward = (bounds.center() - corner.origin(bounds)).normalized();
+                (Vec2::new(-inward.y, inward.x), inward)
+            }
         }
     }
 
-    /// The item's extent perpendicular to this seat's edge - y for the
-    /// bottom/top edges, x for the left/right edges.
-    fn perpendicular_extent<U>(&self, footprint: Vec2<U>) -> f64 {
-        match self.side {
-            TableSide::Bottom | TableSide::Top => footprint.y,
-            TableSide::Left | TableSide::Right => footprint.x,
-        }
+    /// The item's extent along the lane's lateral axis - x/y by edge
+    /// for side seats, the box's projection onto `right` for corner
+    /// seats (axis-aligned `right` makes the projection exact there).
+    fn tangential_extent<U>(&self, footprint: Vec2<U>, right: Vec2<U>) -> f64 {
+        footprint.x * right.x.abs() + footprint.y * right.y.abs()
     }
 
-    /// The distance of a center point inward from this seat's edge.
+    /// The item's extent along the lane's inward axis - y/x by edge
+    /// for side seats, the box's projection onto `inward` for corner
+    /// seats.
+    fn perpendicular_extent<U>(&self, footprint: Vec2<U>, inward: Vec2<U>) -> f64 {
+        footprint.x * inward.x.abs() + footprint.y * inward.y.abs()
+    }
+
+    /// The distance of a center point inward from this seat's anchor -
+    /// off the edge for side seats, along the diagonal off the corner
+    /// point for corner seats.
     fn inset_of<U>(&self, center: Vec2<U>, bounds: Rect<U>) -> f64 {
-        match self.side {
-            TableSide::Bottom => bounds.min.y + bounds.size.y - center.y,
-            TableSide::Top => center.y - bounds.min.y,
-            TableSide::Left => center.x - bounds.min.x,
-            TableSide::Right => bounds.min.x + bounds.size.x - center.x,
+        match self.anchor {
+            TableAnchor::Side(side) => match side {
+                TableSide::Bottom => bounds.min.y + bounds.size.y - center.y,
+                TableSide::Top => center.y - bounds.min.y,
+                TableSide::Left => center.x - bounds.min.x,
+                TableSide::Right => bounds.min.x + bounds.size.x - center.x,
+            },
+            TableAnchor::Corner(corner) => {
+                let inward = (bounds.center() - corner.origin(bounds)).normalized();
+                (center - corner.origin(bounds)).dot::<f64>(&inward)
+            }
         }
     }
 }
@@ -346,6 +464,7 @@ mod tests {
     use super::Seat;
     use crate::TableCorner;
     use crate::TableSide;
+    use smearor_commons_geometry::EighthTurn;
     use smearor_commons_geometry::Fraction;
     use smearor_commons_geometry::Pixels;
     use smearor_commons_geometry::QuarterTurn;
@@ -362,7 +481,8 @@ mod tests {
     }
 
     /// `perimeter_position` is continuous at the corners: a seat pinned
-    /// to a shared corner agrees with its neighbor side's value.
+    /// to a shared corner agrees with its neighbor side's value - and
+    /// with the corner-anchored seat's.
     #[test]
     fn perimeter_is_continuous_at_corners() {
         assert_eq!(Seat::at(TableSide::Bottom, Fraction::new(0.0)).perimeter_position(), 1.0);
@@ -371,11 +491,14 @@ mod tests {
         assert_eq!(Seat::at(TableSide::Top, Fraction::new(0.0)).perimeter_position(), 2.0);
         assert_eq!(Seat::at(TableSide::Top, Fraction::new(1.0)).perimeter_position(), 3.0);
         assert_eq!(Seat::at(TableSide::Right, Fraction::new(0.0)).perimeter_position(), 3.0);
+        for corner in TableCorner::ALL {
+            assert_eq!(Seat::at_corner(corner).perimeter_position(), corner.perimeter_position());
+        }
     }
 
     /// `nearest_corner` agrees with `perimeter_position`: a seat
     /// pinned to a shared corner resolves to that corner from both
-    /// neighbor sides.
+    /// neighbor sides - and from the corner anchor itself.
     #[test]
     fn nearest_corner_is_continuous_at_corners() {
         assert_eq!(Seat::at(TableSide::Bottom, Fraction::new(0.0)).nearest_corner(), TableCorner::BottomLeft);
@@ -386,10 +509,14 @@ mod tests {
         assert_eq!(Seat::at(TableSide::Right, Fraction::new(0.0)).nearest_corner(), TableCorner::TopRight);
         assert_eq!(Seat::at(TableSide::Right, Fraction::new(1.0)).nearest_corner(), TableCorner::BottomRight);
         assert_eq!(Seat::at(TableSide::Bottom, Fraction::new(1.0)).nearest_corner(), TableCorner::BottomRight);
+        for corner in TableCorner::ALL {
+            assert_eq!(Seat::at_corner(corner).nearest_corner(), corner);
+        }
     }
 
-    /// `corner_distance` measures to the nearer corner: `0.0` pinned,
-    /// `0.5` mid-edge, and an unpinned offset reads as mid-edge.
+    /// `corner_distance` measures to the nearer corner: `0.0` pinned
+    /// (edge ends and corner anchors alike), `0.5` mid-edge, and an
+    /// unpinned offset reads as mid-edge.
     #[test]
     fn corner_distance_measures_to_nearer_corner() {
         assert_eq!(Seat::at(TableSide::Bottom, Fraction::new(0.0)).corner_distance(), Fraction::ZERO);
@@ -398,6 +525,28 @@ mod tests {
         assert_eq!(Seat::at(TableSide::Bottom, Fraction::new(0.75)).corner_distance(), Fraction::new(0.25));
         assert_eq!(Seat::center(TableSide::Bottom).corner_distance(), Fraction::HALF);
         assert_eq!(Seat::new(TableSide::Bottom).corner_distance(), Fraction::HALF);
+        assert_eq!(Seat::at_corner(TableCorner::TopLeft).corner_distance(), Fraction::ZERO);
+    }
+
+    /// `corner_snapped` re-anchors a near-corner seat to its corner,
+    /// leaves mid-edge seats alone and is idempotent.
+    #[test]
+    fn corner_snapped_reanchors_near_corners() {
+        let snap = Fraction::new(0.1);
+        assert_eq!(
+            Seat::at(TableSide::Bottom, Fraction::new(0.05)).corner_snapped(snap),
+            Seat::at_corner(TableCorner::BottomLeft)
+        );
+        assert_eq!(
+            Seat::at(TableSide::Right, Fraction::new(0.95)).corner_snapped(snap),
+            Seat::at_corner(TableCorner::BottomRight)
+        );
+        // Beyond the threshold the seat keeps its side anchor.
+        let mid = Seat::at(TableSide::Bottom, Fraction::new(0.2));
+        assert_eq!(mid.corner_snapped(snap), mid);
+        // Idempotent on corner-anchored seats.
+        let corner = Seat::at_corner(TableCorner::TopRight);
+        assert_eq!(corner.corner_snapped(snap), corner);
     }
 
     /// `next_in` skips empty sides and visits two seats on one side in
@@ -419,6 +568,15 @@ mod tests {
         // Counter-clockwise runs the tour backwards.
         assert_eq!(a.previous_in(&roster), Some(b));
         assert_eq!(c.previous_in(&roster), Some(a));
+    }
+
+    /// Corner seats walk the roster by their integer perimeter
+    /// position like any seat.
+    #[test]
+    fn next_in_visits_corner_seats() {
+        let roster = [Seat::center(TableSide::Bottom), Seat::at_corner(TableCorner::TopLeft)];
+        assert_eq!(roster[0].next_in(&roster), Some(roster[1]));
+        assert_eq!(roster[1].next_in(&roster), Some(roster[0]));
     }
 
     /// An unpinned seat resolves to `HALF` for ordering, like
@@ -567,6 +725,49 @@ mod tests {
         }
     }
 
+    /// A corner seat places its footprint on the diagonal lane
+    /// towards the bounds' center, rotated to the corner's eighth
+    /// turn.
+    #[test]
+    fn placement_attaches_to_each_corner() {
+        let footprint = Vec2::new(50.0, 50.0);
+        let cases = [
+            (TableCorner::BottomLeft, EighthTurn::Deg45),
+            (TableCorner::TopLeft, EighthTurn::Deg135),
+            (TableCorner::TopRight, EighthTurn::Deg225),
+            (TableCorner::BottomRight, EighthTurn::Deg315),
+        ];
+        for (corner, turn) in cases {
+            let placement = Seat::at_corner(corner).placement(bounds(), footprint, 24.0);
+            let origin = corner.origin(bounds());
+            let inward = (bounds().center() - origin).normalized();
+            let half = (footprint.x * inward.x.abs() + footprint.y * inward.y.abs()) / 2.0;
+            let expected = origin + inward * (24.0 + half);
+            assert!((placement.center.x - expected.x).abs() < 1e-9, "{corner:?} x");
+            assert!((placement.center.y - expected.y).abs() < 1e-9, "{corner:?} y");
+            assert_eq!(placement.rotation, Rotation::EighthTurn(turn));
+        }
+    }
+
+    /// A corner seat's fan-out runs along the corner's diagonal: a
+    /// second item slips beside the first on the same lane.
+    #[test]
+    fn fanned_placement_at_corner_stays_on_the_diagonal() {
+        let seat = Seat::at_corner(TableCorner::BottomRight);
+        let footprint = Vec2::new(50.0, 50.0);
+        let first = seat.fanned_placement(bounds(), footprint, 10.0, &[], 10.0);
+        let second = seat.fanned_placement(bounds(), footprint, 10.0, &[(first.center, footprint)], 10.0);
+        // Both centers sit on the same diagonal lane (equal inset
+        // along the bisector); the second slips laterally off it.
+        let inward = (bounds().center() - TableCorner::BottomRight.origin(bounds())).normalized();
+        let right = Vec2::new(-inward.y, inward.x);
+        let inset_first: f64 = (first.center - TableCorner::BottomRight.origin(bounds())).dot::<f64>(&inward);
+        let inset_second: f64 = (second.center - TableCorner::BottomRight.origin(bounds())).dot::<f64>(&inward);
+        assert!((inset_first - inset_second).abs() < 1e-9);
+        let lateral: f64 = (second.center - first.center).dot::<f64>(&right).abs();
+        assert!(lateral >= 50.0 + 10.0);
+    }
+
     /// A pinned offset positions the footprint along the edge axis.
     #[test]
     fn offset_moves_along_the_edge() {
@@ -583,6 +784,19 @@ mod tests {
         let seat = Seat::at(TableSide::Bottom, Fraction::new(0.25));
         assert_eq!(seat.clockwise(), Seat::at(TableSide::Left, Fraction::new(0.25)));
         assert_eq!(seat.counter_clockwise(), Seat::at(TableSide::Right, Fraction::new(0.25)));
+    }
+
+    /// A corner seat steps onto the edge its corner leaves by - the
+    /// walk `Bottom -> Left` arriving at `BottomLeft` continues onto
+    /// `Left`, backwards onto `Bottom`.
+    #[test]
+    fn clockwise_from_corner_steps_onto_the_leaving_edge() {
+        let seat = Seat::at_corner(TableCorner::BottomLeft);
+        assert_eq!(seat.clockwise(), Seat::new(TableSide::Left));
+        assert_eq!(seat.counter_clockwise(), Seat::new(TableSide::Bottom));
+        let seat = Seat::at_corner(TableCorner::TopRight);
+        assert_eq!(seat.clockwise(), Seat::new(TableSide::Right));
+        assert_eq!(seat.counter_clockwise(), Seat::new(TableSide::Top));
     }
 
     /// `nearest` yields the centered seat of the nearest side.
@@ -637,25 +851,35 @@ mod tests {
         assert_eq!(Seat::from_position(Vec2::new(0.0, 150.0), flat), Seat::at(TableSide::Left, Fraction::HALF));
     }
 
-    /// Serde round-trips a seat with and without a pinned offset.
+    /// Serde round-trips side- and corner-anchored seats, with and
+    /// without a pinned offset.
     #[test]
     fn serde_round_trip() {
         for seat in [
             Seat::new(TableSide::Top),
             Seat::center(TableSide::Bottom),
             Seat::at(TableSide::Left, Fraction::new(0.3)),
+            Seat::at_corner(TableCorner::TopLeft),
         ] {
             let json = serde_json::to_string(&seat).expect("serialize");
             assert_eq!(serde_json::from_str::<Seat>(&json).expect("deserialize"), seat);
         }
     }
 
+    /// Layouts written with the legacy `side` field name still parse -
+    /// the alias keeps the stored anchor.
+    #[test]
+    fn serde_reads_legacy_side_field() {
+        let json = r#"{"side":"left","offset":0.5}"#;
+        assert_eq!(serde_json::from_str::<Seat>(json).expect("deserialize"), Seat::center(TableSide::Left));
+    }
+
     #[cfg(feature = "schemars")]
     #[test]
-    fn json_schema_has_side_and_offset() {
+    fn json_schema_has_anchor_and_offset() {
         let schema = serde_json::to_value(schemars::schema_for!(Seat)).unwrap();
         let text = schema.to_string();
-        assert!(text.contains("\"side\"") && text.contains("\"offset\""));
+        assert!(text.contains("\"anchor\"") && text.contains("\"offset\""));
     }
 
     #[cfg(feature = "async-graphql")]

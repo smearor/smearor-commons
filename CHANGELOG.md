@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - CI: install `libgtk-4-dev`, `libgtk4-layer-shell-dev` and `libxkbcommon-dev` on runners so `--all-features` builds (gtk4, gtk4-layer-shell, cairo, smithay) find the required system libraries; removed unused workspace dependencies (`evdev`, `smearor-commons-color`, `smearor-commons-font`).
 
+### Changed
+
+- `smearor-commons-layout`: `Seat.side` replaced by `Seat.anchor: TableAnchor` — `Side(TableSide)` or `Corner(TableCorner)`, so corner seats are a discrete anchor instead of an edge offset near 0/1. Serde stays compatible: `anchor` reads the legacy `side` spelling and untagged `TableAnchor` keeps the `"bottom"`/`"bottom_left"` wire shape. `clockwise()`/`counter_clockwise()` step a corner seat onto the edge its corner leaves by; `SeatLayout` places corner seats verbatim on their diagonal lane.
+
 ### Added
 
 - Initial workspace scaffold: `smearor-commons-geometry` and `smearor-commons-color` crate skeletons in a mono-workspace, prepared for publication to crates.io.
@@ -27,5 +31,6 @@ with on-screen `rotation`, `pan`/`zoom_at`/`rotate_around`,
 `to_widget`/`to_workspace` mapping (expand-to-fit), `physical_zoom`
 for dpi-calibrated millimeters, and `Interpolate` for animated view
 transitions.
+- `smearor-commons-layout`: `TableAnchor` (`Side`/`Corner`) with `rotation()` (edge quarter turn vs. corner diagonal eighth turn), untagged serde and `Display`/`FromStr`; `TableCorner` (`ALL`, `clockwise`/`counter_clockwise`, `adjacent_sides`, `perimeter_position`/`from_perimeter`, `diagonal` as `EighthTurn`, `origin` in bounds); `Seat::at_corner`, `Seat::side`/`Seat::corner` accessors, `Seat::nearest_corner`, `Seat::corner_distance` and `Seat::corner_snapped` (re-anchor a near-corner seat), `SeatPose::corner_snapped_orientation`; diagonal `placement`/`fanned_placement` for corner anchors (lane along the corner bisector towards the bounds' center).
 - `smearor-commons-animation`: `Interpolate` trait (scalars, `Vec2`, `RotationRad` shortest-arc, `ScaleFactor`), `Span`/`ThreePhaseSpan` trajectories, `TimedAnimation` with `EasingFunction`s, and a `gtk4`-gated `drive` helper running animations on a widget's frame clock.
 - `smearor-commons-layer`: layer-shell vocabulary — `SmearorLayer`, `LayerConfig` and orientation-to-edge conversions shared by CLI args, config files and layer-shell surfaces, with an optional `gtk4-layer-shell` bridge.

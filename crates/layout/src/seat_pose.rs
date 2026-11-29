@@ -173,7 +173,7 @@ mod tests {
     #[test]
     fn from_position_corner_keeps_diagonal() {
         let pose = SeatPose::from_position(Vec2::new(395.0, 290.0), bounds(), RotationRad::from_degrees(135.0));
-        assert_eq!(pose.seat.side, TableSide::Right);
+        assert_eq!(pose.seat.side(), Some(TableSide::Right));
         assert_eq!(pose.orientation, RotationRad::from_degrees(135.0));
     }
 
@@ -218,7 +218,7 @@ mod tests {
         let pose = SeatPose::default();
         assert_eq!(pose.seat, Seat::default());
         assert_eq!(pose.orientation, RotationRad::ZERO);
-        assert_eq!(pose.seat.side.to_quarter_turn(), QuarterTurn::Deg0);
+        assert_eq!(pose.seat.side().map(|side| side.to_quarter_turn()), Some(QuarterTurn::Deg0));
     }
 
     /// Serde round-trips a pose.

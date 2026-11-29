@@ -54,28 +54,72 @@ so iteration is deterministic regardless of construction order; serde
 is a list of side names (`["bottom","left"]`). An empty selection
 reports `LayoutError::EmptySides`.
 
-## `Seat` — side plus optional edge offset
+## `TableCorner` — the four meeting points
 
 ```rust
-use smearor_commons_layout::Seat;
-use smearor_commons_geometry::Fraction;
+use smearor_commons_layout::TableCorner;
+use smearor_commons_geometry::{EighthTurn, Rect, Vec2};
 
-Seat::new(TableSide::Left);                     // side only — strategy distributes
-Seat::at(TableSide::Bottom, Fraction::new(0.3)); // pinned 30% along the edge
-Seat::center(TableSide::Top);                    // pinned at HALF
+TableCorner::ALL;                          // perimeter order: BottomRight → BottomLeft → TopLeft → TopRight
+TableCorner::BottomLeft.diagonal();        // EighthTurn::Deg45 — facing into the surface
+TableCorner::TopLeft.adjacent_sides();     // (TableSide::Left, TableSide::Top)
+TableCorner::BottomRight.origin(bounds);   // the corner's point inside bounds
+TableCorner::from_perimeter(1.0);          // BottomLeft — shared inverse of Seat::perimeter_position
 ```
 
-`offset` is `None` or `Some(Fraction)` (`0.0` = edge start). The `None`
+Where `TableSide` says *which edge* a seat belongs to, `TableCorner`
+says *which corner* — the meeting point of two adjacent sides
+(`adjacent_sides()` returns them in perimeter order). Corners sit at
+the integer perimeter positions `0.0..3.0` that
+`Seat::perimeter_position` wraps at, and `diagonal()` is the
+`EighthTurn` between the adjacent edges' quarter turns — the rotation
+corner-anchored items snap to instead of an edge's `QuarterTurn`.
+
+## `Seat` — anchor plus optional edge offset
+
+```rust
+use smearor_commons_layout::{Seat, TableAnchor, TableCorner, TableSide};
+use smearor_commons_geometry::Fraction;
+
+Seat::new(TableSide::Left);                      // side only — strategy distributes
+Seat::at(TableSide::Bottom, Fraction::new(0.3)); // pinned 30% along the edge
+Seat::center(TableSide::Top);                    // pinned at HALF
+Seat::at_corner(TableCorner::BottomLeft);        // pinned to the corner point
+```
+
+A seat's `anchor` is a `TableAnchor` — `Side(TableSide)` or
+`Corner(TableCorner)`. An edge seat reads its `offset` (`None` or
+`Some(Fraction)`, `0.0` = edge start) along the edge axis; the `None`
 case matters: it says *"assigned to this side, spread me with the
-others"* rather than *"center me"*.
+others"* rather than *"center me"*. A corner seat pins to the corner
+point itself — `offset` is meaningless there — and faces diagonally
+into the surface.
+
+`TableAnchor::rotation()` is the one lookup for the reading rotation:
+the edge's `QuarterTurn` or the corner's diagonal `EighthTurn`
+(45°/135°/225°/315°). Serde is untagged (`"bottom"`, `"bottom_left"`),
+so a `TableSide` wire slot upgrades to an anchor transparently.
+
+### Corner helpers
+
+```rust
+seat.nearest_corner()                    // the corner nearer the seat's position
+seat.corner_distance()                   // 0.0 pinned / 0.5 mid-edge (corner anchors: 0.0)
+seat.corner_snapped(Fraction::new(0.1))  // Side → Corner inside the snap radius
+```
+
+`corner_snapped` is the conversion producers apply when a dragged or
+position-derived seat enters a corner's snap radius — the *decision*
+lives where the seat is derived, and every downstream consumer reads
+the explicit anchor.
 
 ## Perimeter navigation
 
 `perimeter_position()` maps a seat to `0.0..4.0` — the bottom edge
 `0..1` (right-to-left), left `1..2` (bottom-to-top), top `2..3`
-(left-to-right), right `3..4` (top-to-bottom). Continuous at the
-corners, so `next_in`/`previous_in` walk a roster clockwise and
-counter-clockwise, skipping empty sides.
+(left-to-right), right `3..4` (top-to-bottom). Corners sit on the
+integer boundary positions, so `next_in`/`previous_in` walk a roster
+clockwise and counter-clockwise, skipping empty sides.
 
 ## Placement in front of a seat
 
@@ -90,19 +134,23 @@ seat.fanned_placement(bounds, footprint, margin, &taken, gap)
 // lane is full
 ```
 
+Corner seats place on the diagonal lane towards the bounds' center —
+`margin` insets along the corner's bisector, the rotation is the
+corner's `EighthTurn`. Fanning runs along the same diagonal.
+
 `margin`/`gap` take `impl Into<Distance<U>>` — a bare `f64` reads as
 the `bounds` coordinate space, a `Distance<Millimeters>` carries its
 unit into the call.
 
 ## `SeatPose` — a seat with a face
 
-`Seat { side, offset }` says *where*; `SeatPose { seat, orientation:
+`Seat { anchor, offset }` says *where*; `SeatPose { seat, orientation:
 RotationRad }` adds *which way the user faces* — a free angle, not
-snapped to the side's quarter turn. It offers the same navigation
+snapped to the anchor's rotation. It offers the same navigation
 (`perimeter_position`, `next_in`, `placement`, `fanned_placement`), so
 consumers that model users-as-poses get identical ergonomics.
 
 Wire note: `Seat`/`SeatPose` deliberately have no `zvariant` impl —
-`Option<Fraction>` has no D-Bus signature. They travel as `(TableSide,
-f64)` / `(TableSide, f64, f64)` triples with `NaN` for the unpinned
-offset.
+`Option<Fraction>` has no D-Bus signature. They travel as
+`(TableAnchor, f64)` / `(TableAnchor, f64, f64)` triples with `NaN`
+for the unpinned offset.

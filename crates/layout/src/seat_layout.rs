@@ -10,6 +10,7 @@ use serde::Deserialize;
 use serde::Serialize;
 use smearor_commons_geometry::Distance;
 use smearor_commons_geometry::Rect;
+use smearor_commons_geometry::Rotation;
 use smearor_commons_geometry::Vec2;
 
 /// Four-seat arrangement: every item lands in front of a table side,
@@ -52,7 +53,8 @@ impl<U> LayoutStrategy<U> for SeatLayout<U> {
     /// Per side: pinned seats take their [`Seat::offset`], unpinned
     /// items spread along the edge centered as a group, each
     /// `edge_margin` off the edge, rotated to the side's orientation.
-    /// Extents along the edge use the footprint at the target
+    /// Corner-anchored seats land verbatim on their corner's diagonal
+    /// lane. Extents along the edge use the footprint at the target
     /// rotation ([`footprint_for`]). A spread group wider than its
     /// edge reports [`LayoutError::DoesNotFit`].
     fn arrange(&self, bounds: Rect<U>, items: &[LayoutItem<U>]) -> Result<Vec<Placement<U>>, LayoutError> {
@@ -67,14 +69,16 @@ impl<U> LayoutStrategy<U> for SeatLayout<U> {
         for side in TableSide::ALL {
             // Pinned seats land verbatim on their offsets.
             for (index, seat_ref) in seats.iter().enumerate() {
-                if seat_ref.side == side && seat_ref.offset.is_some() {
+                if seat_ref.side() == Some(side) && seat_ref.offset.is_some() {
                     let footprint = footprint_for(items[index].size, items[index].rotation, side.to_quarter_turn());
                     placements[index] = Some(seat_ref.placement(bounds, footprint, self.edge_margin));
                 }
             }
 
             // The unpinned pool spreads along the edge as a group.
-            let group: Vec<usize> = (0..count).filter(|&index| seats[index].side == side && seats[index].offset.is_none()).collect();
+            let group: Vec<usize> = (0..count)
+                .filter(|&index| seats[index].side() == Some(side) && seats[index].offset.is_none())
+                .collect();
             if group.is_empty() {
                 continue;
             }
@@ -112,6 +116,22 @@ impl<U> LayoutStrategy<U> for SeatLayout<U> {
                 };
                 placements[index] = Some(placement);
                 cursor += edge_extent + self.gap.as_f64();
+            }
+        }
+        // Corner seats anchor verbatim on their corner's diagonal
+        // lane - pinned like an edge seat, never spread.
+        for (index, seat_ref) in seats.iter().enumerate() {
+            if seat_ref.corner().is_some() {
+                let target = seat_ref.anchor.rotation();
+                // `footprint_for` covers quarter turns only - the
+                // diagonal target footprint is the item's canonical
+                // extent re-rotated to the corner's eighth turn.
+                let canonical = match items[index].rotation {
+                    Rotation::QuarterTurn(turn) if turn.swaps_axes() => Vec2::new(items[index].size.y, items[index].size.x),
+                    _ => items[index].size,
+                };
+                let footprint = canonical.rotated_bounds(target.to_rotation_rad());
+                placements[index] = Some(seat_ref.placement(bounds, footprint, self.edge_margin));
             }
         }
         placements
@@ -204,5 +224,18 @@ mod tests {
             item(100.0, 50.0).with_seat(Seat::new(TableSide::Left)),
         ];
         assert!(SeatLayout::default().arrange(bounds(), &ok).is_ok());
+    }
+
+    /// A corner-anchored seat lands on its diagonal lane, rotated to
+    /// the corner's eighth turn instead of an edge's quarter turn.
+    #[test]
+    fn corner_seat_lands_on_the_diagonal() {
+        let items = [item(50.0, 50.0).with_seat(Seat::at_corner(crate::TableCorner::BottomRight))];
+        let placements = SeatLayout::default().arrange(bounds(), &items).expect("fits");
+        let placement = placements[0];
+        assert_eq!(placement.rotation, Rotation::EighthTurn(smearor_commons_geometry::EighthTurn::Deg315));
+        // BottomRight origin (400, 300), inward towards (200, 150).
+        assert!(placement.center.x < 400.0 && placement.center.y < 300.0);
+        assert!(placement.center.x > 200.0 && placement.center.y > 150.0);
     }
 }
