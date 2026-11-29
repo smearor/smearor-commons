@@ -1,18 +1,18 @@
 //! [`World`] — the unit-generic simulation arena and its `step`
 //! pipeline.
 
-use crate::ArenaIndex;
 use crate::Body;
+use crate::BodyArena;
 use crate::BodyId;
 use crate::Contact;
 use crate::ContactKind;
-use crate::GenerationCounter;
 use crate::Impulse;
 use crate::KinematicState;
 use crate::Mobility;
 use crate::SolverConfig;
 use crate::Speed;
 use crate::solver;
+use crate::solver::Solver;
 use serde::Deserialize;
 use serde::Serialize;
 use smearor_commons_geometry::Radians;
@@ -30,14 +30,9 @@ use std::time::Duration;
 #[derive(Debug, Serialize, Deserialize)]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 pub struct World<U = ()> {
-    /// Body arena — `None` slots are tombstones left by
-    /// [`World::remove`], keeping the `BodyId` iteration order stable.
-    bodies: Vec<Option<Body<U>>>,
-    /// Per-slot generations, distinguishing stale ids from reused
-    /// slots.
-    generations: Vec<GenerationCounter>,
-    /// Free arena slots for [`World::insert`] reuse.
-    free: Vec<ArenaIndex>,
+    /// The generational body arena — tombstoned slots keep the
+    /// `BodyId` order stable across [`World::remove`].
+    bodies: BodyArena<U>,
     /// Contacts of the last [`World::step`].
     contacts: Vec<Contact<U>>,
     /// Bodies that settled during the last [`World::step`].
@@ -51,9 +46,7 @@ impl<U> World<U> {
     /// via [`World::default`].
     pub fn new(config: SolverConfig) -> Self {
         Self {
-            bodies: Vec::new(),
-            generations: Vec::new(),
-            free: Vec::new(),
+            bodies: BodyArena::new(),
             contacts: Vec::new(),
             rested: Vec::new(),
             config,
@@ -65,50 +58,31 @@ impl<U> World<U> {
     /// Tombstoned slots are reused with a bumped generation, so stale
     /// ids keep failing lookups instead of aliasing.
     pub fn insert(&mut self, body: Body<U>) -> BodyId {
-        if let Some(index) = self.free.pop() {
-            self.bodies[index.as_usize()] = Some(body);
-            BodyId::new(index, self.generations[index.as_usize()])
-        } else {
-            self.generations.push(GenerationCounter::ZERO);
-            self.bodies.push(Some(body));
-            BodyId::new(ArenaIndex::new(self.bodies.len() - 1), GenerationCounter::ZERO)
-        }
+        self.bodies.insert(body)
     }
 
     /// Removes a body, tombstoning its slot — the `BodyId` order of
     /// the survivors does not move. (Once the contact cache lands in
     /// P3, live contacts of the removed body emit `Ended` here.)
     pub fn remove(&mut self, id: BodyId) -> Option<Body<U>> {
-        if !self.valid(id) {
-            return None;
-        }
-        let body = self.bodies[id.index().as_usize()].take();
-        self.generations[id.index().as_usize()] = self.generations[id.index().as_usize()].next();
-        self.free.push(id.index());
-        body
+        self.bodies.remove(id)
     }
 
     /// The body behind `id` — `None` for stale or removed ids.
     pub fn body(&self, id: BodyId) -> Option<&Body<U>> {
-        self.slot(id)?.as_ref()
+        self.bodies.get(id)
     }
 
     /// Mutable access to the body behind `id` — `None` for stale or
     /// removed ids.
     pub fn body_mut(&mut self, id: BodyId) -> Option<&mut Body<U>> {
-        if !self.valid(id) {
-            return None;
-        }
-        self.bodies[id.index().as_usize()].as_mut()
+        self.bodies.get_mut(id)
     }
 
     /// All bodies in fixed `BodyId` order — the mapping/render
     /// iteration of the consumer.
     pub fn bodies(&self) -> impl Iterator<Item = (BodyId, &Body<U>)> {
-        self.bodies
-            .iter()
-            .enumerate()
-            .filter_map(move |(index, slot)| slot.as_ref().map(|body| (BodyId::new(ArenaIndex::new(index), self.generations[index]), body)))
+        self.bodies.iter()
     }
 
     /// One discrete time step — the consumer decides the tick and
@@ -129,7 +103,7 @@ impl<U> World<U> {
         self.contacts.clear();
         self.rested.clear();
 
-        for body in self.bodies.iter_mut().flatten() {
+        for (_, body) in self.bodies.iter_mut() {
             match body.mobility {
                 Mobility::Kinematic => {
                     body.position += body.velocity * dt;
@@ -147,13 +121,13 @@ impl<U> World<U> {
         }
 
         let mut collisions = Vec::new();
-        for (a, b) in solver::pairs(&self.bodies) {
-            let (Some(a_body), Some(b_body)) = (self.bodies[a.as_usize()].as_ref(), self.bodies[b.as_usize()].as_ref()) else {
+        for (a, b) in solver::pairs(self.bodies.slots()) {
+            let (Some(a_body), Some(b_body)) = (self.bodies.at(a), self.bodies.at(b)) else {
                 continue;
             };
             if let Some(collision) = solver::collide(a, a_body, b, b_body) {
                 self.contacts.push(Contact {
-                    pair: (BodyId::new(a, self.generations[a.as_usize()]), BodyId::new(b, self.generations[b.as_usize()])),
+                    pair: (self.bodies.id_at(a), self.bodies.id_at(b)),
                     kind: ContactKind::Began,
                     normal: collision.normal,
                     points: vec![collision.point],
@@ -164,12 +138,11 @@ impl<U> World<U> {
         }
 
         for _ in 0..self.config.iterations.as_u32() {
-            solver::resolve_velocities(&mut self.bodies, &collisions, &self.config);
+            self.bodies.resolve_velocities(&collisions, &self.config);
         }
-        solver::correct_positions(&mut self.bodies, &collisions, &self.config);
+        self.bodies.correct_positions(&collisions, &self.config);
 
-        for (index, slot) in self.bodies.iter_mut().enumerate() {
-            let Some(body) = slot else { continue };
+        for (id, body) in self.bodies.iter_mut() {
             if !body.mobility.is_dynamic() || body.resting {
                 continue;
             }
@@ -181,7 +154,7 @@ impl<U> World<U> {
                     body.resting = true;
                     body.velocity = Vec2::new(0.0, 0.0);
                     body.angular_velocity = Radians::ZERO;
-                    self.rested.push(BodyId::new(ArenaIndex::new(index), self.generations[index]));
+                    self.rested.push(id);
                 }
             } else {
                 body.rest_counter.reset();
@@ -232,16 +205,6 @@ impl<U> World<U> {
         body.angle = state.angle;
         body.velocity = state.velocity;
         body.angular_velocity = state.angular_velocity;
-    }
-
-    /// Whether `id` names a live slot at its generation.
-    fn valid(&self, id: BodyId) -> bool {
-        self.generations.get(id.index().as_usize()) == Some(&id.generation())
-    }
-
-    /// The arena slot behind `id` — `None` for stale or removed ids.
-    fn slot(&self, id: BodyId) -> Option<&Option<Body<U>>> {
-        self.valid(id).then(|| &self.bodies[id.index().as_usize()])
     }
 }
 

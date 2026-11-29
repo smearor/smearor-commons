@@ -10,6 +10,7 @@ mod narrow_phase;
 mod rest_steps;
 mod sat;
 mod slop;
+mod solver;
 
 pub use baumgarte_factor::BaumgarteFactor;
 pub use config::SolverConfig;
@@ -18,6 +19,5 @@ pub use rest_steps::RestSteps;
 pub use slop::Slop;
 
 pub(crate) use broad_phase::pairs;
-pub(crate) use impulse::correct_positions;
-pub(crate) use impulse::resolve_velocities;
 pub(crate) use narrow_phase::collide;
+pub(crate) use solver::Solver;

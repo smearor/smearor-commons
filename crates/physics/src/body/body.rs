@@ -9,6 +9,7 @@ use crate::Mobility;
 use crate::MomentOfInertia;
 use crate::PhysicsError;
 use crate::RestCounter;
+use crate::Speed;
 use crate::Velocity;
 use serde::Deserialize;
 use serde::Serialize;
@@ -80,6 +81,20 @@ impl<U> Body<U> {
             material,
             resting: false,
             rest_counter: RestCounter::ZERO,
+        }
+    }
+
+    /// Wakes a resting body whose speed crossed `threshold`, or
+    /// re-freezes it at `v = 0` when the impulse it just received
+    /// stayed a light brush — called from impulse resolution.
+    pub(crate) fn settle_or_wake(&mut self, threshold: Speed) {
+        if !self.resting {
+            return;
+        }
+        if Speed::new(self.velocity.magnitude_f64()) >= threshold {
+            self.resting = false;
+        } else {
+            self.velocity = Vec2::new(0.0, 0.0);
         }
     }
 }

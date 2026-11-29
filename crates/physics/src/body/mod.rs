@@ -3,6 +3,7 @@
 
 mod arena_index;
 mod body;
+mod body_arena;
 mod body_id;
 mod damping;
 mod friction;
@@ -17,6 +18,7 @@ mod speed;
 
 pub use arena_index::ArenaIndex;
 pub use body::Body;
+pub(crate) use body_arena::BodyArena;
 pub use body_id::BodyId;
 pub use damping::Damping;
 pub use friction::Friction;

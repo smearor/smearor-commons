@@ -33,6 +33,7 @@ mod world;
 
 pub use body::ArenaIndex;
 pub use body::Body;
+pub(crate) use body::BodyArena;
 pub use body::BodyId;
 pub use body::Damping;
 pub use body::Friction;
