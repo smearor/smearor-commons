@@ -21,12 +21,13 @@ use crate::solver::JointSeed;
 use crate::solver::RowFeature;
 use crate::solver::apply_row_impulse;
 use crate::solver::seed_j;
+use smearor_commons_geometry::Radians;
 use smearor_commons_geometry::Vec2;
 
-/// Angular rest-error slop (radians) — a joint pair only skips
-/// building when the angle offset drifts under this too; position
-/// slop of linear rows is `SolverConfig::slop`.
-const ANGULAR_ERROR_SLOP: f64 = 0.05;
+/// Angular rest-error slop — a joint pair only skips building when
+/// the angle offset drifts under this too; position slop of linear
+/// rows is `SolverConfig::slop`.
+const ANGULAR_ERROR_SLOP: Radians = Radians::new(0.05);
 
 /// The solver rows of one joint for this step — built at setup,
 /// iterated by [`crate::BodyArena::resolve_joint_velocities`],
@@ -73,7 +74,7 @@ pub(crate) fn build_constraints<U: Copy>(
         // Rest rule: skip only when the joint is satisfied *and* both
         // sides sleep — a driven endpoint re-evaluates every step.
         let satisfied = rows.iter().all(|row| match row.kind {
-            JointRowKind::Angular => row.error.as_f64().abs() <= ANGULAR_ERROR_SLOP,
+            JointRowKind::Angular => row.error.as_f64().abs() <= ANGULAR_ERROR_SLOP.as_f64(),
             JointRowKind::Linear { .. } => row.error.as_f64().abs() <= config.slop.as_f64(),
         });
         if rows.len() == 0 || (a.resting && b.resting && satisfied) {
