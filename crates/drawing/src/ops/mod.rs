@@ -9,6 +9,7 @@
 //! - [`DrawIconOps`]: icon and glyph rendering
 //! - [`DrawTextOps`]: label and centered text rendering
 //! - [`DrawIndicatorOps`]: read-only indicators (progress, gauge, ...)
+//! - [`DrawDiagramOps`]: multi-node flow diagrams (sankey ribbons)
 //! - [`DrawControlOps`]: state-driven widget controls
 //! - `SnapshotOps` (feature `png`): read-side PNG capture — not part
 //!   of [`DrawOps`]
@@ -25,6 +26,7 @@
 mod backend;
 mod blit;
 mod clip;
+mod diagram;
 mod icon;
 mod indicator;
 mod primitive;
@@ -39,6 +41,14 @@ mod widget;
 pub use backend::DrawBackend;
 pub use blit::BlitOps;
 pub use clip::ClipOps;
+pub use diagram::DrawDiagramOps;
+pub use diagram::Sankey;
+pub use diagram::SankeyColumn;
+pub use diagram::SankeyEdge;
+pub use diagram::SankeyFlow;
+pub use diagram::SankeyNode;
+pub use diagram::SankeyNodeIndex;
+pub use diagram::SankeyRibbon;
 pub use icon::Codepoint;
 pub use icon::DrawIconOps;
 pub use icon::Icon;
@@ -107,6 +117,6 @@ pub use widget::Toggle;
 ///
 /// `SnapshotOps`/`ClipOps`/`BlitOps` are deliberately not members —
 /// they are optional read/utility capabilities, not draw vocabulary.
-pub trait DrawOps: DrawIconOps + DrawPrimitiveOps + DrawIndicatorOps + DrawControlOps + DrawTextOps {}
+pub trait DrawOps: DrawIconOps + DrawPrimitiveOps + DrawIndicatorOps + DrawDiagramOps + DrawControlOps + DrawTextOps {}
 
-impl<T> DrawOps for T where T: DrawIconOps + DrawPrimitiveOps + DrawIndicatorOps + DrawControlOps + DrawTextOps {}
+impl<T> DrawOps for T where T: DrawIconOps + DrawPrimitiveOps + DrawIndicatorOps + DrawDiagramOps + DrawControlOps + DrawTextOps {}

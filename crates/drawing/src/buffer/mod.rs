@@ -7,6 +7,7 @@
 
 mod blit_ops;
 mod clip_ops;
+mod diagram_ops;
 mod icon_ops;
 mod indicator_ops;
 mod primitive_ops;
