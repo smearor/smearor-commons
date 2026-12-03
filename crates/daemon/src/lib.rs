@@ -21,6 +21,8 @@ mod confirmed;
 mod dispatch_error;
 mod error;
 #[cfg(feature = "tokio")]
+mod reply;
+#[cfg(feature = "tokio")]
 mod runtime_handle;
 #[cfg(feature = "tokio")]
 mod runtime_hub;
@@ -39,6 +41,10 @@ pub use confirmed::Confirmed;
 #[cfg(feature = "tokio")]
 pub use dispatch_error::DispatchError;
 pub use error::DaemonError;
+#[cfg(feature = "tokio")]
+pub use reply::Reply;
+#[cfg(feature = "tokio")]
+pub use reply::ReplyReceiver;
 #[cfg(feature = "tokio")]
 pub use runtime_handle::CONFIRM_TIMEOUT;
 #[cfg(feature = "tokio")]
