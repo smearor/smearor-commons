@@ -24,13 +24,18 @@ smearor-commons-layer = { path = "crates/layer" }
 smearor-commons-layout = { path = "crates/layout" }
 smearor-commons-noise = { path = "crates/noise" }
 smearor-commons-physics = { path = "crates/physics" }
+smearor-commons-daemon = { path = "crates/daemon" }
 smearor-commons-timing = { path = "crates/timing" }
+smearor-commons-xdg = { path = "crates/xdg" }
 # core
 ahash = "0.8"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 thiserror = "2.0"
 tracing = "0.1"
+# daemon support (optional, feature-gated)
+tokio = { version = "1", default-features = false }
+tracing-subscriber = "0.3"
 # transport / schema (optional, feature-gated)
 async-graphql = "7"
 evdev = "0.13"

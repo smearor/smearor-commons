@@ -1,0 +1,23 @@
+[package]
+name = "smearor-commons-daemon"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Shared building blocks for Smearor daemons: ephemeral XDG auth tokens, tracing initialization and graceful shutdown waits — `std` core with optional `tokio`/`tracing-subscriber` feature gates."
+
+[features]
+default = []
+tokio = ["dep:tokio"]
+tracing-subscriber = ["dep:tracing-subscriber"]
+
+[dependencies]
+smearor-commons-xdg.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+tokio = { workspace = true, optional = true, features = ["macros", "signal"] }
+tracing-subscriber = { workspace = true, optional = true, features = ["env-filter"] }
+

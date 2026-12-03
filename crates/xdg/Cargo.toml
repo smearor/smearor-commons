@@ -1,0 +1,17 @@
+[package]
+name = "smearor-commons-xdg"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "XDG base-directory resolution for the Smearor ecosystem: per-app config/data/state/cache/runtime directories keyed by an `AppName` newtype — pure `std`, no GUI or backend dependencies."
+
+[features]
+default = []
+
+[dependencies]
+serde.workspace = true
+
