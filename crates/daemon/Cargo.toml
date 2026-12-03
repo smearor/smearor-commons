@@ -28,3 +28,15 @@ tokio = { workspace = true, optional = true, features = ["macros", "rt", "signal
 tracing-subscriber = { workspace = true, optional = true, features = ["env-filter"] }
 zvariant = { workspace = true, optional = true }
 
+
+[[example]]
+name = "poll_daemon"
+required-features = ["tokio", "tracing-subscriber"]
+
+[[example]]
+name = "select_daemon"
+required-features = ["tokio", "tracing-subscriber"]
+
+[[example]]
+name = "fd_poll_daemon"
+required-features = ["tokio", "tracing-subscriber"]

@@ -20,7 +20,10 @@ pub const CONFIRM_TIMEOUT: Duration = Duration::from_secs(5);
 /// `E` is the domain event type, `S` the published snapshot, `C` the
 /// control command. Paired with [`crate::RuntimeHub`]; interface
 /// servers hold clones and the engine loop holds the hub.
-#[derive(Clone)]
+///
+/// `Clone` is implemented manually: the fields are channel ends -
+/// always cloneable - so cloning must not require `E`/`S`/`C: Clone`
+/// (a [`CommandEnvelope`] command type is not `Clone`).
 pub struct RuntimeHandle<E, S, C> {
     /// Broadcast sender for subscribing to the domain event stream.
     events: broadcast::Sender<E>,
@@ -30,6 +33,17 @@ pub struct RuntimeHandle<E, S, C> {
     /// Sending half of the control channel - interface commands reach
     /// the engine loop through it.
     commands: mpsc::Sender<C>,
+}
+
+impl<E, S, C> Clone for RuntimeHandle<E, S, C> {
+    /// Clones the three channel ends.
+    fn clone(&self) -> Self {
+        Self {
+            events: self.events.clone(),
+            snapshot: self.snapshot.clone(),
+            commands: self.commands.clone(),
+        }
+    }
 }
 
 impl<E, S, C> RuntimeHandle<E, S, C> {
@@ -141,6 +155,71 @@ impl<E: Clone, S: Clone, C, R> RuntimeHandle<E, S, CommandEnvelope<C, Result<(),
             snapshot: snapshots.borrow_and_update().clone(),
         })
     }
+
+    /// Sends `command` and waits for the runtime's acknowledgement:
+    /// the command was applied (or rejected) - honest confirmation
+    /// semantics for engines whose commands may apply *silently*.
+    ///
+    /// Unlike [`Self::send_confirmed_acked`], no confirming event is
+    /// required: commands that apply without emitting (an unchanged
+    /// toggle, a no-op setter) still resolve `Ok` - the first
+    /// broadcast event accepted by `matches` on the way to the ack
+    /// rides along as `event: Option<E>` (`None` for a silent
+    /// application). The subscription is taken *before* the send, so
+    /// nothing can be missed; `Lagged` is skipped. The ack resolves
+    /// after the runtime published, so `snapshot` is the
+    /// post-application state; a rejection surfaces as
+    /// [`DispatchError::Rejected`]. Runs within [`CONFIRM_TIMEOUT`].
+    pub async fn send_acked(&self, command: C, matches: impl Fn(&E) -> bool) -> Result<Confirmed<Option<E>, S>, DispatchError<R>> {
+        self.send_acked_within(command, matches, CONFIRM_TIMEOUT).await
+    }
+
+    /// [`Self::send_acked`] with an explicit confirm window.
+    pub async fn send_acked_within(
+        &self,
+        command: C,
+        matches: impl Fn(&E) -> bool,
+        confirm_timeout: Duration,
+    ) -> Result<Confirmed<Option<E>, S>, DispatchError<R>> {
+        let mut events = self.subscribe();
+        let (envelope, ack) = CommandEnvelope::new(command);
+        self.send_command(envelope).await.map_err(|_| DispatchError::ChannelClosed)?;
+        timeout(confirm_timeout, async {
+            let mut ack = std::pin::pin!(ack);
+            let mut event = None;
+            // The runtime broadcasts the events *before* it acks -
+            // collect a matching event while the ack is in flight.
+            let applied = loop {
+                tokio::select! {
+                    received = events.recv() => match received {
+                        Ok(candidate) if matches(&candidate) => event = Some(candidate),
+                        Ok(_) | Err(broadcast::error::RecvError::Lagged(_)) => {}
+                        Err(broadcast::error::RecvError::Closed) => return Err(DispatchError::EventClosed),
+                    },
+                    result = &mut ack => break result,
+                }
+            };
+            // Events broadcast right before the ack may still sit in
+            // the receiver - drain once more before deciding `event`
+            // is `None`.
+            while let Ok(candidate) = events.try_recv() {
+                if event.is_none() && matches(&candidate) {
+                    event = Some(candidate);
+                }
+            }
+            match applied {
+                Ok(Ok(())) => Ok(Confirmed {
+                    event,
+                    snapshot: self.snapshot(),
+                }),
+                Ok(Err(rejection)) => Err(DispatchError::Rejected(rejection)),
+                // Ack dropped unanswered - the runtime task ended.
+                Err(_) => Err(DispatchError::ChannelClosed),
+            }
+        })
+        .await
+        .map_err(|_| DispatchError::Timeout(confirm_timeout))?
+    }
 }
 
 /// Waits for the first broadcast event accepted by `matches`; `Lagged`
@@ -204,5 +283,49 @@ mod tests {
             .send_confirmed_within("apply", |event| *event == "Other", Duration::from_millis(50))
             .await;
         assert!(matches!(result, Err(DispatchError::Timeout(_))));
+    }
+
+    #[tokio::test]
+    async fn send_acked_returns_optional_event_and_post_ack_snapshot() {
+        let (mut hub, handle) = RuntimeHub::<&'static str, u32, CommandEnvelope<&'static str, Result<(), &'static str>>>::new(0);
+        let engine = tokio::spawn(async move {
+            let envelope = hub.commands.recv().await.expect("envelope");
+            hub.publish_event("Applied");
+            hub.publish_snapshot(7);
+            let _ = envelope.ack.send(Ok(()));
+        });
+        let confirmed = handle.send_acked("apply", |event| *event == "Applied").await.expect("acked");
+        assert_eq!(confirmed.event, Some("Applied"));
+        assert_eq!(confirmed.snapshot, 7);
+        engine.await.expect("engine task");
+    }
+
+    #[tokio::test]
+    async fn send_acked_resolves_without_matching_event() {
+        let (mut hub, handle) = RuntimeHub::<&'static str, u32, CommandEnvelope<&'static str, Result<(), &'static str>>>::new(0);
+        let engine = tokio::spawn(async move {
+            let envelope = hub.commands.recv().await.expect("envelope");
+            hub.publish_snapshot(3);
+            let _ = envelope.ack.send(Ok(()));
+        });
+        let confirmed = handle
+            .send_acked_within("noop", |event| *event == "Applied", Duration::from_millis(200))
+            .await
+            .expect("acked");
+        assert_eq!(confirmed.event, None);
+        assert_eq!(confirmed.snapshot, 3);
+        engine.await.expect("engine task");
+    }
+
+    #[tokio::test]
+    async fn send_acked_surfaces_rejection() {
+        let (mut hub, handle) = RuntimeHub::<&'static str, u32, CommandEnvelope<&'static str, Result<(), &'static str>>>::new(0);
+        let engine = tokio::spawn(async move {
+            let envelope = hub.commands.recv().await.expect("envelope");
+            let _ = envelope.ack.send(Err("nope"));
+        });
+        let result = handle.send_acked("bad", |event| *event == "Applied").await;
+        assert!(matches!(result, Err(DispatchError::Rejected("nope"))));
+        engine.await.expect("engine task");
     }
 }

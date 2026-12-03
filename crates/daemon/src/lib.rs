@@ -31,8 +31,11 @@ mod runtime_hub;
 #[cfg(feature = "tokio")]
 mod runtime_loop;
 pub mod sd_notify;
+mod service;
 #[cfg(feature = "tokio")]
 mod shutdown;
+#[cfg(feature = "tokio")]
+mod shutdown_flag;
 #[cfg(feature = "tracing-subscriber")]
 mod tracing_init;
 
@@ -64,9 +67,15 @@ pub use runtime_hub::DEFAULT_EVENT_CHANNEL_CAPACITY;
 pub use runtime_hub::RuntimeHub;
 #[cfg(feature = "tokio")]
 pub use runtime_loop::RuntimeLoop;
+pub use service::RestartPolicy;
+pub use service::ServiceUnit;
+#[cfg(feature = "tokio")]
+pub use shutdown::spawn_shutdown_exit;
 #[cfg(feature = "tokio")]
 pub use shutdown::wait_for_shutdown_and_stopping;
 #[cfg(feature = "tokio")]
 pub use shutdown::wait_for_shutdown_signal;
+#[cfg(feature = "tokio")]
+pub use shutdown_flag::ShutdownFlag;
 #[cfg(feature = "tracing-subscriber")]
 pub use tracing_init::init_tracing;

@@ -34,6 +34,30 @@ pub async fn wait_for_shutdown_signal() -> std::io::Result<()> {
 #[cfg(feature = "tokio")]
 pub async fn wait_for_shutdown_and_stopping() -> std::io::Result<()> {
     wait_for_shutdown_signal().await?;
-    crate::sd_notify::stopping()?;
+    // STOPPING=1 is best-effort timing information for systemd - a
+    // notify failure must not swallow the signal the caller waited on.
+    if let Err(error) = crate::sd_notify::stopping() {
+        tracing::warn!(%error, "sd_notify STOPPING=1 failed");
+    }
     Ok(())
+}
+
+/// Signals-based shutdown for processes that cannot poll a
+/// [`crate::ShutdownFlag`] either - a process blocked in a foreign
+/// main loop (a GUI toolkit's `main()`) exits right after the signal:
+/// `STOPPING=1` first, then `exit(0)` - the former
+/// disposition-kill behavior with a clean exit status.
+#[cfg(feature = "tokio")]
+pub fn spawn_shutdown_exit() {
+    std::thread::spawn(|| {
+        let Ok(runtime) = tokio::runtime::Builder::new_current_thread().enable_all().build() else {
+            tracing::warn!("shutdown waiter: tokio runtime unavailable - signals use default disposition");
+            return;
+        };
+        runtime.block_on(async {
+            if wait_for_shutdown_and_stopping().await.is_ok() {
+                std::process::exit(0);
+            }
+        });
+    });
 }

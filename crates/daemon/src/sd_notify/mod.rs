@@ -1,9 +1,11 @@
 //! `sd_notify` without `libsystemd` - the protocol is a single unix
 //! datagram to the address in `$NOTIFY_SOCKET`, so `std` suffices.
 
+mod poll_watchdog;
 #[cfg(feature = "tokio")]
 mod watchdog;
 
+pub use poll_watchdog::PollWatchdog;
 #[cfg(feature = "tokio")]
 pub use watchdog::Watchdog;
 

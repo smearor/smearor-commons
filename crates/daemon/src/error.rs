@@ -30,6 +30,46 @@ pub enum DaemonError {
         source: IoError,
     },
 
+    /// The XDG config directory could not be resolved - a unit file
+    /// cannot be placed.
+    #[error("XDG config directory unavailable")]
+    NoConfigDir,
+
+    /// Resolving the running executable for `ExecStart` failed.
+    #[error("failed to resolve current executable: {source}")]
+    CurrentExe {
+        /// The underlying I/O error.
+        source: IoError,
+    },
+
+    /// Writing the systemd unit file failed.
+    #[error("failed to write unit file at {}: {source}", path.display())]
+    UnitWrite {
+        /// The unit file path.
+        path: PathBuf,
+        /// The underlying I/O error.
+        source: IoError,
+    },
+
+    /// Spawning `systemctl --user` failed - not on PATH or not a
+    /// systemd session.
+    #[error("failed to run systemctl --user {args}: {source}")]
+    SystemctlSpawn {
+        /// The arguments passed after `--user`.
+        args: String,
+        /// The underlying I/O error.
+        source: IoError,
+    },
+
+    /// A `systemctl --user` invocation exited non-zero.
+    #[error("systemctl --user {args} failed: {stderr}")]
+    Systemctl {
+        /// The arguments passed after `--user`.
+        args: String,
+        /// The captured stderr.
+        stderr: String,
+    },
+
     /// Initializing the `tracing` subscriber failed - usually because a
     /// global subscriber is already set.
     #[cfg(feature = "tracing-subscriber")]
