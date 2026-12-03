@@ -36,10 +36,10 @@
             const path_to_root = "../";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-3db01887.js";
+            window.path_to_searchindex_js = "../searchindex-ba7e33e3.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-5000797e.js"></script>
+        <script src="../toc-b4c2f7b6.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -188,6 +188,7 @@ blocks the engine</li>
 <li><code>mpsc&lt;C&gt;</code> — control commands back to the engine loop, drained once
 per iteration</li>
 </ul>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="img/runtime-hub.svg" alt="The RuntimeHub channel trio"><span class="img-wrapper"><img src="img/runtime-hub.svg" alt="The RuntimeHub channel trio"></span></label></p>
 <h2 id="runtimehub--the-engine-side"><a class="header" href="#runtimehub--the-engine-side"><code>RuntimeHub</code> — the engine side</a></h2>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
@@ -288,6 +289,17 @@ Commands needing different reply types per variant keep their own
 oneshot fields instead of the envelope — spelled through <code>Reply&lt;T, E&gt;</code>/
 <code>ReplyReceiver&lt;T, E&gt;</code>, the <code>oneshot::Sender/Receiver&lt;Result&lt;T, E&gt;&gt;</code>
 aliases, usually behind a domain default:</p>
+<p>Engines whose commands can apply <em>silently</em> (an unchanged toggle, a
+no-op setter) would burn the confirm window on the missing event —
+<code>send_acked</code> drops the event requirement: the ack alone is the
+confirmation, the first matching broadcast event rides along as
+<code>Option</code>:</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>let confirmed: Confirmed&lt;Option&lt;DomainEvent&gt;, Snapshot&gt; = handle
+    .send_acked(command, |event| matches!(event, DomainEvent::Applied))
+    .await?; // event: None when the command emitted nothing
+<span class="boring">}</span></code></pre>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>pub type Reply&lt;T, E = EngineError&gt; = smearor_commons_daemon::Reply&lt;T, E&gt;;

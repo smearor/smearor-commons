@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-3db01887.js";
+            window.path_to_searchindex_js = "searchindex-ba7e33e3.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-5000797e.js"></script>
+        <script src="toc-b4c2f7b6.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -198,23 +198,7 @@ ephemeral bearer token in the app’s XDG runtime dir, redacted
 flag → <code>RUST_LOG</code> → <code>info</code>), <code>wait_for_shutdown_signal</code>
 (<code>SIGTERM</code>/<code>SIGINT</code>) and <code>sd_notify</code> (<code>Type=notify</code>, <code>WatchdogSec=</code>)</li>
 </ul>
-<pre class="mermaid">flowchart LR
-    subgraph daemon["your daemon"]
-        engine["Engine\n(domain logic)"]
-        hub["RuntimeHub\npublish_event\npublish_snapshot\ntry_recv_command"]
-        engine --&gt; hub
-    end
-    hub -- "broadcast E" --&gt; ifaces
-    hub -- "watch S" --&gt; ifaces
-    ifaces -- "mpsc C" --&gt; hub
-    subgraph ifaces["interfaces (RuntimeHandle clones)"]
-        graphql["GraphQL"]
-        dbus["D-Bus"]
-        mcp["MCP"]
-        ui["embedded widget"]
-    end
-</pre>
-
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="daemon/img/runtime-hub.svg" alt="RuntimeHub channel trio"><span class="img-wrapper"><img src="daemon/img/runtime-hub.svg" alt="RuntimeHub channel trio"></span></label></p>
 <h2 id="feature-gates"><a class="header" href="#feature-gates">Feature gates</a></h2>
 <div class="table-wrapper">
 <table>
@@ -242,8 +226,11 @@ flag → <code>RUST_LOG</code> → <code>info</code>), <code>wait_for_shutdown_s
 <tr><td><code>Reply&lt;T, E&gt;</code> / <code>ReplyReceiver&lt;T, E&gt;</code></td><td>typed per-variant reply channels for command enums</td></tr>
 <tr><td><code>Confirmed&lt;E, S&gt;</code> / <code>DispatchError&lt;R&gt;</code></td><td>confirmation result (matching event + post-mutation snapshot) and its failures</td></tr>
 <tr><td><code>AuthToken</code></td><td>ephemeral 256-bit bearer token — <code>generate</code>, <code>write</code> (mode <code>0600</code>), <code>read</code>, <code>path(&amp;AppDirs)</code></td></tr>
+<tr><td><code>ServiceUnit</code> / <code>RestartPolicy</code></td><td>systemd user-service installer — <code>render</code>, <code>install(now)</code>, <code>uninstall</code> via <code>systemctl --user</code>, ungated</td></tr>
 <tr><td><code>DaemonError</code></td><td>the crate’s <code>thiserror</code> enum — token I/O and tracing-init failures</td></tr>
 <tr><td><code>sd_notify</code></td><td><code>ready</code>/<code>stopping</code>/<code>watchdog</code>/<code>status</code> + <code>watchdog_interval</code> — <code>Type=notify</code>/<code>WatchdogSec=</code> support, pure <code>std</code>, ungated</td></tr>
+<tr><td><code>sd_notify::Watchdog</code> / <code>PollWatchdog</code></td><td>watchdog feeders for async <code>select!</code> loops and synchronous loops (fed by <code>RuntimeLoop::run</code>) — disarmed without <code>WATCHDOG_USEC</code></td></tr>
+<tr><td><code>ShutdownFlag</code> / <code>spawn_shutdown_exit</code></td><td>signal→<code>AtomicBool</code> for sync loops and signal→<code>STOPPING</code>+<code>exit(0)</code> for foreign main loops (tokio)</td></tr>
 </tbody>
 </table>
 </div>

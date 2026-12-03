@@ -37,10 +37,10 @@
             const path_to_root = "";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-3db01887.js";
+            window.path_to_searchindex_js = "searchindex-ba7e33e3.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-5000797e.js"></script>
+        <script src="toc-b4c2f7b6.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -5253,23 +5253,7 @@ ephemeral bearer token in the app’s XDG runtime dir, redacted
 flag → <code>RUST_LOG</code> → <code>info</code>), <code>wait_for_shutdown_signal</code>
 (<code>SIGTERM</code>/<code>SIGINT</code>) and <code>sd_notify</code> (<code>Type=notify</code>, <code>WatchdogSec=</code>)</li>
 </ul>
-<pre class="mermaid">flowchart LR
-    subgraph daemon["your daemon"]
-        engine["Engine\n(domain logic)"]
-        hub["RuntimeHub\npublish_event\npublish_snapshot\ntry_recv_command"]
-        engine --&gt; hub
-    end
-    hub -- "broadcast E" --&gt; ifaces
-    hub -- "watch S" --&gt; ifaces
-    ifaces -- "mpsc C" --&gt; hub
-    subgraph ifaces["interfaces (RuntimeHandle clones)"]
-        graphql["GraphQL"]
-        dbus["D-Bus"]
-        mcp["MCP"]
-        ui["embedded widget"]
-    end
-</pre>
-
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="daemon/img/runtime-hub.svg" alt="RuntimeHub channel trio"><span class="img-wrapper"><img src="daemon/img/runtime-hub.svg" alt="RuntimeHub channel trio"></span></label></p>
 <h2 id="feature-gates-2"><a class="header" href="#feature-gates-2">Feature gates</a></h2>
 <div class="table-wrapper">
 <table>
@@ -5297,8 +5281,11 @@ flag → <code>RUST_LOG</code> → <code>info</code>), <code>wait_for_shutdown_s
 <tr><td><code>Reply&lt;T, E&gt;</code> / <code>ReplyReceiver&lt;T, E&gt;</code></td><td>typed per-variant reply channels for command enums</td></tr>
 <tr><td><code>Confirmed&lt;E, S&gt;</code> / <code>DispatchError&lt;R&gt;</code></td><td>confirmation result (matching event + post-mutation snapshot) and its failures</td></tr>
 <tr><td><code>AuthToken</code></td><td>ephemeral 256-bit bearer token — <code>generate</code>, <code>write</code> (mode <code>0600</code>), <code>read</code>, <code>path(&amp;AppDirs)</code></td></tr>
+<tr><td><code>ServiceUnit</code> / <code>RestartPolicy</code></td><td>systemd user-service installer — <code>render</code>, <code>install(now)</code>, <code>uninstall</code> via <code>systemctl --user</code>, ungated</td></tr>
 <tr><td><code>DaemonError</code></td><td>the crate’s <code>thiserror</code> enum — token I/O and tracing-init failures</td></tr>
 <tr><td><code>sd_notify</code></td><td><code>ready</code>/<code>stopping</code>/<code>watchdog</code>/<code>status</code> + <code>watchdog_interval</code> — <code>Type=notify</code>/<code>WatchdogSec=</code> support, pure <code>std</code>, ungated</td></tr>
+<tr><td><code>sd_notify::Watchdog</code> / <code>PollWatchdog</code></td><td>watchdog feeders for async <code>select!</code> loops and synchronous loops (fed by <code>RuntimeLoop::run</code>) — disarmed without <code>WATCHDOG_USEC</code></td></tr>
+<tr><td><code>ShutdownFlag</code> / <code>spawn_shutdown_exit</code></td><td>signal→<code>AtomicBool</code> for sync loops and signal→<code>STOPPING</code>+<code>exit(0)</code> for foreign main loops (tokio)</td></tr>
 </tbody>
 </table>
 </div>
@@ -5318,6 +5305,7 @@ blocks the engine</li>
 <li><code>mpsc&lt;C&gt;</code> — control commands back to the engine loop, drained once
 per iteration</li>
 </ul>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="daemon/img/runtime-hub.svg" alt="The RuntimeHub channel trio"><span class="img-wrapper"><img src="daemon/img/runtime-hub.svg" alt="The RuntimeHub channel trio"></span></label></p>
 <h2 id="runtimehub--the-engine-side"><a class="header" href="#runtimehub--the-engine-side"><code>RuntimeHub</code> — the engine side</a></h2>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
@@ -5418,6 +5406,17 @@ Commands needing different reply types per variant keep their own
 oneshot fields instead of the envelope — spelled through <code>Reply&lt;T, E&gt;</code>/
 <code>ReplyReceiver&lt;T, E&gt;</code>, the <code>oneshot::Sender/Receiver&lt;Result&lt;T, E&gt;&gt;</code>
 aliases, usually behind a domain default:</p>
+<p>Engines whose commands can apply <em>silently</em> (an unchanged toggle, a
+no-op setter) would burn the confirm window on the missing event —
+<code>send_acked</code> drops the event requirement: the ack alone is the
+confirmation, the first matching broadcast event rides along as
+<code>Option</code>:</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>let confirmed: Confirmed&lt;Option&lt;DomainEvent&gt;, Snapshot&gt; = handle
+    .send_acked(command, |event| matches!(event, DomainEvent::Applied))
+    .await?; // event: None when the command emitted nothing
+<span class="boring">}</span></code></pre>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>pub type Reply&lt;T, E = EngineError&gt; = smearor_commons_daemon::Reply&lt;T, E&gt;;
@@ -5506,6 +5505,7 @@ boundary), not against unsandboxed same-user processes — that is what
 per-interface mutation policies (<code>remote_mutation = off | token | allowlist</code>) are for.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="lifecycle-2"><a class="header" href="#lifecycle-2">Lifecycle</a></h1>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="daemon/img/lifecycle.svg" alt="Daemon lifecycle with sd_notify points"><span class="img-wrapper"><img src="daemon/img/lifecycle.svg" alt="Daemon lifecycle with sd_notify points"></span></label></p>
 <h2 id="init_tracing--logging-setup"><a class="header" href="#init_tracing--logging-setup"><code>init_tracing</code> — logging setup</a></h2>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
@@ -5564,6 +5564,78 @@ loop {
     }
 }
 <span class="boring">}</span></code></pre>
+<h2 id="the-other-loop-shapes--pollwatchdog-shutdownflag-spawn_shutdown_exit"><a class="header" href="#the-other-loop-shapes--pollwatchdog-shutdownflag-spawn_shutdown_exit">The other loop shapes — <code>PollWatchdog</code>, <code>ShutdownFlag</code>, <code>spawn_shutdown_exit</code></a></h2>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="daemon/img/loop-shapes.svg" alt="The three daemon loop shapes and their wiring"><span class="img-wrapper"><img src="daemon/img/loop-shapes.svg" alt="The three daemon loop shapes and their wiring"></span></label></p>
+<p><code>RuntimeLoop::run</code> covers sleep-polling loops and <code>Watchdog</code> covers
+async <code>select!</code> loops; two loop shapes need their own plumbing:</p>
+<ul>
+<li><strong>synchronous device/fd loops</strong> (<code>poll</code> on an evdev fd): feed
+<code>sd_notify::PollWatchdog::feed()</code> once per iteration — throttled
+to half <code>WATCHDOG_USEC</code>, free when disarmed. Signals cannot be
+awaited in these loops, so <code>ShutdownFlag::spawn()</code> runs a small
+waiter thread that flips an <code>AtomicBool</code> on <code>SIGTERM</code>/<code>SIGINT</code>
+(after sending <code>STOPPING=1</code>); the loop polls <code>is_set()</code> per turn.</li>
+<li><strong>foreign main loops</strong> (a GUI toolkit’s <code>main()</code> the process
+cannot leave): <code>spawn_shutdown_exit()</code> parks the same waiter
+thread — on the signal it reports <code>STOPPING=1</code> and calls
+<code>exit(0)</code>, upgrading the default disposition-kill to a clean
+exit status.</li>
+</ul>
+<h2 id="serviceunit--installing-the-user-service"><a class="header" href="#serviceunit--installing-the-user-service"><code>ServiceUnit</code> — installing the user service</a></h2>
+<p>Daemons install their own systemd unit: <code>ServiceUnit</code> renders the
+unit text, resolves <code>ExecStart</code> from <code>std::env::current_exe()</code> at
+install time (dev builds and <code>cargo install</code> both land correctly),
+writes it atomically under <code>$XDG_CONFIG_HOME/systemd/user/</code> and runs
+<code>daemon-reload</code> + <code>enable</code>/<code>enable --now</code> through <code>systemctl --user</code>.
+<code>ServiceUnit::new</code> carries the ecosystem defaults — <code>Type=notify</code>,
+30 s watchdog (fed by <code>RuntimeLoop</code>/<code>Watchdog</code>), 15 s stop budget,
+<code>graphical-session.target</code> lifecycle:</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use smearor_commons_daemon::ServiceUnit;
+
+let unit = ServiceUnit::new("process-managerd", "smearor process manager daemon");
+unit.install(now)?;   // write + daemon-reload + enable [--now]
+unit.uninstall()?;    // disable --now + remove + daemon-reload
+<span class="boring">}</span></code></pre>
+<p><code>render()</code> is pure — the file shape is unit-testable without I/O.
+<code>systemctl</code> failures surface as <code>DaemonError::Systemctl</code> with the
+captured stderr (e.g. “Failed to connect to bus” outside systemd
+sessions); <code>uninstall</code> tolerates them since the unit may be gone
+manager-side already. Nothing here needs <code>libsystemd</code> or <code>zbus</code> —
+<code>systemctl</code> subprocess is the protocol surface.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="reference-daemons"><a class="header" href="#reference-daemons">Reference daemons</a></h1>
+<p>Three runnable skeletons in <code>crates/daemon/examples/</code> — one per loop
+shape, each a complete minimal daemon: stub engine, hub wiring, signal
+handling, watchdog feeding, <code>sd_notify</code> points and the
+<code>install-service</code> subcommand. They are the composition reference the
+prose pages describe piece by piece — copy the matching one when
+starting a new daemon.</p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="daemon/img/loop-shapes.svg" alt="The three daemon loop shapes and their wiring"><span class="img-wrapper"><img src="daemon/img/loop-shapes.svg" alt="The three daemon loop shapes and their wiring"></span></label></p>
+<h2 id="poll_daemon--the-sleep-poll-shape"><a class="header" href="#poll_daemon--the-sleep-poll-shape"><code>poll_daemon</code> — the sleep-poll shape</a></h2>
+<p>For engines whose truth is pull-based (an OS state table, a process
+registry): a worker thread runs <code>RuntimeLoop::run</code>, which drains
+commands, drains engine events, publishes the snapshot and feeds the
+watchdog automatically. <code>#[tokio::main]</code> awaits
+<code>wait_for_shutdown_and_stopping</code> and stops the loop through the
+command channel. This is <code>process-managerd</code>’s shape.</p>
+<h2 id="select_daemon--the-async-select-shape"><a class="header" href="#select_daemon--the-async-select-shape"><code>select_daemon</code> — the async <code>select!</code> shape</a></h2>
+<p>For engines with push-based inputs and deadlines (channels, timers,
+end-signals): <code>#[tokio::main]</code> runs the loop itself — one <code>select!</code>
+arm per source: <code>hub.commands.recv()</code>, the shutdown signal,
+<code>Watchdog::feed_when_due()</code> and a periodic-work tick. No engine
+thread, no command drain — commands apply on arrival. This is
+<code>memod</code>’s/<code>wallpaperd</code>’s shape.</p>
+<h2 id="fd_poll_daemon--the-blocking-fd-poll-shape"><a class="header" href="#fd_poll_daemon--the-blocking-fd-poll-shape"><code>fd_poll_daemon</code> — the blocking fd-poll shape</a></h2>
+<p>For engines driven by a kernel descriptor (an evdev device, an
+inotify watch): the loop blocks in <code>poll(fd, timeout)</code> and cannot
+await, so <code>main</code> stays synchronous — <code>ShutdownFlag::spawn()</code> runs a
+waiter thread that flips an <code>AtomicBool</code> on the signal, and
+<code>PollWatchdog::feed()</code> pings once per turn. This is
+<code>tangible-objectsd</code>’s shape.</p>
+<pre><code class="language-sh">cargo run -p smearor-commons-daemon --features tokio,tracing-subscriber --example poll_daemon
+</code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="license"><a class="header" href="#license">License</a></h1>
 <p>MIT License</p>
