@@ -27,6 +27,8 @@ mod runtime_handle;
 #[cfg(feature = "tokio")]
 mod runtime_hub;
 #[cfg(feature = "tokio")]
+mod runtime_loop;
+#[cfg(feature = "tokio")]
 mod shutdown;
 #[cfg(feature = "tracing-subscriber")]
 mod tracing_init;
@@ -55,6 +57,8 @@ pub use runtime_hub::DEFAULT_COMMAND_CHANNEL_CAPACITY;
 pub use runtime_hub::DEFAULT_EVENT_CHANNEL_CAPACITY;
 #[cfg(feature = "tokio")]
 pub use runtime_hub::RuntimeHub;
+#[cfg(feature = "tokio")]
+pub use runtime_loop::RuntimeLoop;
 #[cfg(feature = "tokio")]
 pub use shutdown::wait_for_shutdown_signal;
 #[cfg(feature = "tracing-subscriber")]
