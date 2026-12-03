@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["ContactKind","GlError","GlyphSet","Palette"],"struct":["Blobs","BlobsParams","ContactEvent","EffectRegistry","Matrix","MatrixParams","PingPong","Program","Quad","Rng","Space","SpaceParams","Water","WaterParams"],"trait":["Effect"],"type":["EffectFactory"]};

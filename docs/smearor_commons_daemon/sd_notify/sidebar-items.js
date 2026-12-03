@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["notify","ready","status","stopping","watchdog","watchdog_interval"],"struct":["Watchdog"]};
+window.SIDEBAR_ITEMS = {"fn":["notify","ready","status","stopping","watchdog","watchdog_interval"],"struct":["PollWatchdog","Watchdog"]};
