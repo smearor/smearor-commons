@@ -46,6 +46,34 @@ pub type EngineHandle = RuntimeHandle<DomainEvent, EngineSnapshot, ControlComman
 Domains with extra channels (e.g. an `item_end` notifier) wrap the
 handle in a struct and delegate.
 
+## `DaemonSnapshot<T>` — state plus revision
+
+Domains that want a staleness counter on their snapshots — the
+common case — publish `DaemonSnapshot<T>` instead of a bare `S`:
+
+```rust
+pub type EngineSnapshot = DaemonSnapshot<Vec<ProcessInfo>>; // state + revision
+```
+
+`DaemonSnapshot<T>` is `{ state: T, revision: DaemonSnapshotRevision }`,
+serde-capable and ungated (model crates can use it too).
+`DaemonSnapshotRevision` is the `u64` newtype — `ZERO`, saturating
+`next()`, `raw()`/`new(u64)`, `Display`. The counter is hub-managed:
+`RuntimeHub<E, DaemonSnapshot<T>, C>::publish_state(state)` reads the
+current revision, bumps it and publishes — the runtime holds no
+revision field at all:
+
+```rust
+fn publish_snapshot(&mut self) {
+    // ... diff, emit transition events ...
+    self.hub.publish_state(processes); // revision bumps itself
+}
+```
+
+Domains without a counter (`WallpaperSnapshot`, detection frames)
+keep `S = MySnapshot` and call `publish_snapshot` directly — both
+shapes coexist on the same trio.
+
 ## `send_confirmed` — honest mutation semantics
 
 Fire-and-forget is wrong for interface mutations: the caller wants to

@@ -15,6 +15,7 @@ tokio = ["dep:tokio"]
 tracing-subscriber = ["dep:tracing-subscriber"]
 
 [dependencies]
+serde.workspace = true
 smearor-commons-xdg.workspace = true
 thiserror.workspace = true
 tracing.workspace = true

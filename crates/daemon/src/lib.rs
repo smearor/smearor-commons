@@ -17,6 +17,8 @@ mod auth_token;
 mod command_envelope;
 #[cfg(feature = "tokio")]
 mod confirmed;
+mod daemon_snapshot;
+mod daemon_snapshot_revision;
 #[cfg(feature = "tokio")]
 mod dispatch_error;
 mod error;
@@ -41,6 +43,8 @@ pub use auth_token::TOKEN_FILE_NAME;
 pub use command_envelope::CommandEnvelope;
 #[cfg(feature = "tokio")]
 pub use confirmed::Confirmed;
+pub use daemon_snapshot::DaemonSnapshot;
+pub use daemon_snapshot_revision::DaemonSnapshotRevision;
 #[cfg(feature = "tokio")]
 pub use dispatch_error::DispatchError;
 pub use error::DaemonError;

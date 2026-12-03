@@ -2438,6 +2438,7 @@ dependencies = [
 name = "smearor-commons-daemon"
 version = "0.1.0"
 dependencies = [
+ "serde",
  "smearor-commons-xdg",
  "thiserror 2.0.21",
  "tokio",

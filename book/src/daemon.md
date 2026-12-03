@@ -50,6 +50,7 @@ flowchart LR
 | Type | Role |
 |---|---|
 | `RuntimeHub<E, S, C>` | engine-side channel ends — `publish_event`, `publish_snapshot`, `try_recv_command` |
+| `DaemonSnapshot<T>` / `DaemonSnapshotRevision` | state plus monotonic publication counter — `publish_state` bumps the revision, ungated |
 | `RuntimeLoop` | the loop skeleton — domains implement `handle_command`/`drain_engine_events`/`publish_snapshot`/`hub`/`is_shutdown`, get `drain_commands`/`pump`/`run` free |
 | `RuntimeHandle<E, S, C>` | cloneable consumer side — `subscribe`, `snapshot`, `watch_snapshot`, `send_command`, `send_confirmed` |
 | `CommandEnvelope<C, R>` | command + oneshot ack for uniform reply types |

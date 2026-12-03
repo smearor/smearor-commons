@@ -1,3 +1,4 @@
+use crate::DaemonSnapshot;
 use crate::RuntimeHandle;
 use tokio::sync::broadcast;
 use tokio::sync::mpsc;
@@ -70,5 +71,14 @@ impl<E: Clone, S, C> RuntimeHub<E, S, C> {
     /// per-iteration drain.
     pub fn try_recv_command(&mut self) -> Result<C, TryRecvError> {
         self.commands.try_recv()
+    }
+}
+
+impl<E: Clone, T, C> RuntimeHub<E, DaemonSnapshot<T>, C> {
+    /// Publishes `state` with the next [`crate::DaemonSnapshotRevision`] -
+    /// the hub owns the counter, domains pass the state.
+    pub fn publish_state(&self, state: T) {
+        let revision = self.snapshot.borrow().revision.next();
+        self.publish_snapshot(DaemonSnapshot { state, revision });
     }
 }
