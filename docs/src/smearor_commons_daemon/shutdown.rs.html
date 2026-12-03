@@ -20,4 +20,21 @@
 <a href=#20 id=20 data-nosnippet>20</a></span><span class="kw">pub async fn </span>wait_for_shutdown_signal() -&gt; std::io::Result&lt;()&gt; {
 <a href=#21 id=21 data-nosnippet>21</a>    tokio::signal::ctrl_c().<span class="kw">await
 <a href=#22 id=22 data-nosnippet>22</a></span>}
+<a href=#23 id=23 data-nosnippet>23</a>
+<a href=#24 id=24 data-nosnippet>24</a><span class="doccomment">/// Waits for the shutdown signal, then reports `STOPPING=1` - the
+<a href=#25 id=25 data-nosnippet>25</a>/// ready-made graceful-stop future for an engine loop's `select!`
+<a href=#26 id=26 data-nosnippet>26</a>/// arm or a daemon's main.
+<a href=#27 id=27 data-nosnippet>27</a>///
+<a href=#28 id=28 data-nosnippet>28</a>/// `TimeoutStopSec` accounting starts when `STOPPING=1` lands, so
+<a href=#29 id=29 data-nosnippet>29</a>/// sending it right after the signal - before the engine's final
+<a href=#30 id=30 data-nosnippet>30</a>/// work (state flush, child stops) - gives systemd correct timing.
+<a href=#31 id=31 data-nosnippet>31</a>/// Outside `Type=notify` units the datagram is a no-op. The wait
+<a href=#32 id=32 data-nosnippet>32</a>/// error surfaces as `Err` - callers decide whether to keep running
+<a href=#33 id=33 data-nosnippet>33</a>/// (`std::future::pending`) or exit.
+<a href=#34 id=34 data-nosnippet>34</a></span><span class="attr">#[cfg(feature = <span class="string">"tokio"</span>)]
+<a href=#35 id=35 data-nosnippet>35</a></span><span class="kw">pub async fn </span>wait_for_shutdown_and_stopping() -&gt; std::io::Result&lt;()&gt; {
+<a href=#36 id=36 data-nosnippet>36</a>    wait_for_shutdown_signal().<span class="kw">await</span><span class="question-mark">?</span>;
+<a href=#37 id=37 data-nosnippet>37</a>    <span class="kw">crate</span>::sd_notify::stopping()<span class="question-mark">?</span>;
+<a href=#38 id=38 data-nosnippet>38</a>    <span class="prelude-val">Ok</span>(())
+<a href=#39 id=39 data-nosnippet>39</a>}
 </code></pre></div></section></main></body></html>
