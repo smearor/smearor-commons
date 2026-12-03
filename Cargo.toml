@@ -31,6 +31,7 @@ smearor-commons-xdg = { path = "crates/xdg" }
 ahash = "0.8"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
+serde_path_to_error = "0.1"
 thiserror = "2.0"
 tracing = "0.1"
 # daemon support (optional, feature-gated)
@@ -45,6 +46,7 @@ zvariant = "5"
 ab_glyph = "0.2"
 cairo-rs = "0.22"
 glib = "0.22"
+glow = "0.18"
 gtk4 = { version = "0.11", features = ["v4_20"] }
 gtk4-layer-shell = "0.9.0"
 smithay = { version = "0.7", default-features = false }

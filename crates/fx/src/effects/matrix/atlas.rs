@@ -5,7 +5,7 @@ use smearor_commons_geometry::Vec2;
 /// Bitmap-font glyph tiles - deterministic, no asset needed.
 ///
 /// The `16 x 16` atlas maps each tile onto one of the embedded GLCD
-/// 5x7 letterforms in [`font`]: real digit and uppercase glyph
+/// 5x7 letterforms in `font`: real digit and uppercase glyph
 /// silhouettes, stable per tile. This matches the atlas' role (a
 /// fixed set of repeatable glyph shapes) while staying asset-free -
 /// a consumer bitmap font plugs in through the same [`GlyphSource`]

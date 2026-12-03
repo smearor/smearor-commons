@@ -20,6 +20,10 @@ pub enum ParamValue {
     Bool(bool),
     /// A color parameter (serializes as the `Color<f64>` string form).
     Color(Color<f64>),
+    /// A free-text parameter (paths, font names). Declared last:
+    /// `serde(untagged)` tries variants in order, so strings that
+    /// parse as [`Color`] still land there.
+    Text(String),
 }
 
 impl ParamValue {
@@ -52,6 +56,14 @@ impl ParamValue {
     pub fn as_color(&self) -> Option<Color<f64>> {
         match self {
             Self::Color(value) => Some(*value),
+            _ => None,
+        }
+    }
+
+    /// The text payload - `None` when this is a different kind.
+    pub fn as_str(&self) -> Option<&str> {
+        match self {
+            Self::Text(value) => Some(value),
             _ => None,
         }
     }

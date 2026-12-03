@@ -17,6 +17,9 @@
 //! - [`EffectSpec`] is the serde-tagged dispatch root - one variant
 //!   per shipped effect, serializing as `{"effect": "crossfade", ...}`.
 //!
+//! The `glow` feature adds `gl`: stateful, GPU-driven background
+//! effects (`gl::Effect`) - simulations with their own programs,
+//! framebuffers and shaders, driven by a host GL context.
 //! The default feature set is pure-std headless; `gtk4`, `cairo`,
 //! `schemars` integrations live behind dependency-named features.
 
@@ -41,6 +44,8 @@ mod spec;
 mod step_count;
 mod strip_count;
 
+#[cfg(feature = "glow")]
+pub mod gl;
 #[cfg(feature = "gtk4")]
 pub mod gtk;
 mod spoke_count;

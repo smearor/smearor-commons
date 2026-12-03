@@ -33,7 +33,7 @@ use smearor_commons_noise::Hash;
 ///
 /// Note on the column RNG: BMW's rain-column hash is the *sinus* hash
 /// (`fract(sin(column) * 78.233)`), not the Hoskins family - kept as a
-/// private [`column_hash`] for deliberate parity.
+/// private `column_hash` for deliberate parity.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 pub struct Matrix {

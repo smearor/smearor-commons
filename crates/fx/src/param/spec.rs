@@ -14,3 +14,19 @@ pub struct ParamSpec {
     /// Widget + default information.
     pub kind: ParamKind,
 }
+
+impl ParamSpec {
+    /// The spec's declared default as a [`crate::ParamValue`] - the
+    /// reset currency for `set_params` on an empty/`null` params
+    /// object.
+    pub fn default_value(&self) -> crate::ParamValue {
+        match &self.kind {
+            ParamKind::Float { default, .. } => crate::ParamValue::Float(*default),
+            ParamKind::Int { default, .. } => crate::ParamValue::Int(*default),
+            ParamKind::Toggle { default } => crate::ParamValue::Bool(*default),
+            ParamKind::Color { default } => crate::ParamValue::Color(*default),
+            ParamKind::Choice { default, .. } => crate::ParamValue::Choice(*default),
+            ParamKind::Text { default } => crate::ParamValue::Text((*default).to_owned()),
+        }
+    }
+}

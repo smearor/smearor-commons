@@ -43,4 +43,9 @@ pub enum ParamKind {
         /// The schema default index.
         default: usize,
     },
+    /// Free-text entry (paths, font names) - GSettings schema `s`.
+    Text {
+        /// The schema default.
+        default: &'static str,
+    },
 }

@@ -80,6 +80,21 @@ pub fn check_row(parent: &GtkBox, label: &str, default: bool) -> (GtkBox, gtk4::
     (row, check)
 }
 
+/// A labeled text-entry row for `ParamKind::Text`.
+pub fn text_row(parent: &GtkBox, label: &str, default: &str) -> (GtkBox, gtk4::Entry) {
+    let row = GtkBox::new(Orientation::Horizontal, 8);
+    let text = Label::new(Some(label));
+    text.set_width_chars(11);
+    text.set_halign(gtk4::Align::Start);
+    let entry = gtk4::Entry::new();
+    entry.set_text(default);
+    entry.set_hexpand(true);
+    row.append(&text);
+    row.append(&entry);
+    parent.append(&row);
+    (row, entry)
+}
+
 /// The `Color<f64>` channels as a `gdk::RGBA`.
 pub fn to_rgba(color: &Color<f64>) -> gtk4::gdk::RGBA {
     gtk4::gdk::RGBA::new(color.r as f32, color.g as f32, color.b as f32, color.a as f32)
@@ -185,6 +200,8 @@ pub enum ParamWidget {
     Color(gtk4::ColorDialogButton),
     /// `ParamKind::Choice` - a `DropDown` (index = choice index).
     Choice(DropDown),
+    /// `ParamKind::Text` - an `Entry`.
+    Text(gtk4::Entry),
 }
 
 impl ParamWidget {
@@ -197,6 +214,7 @@ impl ParamWidget {
             Self::Toggle(check) => ParamValue::Bool(check.is_active()),
             Self::Color(button) => ParamValue::Color(from_rgba(&button.rgba())),
             Self::Choice(dropdown) => ParamValue::Choice(dropdown.selected() as usize),
+            Self::Text(entry) => ParamValue::Text(entry.text().to_string()),
         }
     }
 
@@ -210,6 +228,7 @@ impl ParamWidget {
             (Self::Toggle(check), ParamValue::Bool(v)) => check.set_active(*v),
             (Self::Color(button), ParamValue::Color(c)) => button.set_rgba(&to_rgba(c)),
             (Self::Choice(dropdown), ParamValue::Choice(v)) => dropdown.set_selected(*v as u32),
+            (Self::Text(entry), ParamValue::Text(v)) => entry.set_text(v),
             _ => {}
         }
     }
@@ -236,6 +255,9 @@ impl ParamWidget {
             }
             Self::Choice(dropdown) => {
                 dropdown.connect_selected_notify(move |_| listener());
+            }
+            Self::Text(entry) => {
+                entry.connect_changed(move |_| listener());
             }
         }
     }
@@ -294,6 +316,10 @@ pub fn param_row(parent: &GtkBox, spec: &ParamSpec) -> ParamWidget {
         ParamKind::Color { default } => {
             let (_, button) = color_row(parent, spec.label, *default);
             ParamWidget::Color(button)
+        }
+        ParamKind::Text { default } => {
+            let (_, entry) = text_row(parent, spec.label, default);
+            ParamWidget::Text(entry)
         }
         ParamKind::Choice { options, default } => {
             let (_, dropdown) = dropdown_row(parent, spec.label, options);

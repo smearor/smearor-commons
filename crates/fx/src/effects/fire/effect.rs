@@ -28,7 +28,7 @@ use smearor_commons_noise::Simplex3DFractal;
 /// Behavioral spec (source shader: `fire.frag`, re-implemented from
 /// semantics): a vertical noise field (`Simplex2DFractal`, or the 3D
 /// variant animated along the third axis) drifts upward over the run;
-/// an [`EffectMask`] splits progress into the burn-down phase (the
+/// an `EffectMask` splits progress into the burn-down phase (the
 /// window dissolves along the burn direction) and the after-burn phase
 /// (the remaining flame fades). The noise modulates the 5-stop
 /// [`FireColor`] ramp which is alpha-composited over the fading
