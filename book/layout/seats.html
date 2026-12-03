@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-ba7e33e3.js";
+            window.path_to_searchindex_js = "../searchindex-b5cdcfc4.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-b4c2f7b6.js"></script>
@@ -314,7 +314,7 @@ pose.corner_snapped_orientation(Fraction::new(0.2))
 // seat within 20% of the edge → nearest_corner().diagonal()
 // further out → pose.orientation, unchanged
 <span class="boring">}</span></code></pre>
-<p>Wire note: <code>Seat</code>/<code>SeatPose</code> deliberately have no <code>zvariant</code> impl —
+<p>Wire note: <code>Seat</code>/<code>SeatPose</code> deliberately have no <code>zbus::Type</code> impl —
 <code>Option&lt;Fraction&gt;</code> has no D-Bus signature. They travel as
 <code>(TableAnchor, f64)</code> / <code>(TableAnchor, f64, f64)</code> triples with <code>NaN</code>
 for the unpinned offset.</p>

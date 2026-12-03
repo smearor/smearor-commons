@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-ba7e33e3.js";
+            window.path_to_searchindex_js = "searchindex-b5cdcfc4.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-b4c2f7b6.js"></script>
@@ -3736,7 +3736,7 @@ pose.corner_snapped_orientation(Fraction::new(0.2))
 // seat within 20% of the edge → nearest_corner().diagonal()
 // further out → pose.orientation, unchanged
 <span class="boring">}</span></code></pre>
-<p>Wire note: <code>Seat</code>/<code>SeatPose</code> deliberately have no <code>zvariant</code> impl —
+<p>Wire note: <code>Seat</code>/<code>SeatPose</code> deliberately have no <code>zbus::Type</code> impl —
 <code>Option&lt;Fraction&gt;</code> has no D-Bus signature. They travel as
 <code>(TableAnchor, f64)</code> / <code>(TableAnchor, f64, f64)</code> triples with <code>NaN</code>
 for the unpinned offset.</p>
@@ -5357,7 +5357,7 @@ serde-capable and ungated (model crates can use it too).
 <code>DaemonSnapshotRevision</code> is the <code>u64</code> newtype — <code>ZERO</code>, saturating
 <code>next()</code>, <code>raw()</code>/<code>new(u64)</code>, <code>Display</code>, plus the usual feature-gated
 interface bindings (<code>async-graphql</code> scalar, <code>schemars</code>, <code>zbus</code>/
-<code>zvariant::Type</code>). The counter is hub-managed:
+<code>zbus::Type</code>). The counter is hub-managed:
 <code>RuntimeHub&lt;E, DaemonSnapshot&lt;T&gt;, C&gt;::publish_state(state)</code> reads the
 current revision, bumps it and publishes — the runtime holds no
 revision field at all:</p>
