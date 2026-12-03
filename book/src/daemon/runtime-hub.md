@@ -9,6 +9,8 @@ The channel trio every Smearor daemon-runtime speaks:
 - `mpsc<C>` — control commands back to the engine loop, drained once
   per iteration
 
+![The RuntimeHub channel trio](img/runtime-hub.svg)
+
 ## `RuntimeHub` — the engine side
 
 ```rust
@@ -124,6 +126,19 @@ Commands needing different reply types per variant keep their own
 oneshot fields instead of the envelope — spelled through `Reply<T, E>`/
 `ReplyReceiver<T, E>`, the `oneshot::Sender/Receiver<Result<T, E>>`
 aliases, usually behind a domain default:
+
+Engines whose commands can apply *silently* (an unchanged toggle, a
+no-op setter) would burn the confirm window on the missing event —
+`send_acked` drops the event requirement: the ack alone is the
+confirmation, the first matching broadcast event rides along as
+`Option`:
+
+```rust
+let confirmed: Confirmed<Option<DomainEvent>, Snapshot> = handle
+    .send_acked(command, |event| matches!(event, DomainEvent::Applied))
+    .await?; // event: None when the command emitted nothing
+```
+
 
 ```rust
 pub type Reply<T, E = EngineError> = smearor_commons_daemon::Reply<T, E>;

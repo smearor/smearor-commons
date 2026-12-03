@@ -1,5 +1,7 @@
 # Lifecycle
 
+![Daemon lifecycle with sd_notify points](img/lifecycle.svg)
+
 ## `init_tracing` — logging setup
 
 ```rust
@@ -68,3 +70,48 @@ loop {
 ```
 
 [`Watchdog`]: crate::sd_notify::Watchdog
+
+## The other loop shapes — `PollWatchdog`, `ShutdownFlag`, `spawn_shutdown_exit`
+
+![The three daemon loop shapes and their wiring](img/loop-shapes.svg)
+
+`RuntimeLoop::run` covers sleep-polling loops and `Watchdog` covers
+async `select!` loops; two loop shapes need their own plumbing:
+
+- **synchronous device/fd loops** (`poll` on an evdev fd): feed
+  `sd_notify::PollWatchdog::feed()` once per iteration — throttled
+  to half `WATCHDOG_USEC`, free when disarmed. Signals cannot be
+  awaited in these loops, so `ShutdownFlag::spawn()` runs a small
+  waiter thread that flips an `AtomicBool` on `SIGTERM`/`SIGINT`
+  (after sending `STOPPING=1`); the loop polls `is_set()` per turn.
+- **foreign main loops** (a GUI toolkit's `main()` the process
+  cannot leave): `spawn_shutdown_exit()` parks the same waiter
+  thread — on the signal it reports `STOPPING=1` and calls
+  `exit(0)`, upgrading the default disposition-kill to a clean
+  exit status.
+
+## `ServiceUnit` — installing the user service
+
+Daemons install their own systemd unit: `ServiceUnit` renders the
+unit text, resolves `ExecStart` from `std::env::current_exe()` at
+install time (dev builds and `cargo install` both land correctly),
+writes it atomically under `$XDG_CONFIG_HOME/systemd/user/` and runs
+`daemon-reload` + `enable`/`enable --now` through `systemctl --user`.
+`ServiceUnit::new` carries the ecosystem defaults — `Type=notify`,
+30 s watchdog (fed by `RuntimeLoop`/`Watchdog`), 15 s stop budget,
+`graphical-session.target` lifecycle:
+
+```rust
+use smearor_commons_daemon::ServiceUnit;
+
+let unit = ServiceUnit::new("process-managerd", "smearor process manager daemon");
+unit.install(now)?;   // write + daemon-reload + enable [--now]
+unit.uninstall()?;    // disable --now + remove + daemon-reload
+```
+
+`render()` is pure — the file shape is unit-testable without I/O.
+`systemctl` failures surface as `DaemonError::Systemctl` with the
+captured stderr (e.g. "Failed to connect to bus" outside systemd
+sessions); `uninstall` tolerates them since the unit may be gone
+manager-side already. Nothing here needs `libsystemd` or `zbus` —
+`systemctl` subprocess is the protocol surface.

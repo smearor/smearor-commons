@@ -20,23 +20,7 @@ behind feature gates.
   flag → `RUST_LOG` → `info`), `wait_for_shutdown_signal`
   (`SIGTERM`/`SIGINT`) and `sd_notify` (`Type=notify`, `WatchdogSec=`)
 
-```mermaid
-flowchart LR
-    subgraph daemon["your daemon"]
-        engine["Engine\n(domain logic)"]
-        hub["RuntimeHub\npublish_event\npublish_snapshot\ntry_recv_command"]
-        engine --> hub
-    end
-    hub -- "broadcast E" --> ifaces
-    hub -- "watch S" --> ifaces
-    ifaces -- "mpsc C" --> hub
-    subgraph ifaces["interfaces (RuntimeHandle clones)"]
-        graphql["GraphQL"]
-        dbus["D-Bus"]
-        mcp["MCP"]
-        ui["embedded widget"]
-    end
-```
+![RuntimeHub channel trio](daemon/img/runtime-hub.svg)
 
 ## Feature gates
 
@@ -57,8 +41,11 @@ flowchart LR
 | `Reply<T, E>` / `ReplyReceiver<T, E>` | typed per-variant reply channels for command enums |
 | `Confirmed<E, S>` / `DispatchError<R>` | confirmation result (matching event + post-mutation snapshot) and its failures |
 | `AuthToken` | ephemeral 256-bit bearer token — `generate`, `write` (mode `0600`), `read`, `path(&AppDirs)` |
+| `ServiceUnit` / `RestartPolicy` | systemd user-service installer — `render`, `install(now)`, `uninstall` via `systemctl --user`, ungated |
 | `DaemonError` | the crate's `thiserror` enum — token I/O and tracing-init failures |
 | `sd_notify` | `ready`/`stopping`/`watchdog`/`status` + `watchdog_interval` — `Type=notify`/`WatchdogSec=` support, pure `std`, ungated |
+| `sd_notify::Watchdog` / `PollWatchdog` | watchdog feeders for async `select!` loops and synchronous loops (fed by `RuntimeLoop::run`) — disarmed without `WATCHDOG_USEC` |
+| `ShutdownFlag` / `spawn_shutdown_exit` | signal→`AtomicBool` for sync loops and signal→`STOPPING`+`exit(0)` for foreign main loops (tokio) |
 
 The hub encodes the Smearor daemon architecture once: domain runtimes
 instantiate `RuntimeHub<E, S, C>` with their `DomainEvent`/`Snapshot`/

@@ -81,6 +81,7 @@
   - [Runtime Hub](./daemon/runtime-hub.md)
   - [Auth Token](./daemon/auth-token.md)
   - [Lifecycle](./daemon/lifecycle.md)
+  - [Reference Daemons](./daemon/examples.md)
 - [License](./license.md)
 - [Code of Conduct](./code-of-conduct.md)
 - [Security](./security.md)
