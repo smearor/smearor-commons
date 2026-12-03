@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"constant":["TOKEN_BYTES","TOKEN_FILE_NAME"],"enum":["DaemonError"],"fn":["init_tracing","wait_for_shutdown_signal"],"struct":["AuthToken"]};
+window.SIDEBAR_ITEMS = {"constant":["CONFIRM_TIMEOUT","DEFAULT_COMMAND_CHANNEL_CAPACITY","DEFAULT_EVENT_CHANNEL_CAPACITY","TOKEN_BYTES","TOKEN_FILE_NAME"],"enum":["DaemonError","DispatchError"],"fn":["init_tracing","wait_for_shutdown_signal"],"struct":["AuthToken","CommandEnvelope","Confirmed","RuntimeHandle","RuntimeHub"]};
