@@ -28,6 +28,7 @@ mod runtime_handle;
 mod runtime_hub;
 #[cfg(feature = "tokio")]
 mod runtime_loop;
+pub mod sd_notify;
 #[cfg(feature = "tokio")]
 mod shutdown;
 #[cfg(feature = "tracing-subscriber")]

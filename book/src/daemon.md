@@ -4,8 +4,9 @@ Shared building blocks for Smearor daemons — the parts of the
 daemon+interfaces recipe that are identical in every process
 (`process-managerd`, `wallpaperd`, `memod`, `ideasd`, `tangible-objectsd`):
 the generic **engine hub** between engine and interfaces, the
-**ephemeral auth token**, **tracing** init and the **shutdown-signal**
-wait. `std` core — everything I/O-bound lives behind feature gates.
+**ephemeral auth token**, **systemd `sd_notify`**, **tracing** init and
+the **shutdown-signal** wait. `std` core — everything I/O-bound lives
+behind feature gates.
 
 ## What's inside
 
@@ -16,8 +17,8 @@ wait. `std` core — everything I/O-bound lives behind feature gates.
   ephemeral bearer token in the app's XDG runtime dir, redacted
   `Debug`/`Display`, mode `0600`
 - [Lifecycle](./daemon/lifecycle.md) — `init_tracing` (env filter:
-  flag → `RUST_LOG` → `info`) and `wait_for_shutdown_signal`
-  (`SIGTERM`/`SIGINT`)
+  flag → `RUST_LOG` → `info`), `wait_for_shutdown_signal`
+  (`SIGTERM`/`SIGINT`) and `sd_notify` (`Type=notify`, `WatchdogSec=`)
 
 ```mermaid
 flowchart LR
@@ -56,6 +57,7 @@ flowchart LR
 | `Confirmed<E, S>` / `DispatchError<R>` | confirmation result (matching event + post-mutation snapshot) and its failures |
 | `AuthToken` | ephemeral 256-bit bearer token — `generate`, `write` (mode `0600`), `read`, `path(&AppDirs)` |
 | `DaemonError` | the crate's `thiserror` enum — token I/O and tracing-init failures |
+| `sd_notify` | `ready`/`stopping`/`watchdog`/`status` + `watchdog_interval` — `Type=notify`/`WatchdogSec=` support, pure `std`, ungated |
 
 The hub encodes the Smearor daemon architecture once: domain runtimes
 instantiate `RuntimeHub<E, S, C>` with their `DomainEvent`/`Snapshot`/

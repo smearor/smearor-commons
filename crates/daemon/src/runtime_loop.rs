@@ -1,6 +1,8 @@
 use crate::RuntimeHub;
+use crate::sd_notify;
 use std::thread;
 use std::time::Duration;
+use std::time::Instant;
 
 /// The daemon runtime's per-tick skeleton - the shared engine loop
 /// behind [`RuntimeHub`].
@@ -63,11 +65,23 @@ pub trait RuntimeLoop {
 
     /// Runs the engine loop until [`is_shutdown`](RuntimeLoop::is_shutdown)
     /// reports `true`; `poll_interval` is the sleep between iterations.
+    ///
+    /// When systemd configured `WatchdogSec=` (`WATCHDOG_USEC`), the loop
+    /// feeds [`sd_notify::watchdog`] at half the interval - a stalled
+    /// loop misses pings and systemd restarts the daemon as hung.
     fn run(&mut self, poll_interval: Duration) {
+        let watchdog_interval = sd_notify::watchdog_interval();
+        let mut last_ping = Instant::now();
         loop {
             self.pump();
             if self.is_shutdown() {
                 break;
+            }
+            if let Some(interval) = watchdog_interval
+                && last_ping.elapsed() >= interval / 2
+            {
+                let _ = sd_notify::watchdog();
+                last_ping = Instant::now();
             }
             thread::sleep(poll_interval);
         }
