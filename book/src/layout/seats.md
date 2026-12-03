@@ -158,7 +158,7 @@ pose.corner_snapped_orientation(Fraction::new(0.2))
 // further out → pose.orientation, unchanged
 ```
 
-Wire note: `Seat`/`SeatPose` deliberately have no `zvariant` impl —
+Wire note: `Seat`/`SeatPose` deliberately have no `zbus::Type` impl —
 `Option<Fraction>` has no D-Bus signature. They travel as
 `(TableAnchor, f64)` / `(TableAnchor, f64, f64)` triples with `NaN`
 for the unpinned offset.

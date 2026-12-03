@@ -855,8 +855,8 @@ impl<'de> Deserialize<'de> for CssNamedColor {
 }
 
 #[cfg(feature = "zbus")]
-impl zvariant::Type for CssNamedColor {
-    const SIGNATURE: &'static zvariant::Signature = <str as zvariant::Type>::SIGNATURE;
+impl zbus::Type for CssNamedColor {
+    const SIGNATURE: &'static zbus::Signature = <str as zbus::Type>::SIGNATURE;
 }
 
 #[cfg(feature = "async-graphql")]
@@ -927,10 +927,10 @@ mod tests {
 
     #[cfg(feature = "zbus")]
     #[test]
-    fn zvariant_round_trip() {
-        assert_eq!(<CssNamedColor as zvariant::Type>::SIGNATURE.to_string(), "s");
-        let context = zvariant::serialized::Context::new_dbus(zvariant::LE, 0);
-        let bytes = zvariant::to_bytes(context, &CssNamedColor::RebeccaPurple).unwrap();
+    fn wire_round_trip() {
+        assert_eq!(<CssNamedColor as zbus::Type>::SIGNATURE.to_string(), "s");
+        let context = zbus::wire::serialized::Context::new_dbus(zbus::wire::LE, 0);
+        let bytes = zbus::wire::to_bytes(context, &CssNamedColor::RebeccaPurple).unwrap();
         let decoded: CssNamedColor = bytes.deserialize().unwrap().0;
         assert_eq!(decoded, CssNamedColor::RebeccaPurple);
     }

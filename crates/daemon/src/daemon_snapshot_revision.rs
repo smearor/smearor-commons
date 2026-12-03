@@ -8,7 +8,7 @@ use std::fmt::Display;
 /// detect staleness and missed updates (e.g. after a broadcast lag).
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
-#[cfg_attr(feature = "zbus", derive(zvariant::Type))]
+#[cfg_attr(feature = "zbus", derive(zbus::Type))]
 #[must_use]
 #[serde(transparent)]
 pub struct DaemonSnapshotRevision(u64);

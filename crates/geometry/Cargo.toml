@@ -17,7 +17,7 @@ cairo = ["dep:cairo-rs"]
 gtk4 = ["dep:gtk4"]
 schemars = ["dep:schemars"]
 smithay = ["dep:smithay"]
-zbus = ["dep:zvariant"]
+zbus = ["dep:zbus"]
 # evdev = ["dep:evdev"]
 # ui / backend (added with the ported code in later phases)
 
@@ -30,7 +30,7 @@ schemars = { workspace = true, optional = true }
 serde.workspace = true
 smithay = { workspace = true, optional = true }
 thiserror.workspace = true
-zvariant = { workspace = true, optional = true }
+zbus = { workspace = true, optional = true }
 
 [dev-dependencies]
 serde_json.workspace = true

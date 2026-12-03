@@ -14,7 +14,7 @@ default = []
 # transport / schema
 async-graphql = ["dep:async-graphql", "smearor-commons-geometry/async-graphql"]
 schemars = ["dep:schemars", "smearor-commons-geometry/schemars"]
-zbus = ["dep:zvariant", "smearor-commons-geometry/zbus"]
+zbus = ["dep:zbus", "smearor-commons-geometry/zbus"]
 # fixed-timestep glue (P3)
 timing = ["dep:smearor-commons-timing"]
 
@@ -25,7 +25,7 @@ serde.workspace = true
 smearor-commons-geometry.workspace = true
 smearor-commons-timing = { workspace = true, optional = true }
 thiserror.workspace = true
-zvariant = { workspace = true, optional = true }
+zbus = { workspace = true, optional = true }
 
 [dev-dependencies]
 serde_json = { workspace = true, features = ["float_roundtrip"] }

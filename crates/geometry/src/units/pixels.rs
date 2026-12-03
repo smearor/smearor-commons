@@ -190,11 +190,11 @@ impl<T: Display> Display for Pixels<T> {
 }
 
 #[cfg(feature = "zbus")]
-impl<T> zvariant::Type for Pixels<T>
+impl<T> zbus::Type for Pixels<T>
 where
-    T: zvariant::Type,
+    T: zbus::Type,
 {
-    const SIGNATURE: &'static zvariant::Signature = T::SIGNATURE;
+    const SIGNATURE: &'static zbus::Signature = T::SIGNATURE;
 }
 
 #[cfg(test)]

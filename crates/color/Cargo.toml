@@ -13,7 +13,7 @@ description = "Generic color types for the Smearor ecosystem: channel-generic `C
 # transport / schema
 async-graphql = ["dep:async-graphql"]
 schemars = ["dep:schemars"]
-zbus = ["dep:zvariant"]
+zbus = ["dep:zbus"]
 # ui / backend
 cairo = ["dep:cairo-rs"]
 gtk4 = ["dep:gtk4"]
@@ -25,7 +25,7 @@ gtk4 = { workspace = true, optional = true }
 schemars = { workspace = true, optional = true }
 serde.workspace = true
 thiserror.workspace = true
-zvariant = { workspace = true, optional = true }
+zbus = { workspace = true, optional = true }
 
 [dev-dependencies]
 serde_json = "1.0"

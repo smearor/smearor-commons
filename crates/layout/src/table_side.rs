@@ -20,7 +20,7 @@ use std::str::FromStr;
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[cfg_attr(feature = "async-graphql", derive(async_graphql::Enum))]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
-#[cfg_attr(feature = "zbus", derive(zvariant::Type))]
+#[cfg_attr(feature = "zbus", derive(zbus::Type))]
 #[serde(rename_all = "lowercase")]
 pub enum TableSide {
     /// Bottom edge - items rotated `Deg0` read correctly here.
@@ -341,11 +341,11 @@ mod tests {
 
     #[cfg(feature = "zbus")]
     #[test]
-    fn zvariant_round_trip() {
-        assert_eq!(<TableSide as zvariant::Type>::SIGNATURE.to_string(), "u");
-        let context = zvariant::serialized::Context::new_dbus(zvariant::LE, 0);
+    fn wire_round_trip() {
+        assert_eq!(<TableSide as zbus::Type>::SIGNATURE.to_string(), "u");
+        let context = zbus::wire::serialized::Context::new_dbus(zbus::wire::LE, 0);
         for side in TableSide::ALL {
-            let bytes = zvariant::to_bytes(context, &side).unwrap();
+            let bytes = zbus::wire::to_bytes(context, &side).unwrap();
             let decoded: TableSide = bytes.deserialize().unwrap().0;
             assert_eq!(decoded, side);
         }

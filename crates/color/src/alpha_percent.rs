@@ -75,8 +75,8 @@ impl fmt::Display for AlphaPercent {
 }
 
 #[cfg(feature = "zbus")]
-impl zvariant::Type for AlphaPercent {
-    const SIGNATURE: &'static zvariant::Signature = <u8 as zvariant::Type>::SIGNATURE;
+impl zbus::Type for AlphaPercent {
+    const SIGNATURE: &'static zbus::Signature = <u8 as zbus::Type>::SIGNATURE;
 }
 
 #[cfg(feature = "async-graphql")]
@@ -106,9 +106,9 @@ mod tests {
 
     #[cfg(feature = "zbus")]
     #[test]
-    fn zvariant_round_trip() {
-        let context = zvariant::serialized::Context::new_dbus(zvariant::LE, 0);
-        let bytes = zvariant::to_bytes(context, &AlphaPercent::new(75)).unwrap();
+    fn wire_round_trip() {
+        let context = zbus::wire::serialized::Context::new_dbus(zbus::wire::LE, 0);
+        let bytes = zbus::wire::to_bytes(context, &AlphaPercent::new(75)).unwrap();
         let decoded: AlphaPercent = bytes.deserialize().unwrap().0;
         assert_eq!(decoded.percent(), 75);
     }

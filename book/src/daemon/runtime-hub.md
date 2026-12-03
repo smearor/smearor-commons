@@ -70,7 +70,7 @@ serde-capable and ungated (model crates can use it too).
 `DaemonSnapshotRevision` is the `u64` newtype — `ZERO`, saturating
 `next()`, `raw()`/`new(u64)`, `Display`, plus the usual feature-gated
 interface bindings (`async-graphql` scalar, `schemars`, `zbus`/
-`zvariant::Type`). The counter is hub-managed:
+`zbus::Type`). The counter is hub-managed:
 `RuntimeHub<E, DaemonSnapshot<T>, C>::publish_state(state)` reads the
 current revision, bumps it and publishes — the runtime holds no
 revision field at all:

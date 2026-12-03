@@ -150,8 +150,8 @@ impl Display for ScaleFactor {
 }
 
 #[cfg(feature = "zbus")]
-impl zvariant::Type for ScaleFactor {
-    const SIGNATURE: &'static zvariant::Signature = <f64 as zvariant::Type>::SIGNATURE;
+impl zbus::Type for ScaleFactor {
+    const SIGNATURE: &'static zbus::Signature = <f64 as zbus::Type>::SIGNATURE;
 }
 
 #[cfg(feature = "async-graphql")]

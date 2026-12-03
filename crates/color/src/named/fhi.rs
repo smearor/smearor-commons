@@ -18644,8 +18644,8 @@ impl<'de> Deserialize<'de> for PantoneFhiNamedColor {
 }
 
 #[cfg(feature = "zbus")]
-impl zvariant::Type for PantoneFhiNamedColor {
-    const SIGNATURE: &'static zvariant::Signature = <str as zvariant::Type>::SIGNATURE;
+impl zbus::Type for PantoneFhiNamedColor {
+    const SIGNATURE: &'static zbus::Signature = <str as zbus::Type>::SIGNATURE;
 }
 
 #[cfg(feature = "async-graphql")]
@@ -18741,10 +18741,10 @@ mod tests {
 
     #[cfg(feature = "zbus")]
     #[test]
-    fn zvariant_round_trip() {
-        assert_eq!(<PantoneFhiNamedColor as zvariant::Type>::SIGNATURE.to_string(), "s");
-        let context = zvariant::serialized::Context::new_dbus(zvariant::LE, 0);
-        let bytes = zvariant::to_bytes(context, &PantoneFhiNamedColor::TrueBlue).unwrap();
+    fn wire_round_trip() {
+        assert_eq!(<PantoneFhiNamedColor as zbus::Type>::SIGNATURE.to_string(), "s");
+        let context = zbus::wire::serialized::Context::new_dbus(zbus::wire::LE, 0);
+        let bytes = zbus::wire::to_bytes(context, &PantoneFhiNamedColor::TrueBlue).unwrap();
         let decoded: PantoneFhiNamedColor = bytes.deserialize().unwrap().0;
         assert_eq!(decoded, PantoneFhiNamedColor::TrueBlue);
     }

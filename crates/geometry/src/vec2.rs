@@ -83,11 +83,11 @@ impl Vec2<Pixels> {
 /// The `x`/`y` pair serializes as a two-field structure - the skipped
 /// `PhantomData<U>` unit marker keeps `U` out of the signature.
 #[cfg(feature = "zbus")]
-impl<U, T> zvariant::Type for Vec2<U, T>
+impl<U, T> zbus::Type for Vec2<U, T>
 where
-    T: zvariant::Type,
+    T: zbus::Type,
 {
-    const SIGNATURE: &'static zvariant::Signature = <(T, T) as zvariant::Type>::SIGNATURE;
+    const SIGNATURE: &'static zbus::Signature = <(T, T) as zbus::Type>::SIGNATURE;
 }
 
 // Manual impls: `PhantomData<U>` carries no value, so `Vec2<U>` must not
@@ -1341,10 +1341,10 @@ mod tests {
 
     #[cfg(feature = "zbus")]
     #[test]
-    fn zvariant_signature_and_round_trip() {
-        assert_eq!(<Vec2<Pixels> as zvariant::Type>::SIGNATURE.to_string(), "(dd)");
-        let context = zvariant::serialized::Context::new_dbus(zvariant::LE, 0);
-        let bytes = zvariant::to_bytes(context, &Vec2::<Pixels>::new(3.0, 4.0)).unwrap();
+    fn wire_signature_and_round_trip() {
+        assert_eq!(<Vec2<Pixels> as zbus::Type>::SIGNATURE.to_string(), "(dd)");
+        let context = zbus::wire::serialized::Context::new_dbus(zbus::wire::LE, 0);
+        let bytes = zbus::wire::to_bytes(context, &Vec2::<Pixels>::new(3.0, 4.0)).unwrap();
         let decoded: Vec2<Pixels> = bytes.deserialize().unwrap().0;
         assert_eq!(decoded, Vec2::new(3.0, 4.0));
     }

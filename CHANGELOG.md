@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `smearor-commons-layout`: `Seat.side` replaced by `Seat.anchor: TableAnchor` — `Side(TableSide)` or `Corner(TableCorner)`, so corner seats are a discrete anchor instead of an edge offset near 0/1. Serde stays compatible: `anchor` reads the legacy `side` spelling and untagged `TableAnchor` keeps the `"bottom"`/`"bottom_left"` wire shape. `clockwise()`/`counter_clockwise()` step a corner seat onto the edge its corner leaves by; `SeatLayout` places corner seats verbatim on their diagonal lane.
 - `smearor-commons-daemon`: `RuntimeHandle::send_command` now returns `Box<SendError<C>>` for consistency with `try_send_command` - the error carries the rejected command back, which is large for enum commands.
+- `smearor-commons-{color,daemon,geometry,layout,physics}`: the `zbus` feature now pulls `zbus` 6.6 instead of the standalone `zvariant` crate — zvariant was merged into zbus (`zbus::Type`/`Signature`/`signature!`, wire helpers under `zbus::wire`), so dependent crates get a single `Type` trait identity across the ecosystem.
 
 
 ### Added

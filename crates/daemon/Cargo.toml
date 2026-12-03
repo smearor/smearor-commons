@@ -15,7 +15,7 @@ async-graphql = ["dep:async-graphql"]
 schemars = ["dep:schemars"]
 tokio = ["dep:tokio"]
 tracing-subscriber = ["dep:tracing-subscriber"]
-zbus = ["dep:zvariant"]
+zbus = ["dep:zbus"]
 
 [dependencies]
 async-graphql = { workspace = true, optional = true }
@@ -26,7 +26,7 @@ thiserror.workspace = true
 tracing.workspace = true
 tokio = { workspace = true, optional = true, features = ["macros", "rt", "signal", "sync", "time"] }
 tracing-subscriber = { workspace = true, optional = true, features = ["env-filter"] }
-zvariant = { workspace = true, optional = true }
+zbus = { workspace = true, optional = true }
 
 
 [[example]]

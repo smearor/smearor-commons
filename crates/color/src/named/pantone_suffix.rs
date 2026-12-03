@@ -71,8 +71,8 @@ impl<'de> Deserialize<'de> for PantoneSuffix {
 }
 
 #[cfg(feature = "zbus")]
-impl zvariant::Type for PantoneSuffix {
-    const SIGNATURE: &'static zvariant::Signature = <str as zvariant::Type>::SIGNATURE;
+impl zbus::Type for PantoneSuffix {
+    const SIGNATURE: &'static zbus::Signature = <str as zbus::Type>::SIGNATURE;
 }
 
 #[cfg(feature = "async-graphql")]

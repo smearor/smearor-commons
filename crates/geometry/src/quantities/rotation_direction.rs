@@ -12,7 +12,7 @@ use serde::Serialize;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[cfg_attr(feature = "async-graphql", derive(async_graphql::Enum))]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
-#[cfg_attr(feature = "zbus", derive(zvariant::Type))]
+#[cfg_attr(feature = "zbus", derive(zbus::Type))]
 pub enum RotationDirection {
     /// Positive angle change - clockwise as seen by the viewer.
     Clockwise,

@@ -21,7 +21,7 @@ use smearor_commons_geometry::Vec2;
 /// seats usable.
 ///
 /// Technical like `Seat`: which *user* sits there stays consumer
-/// domain. No `zvariant::Type` impl - a `SeatPose` travels D-Bus as a
+/// domain. No `zbus::Type` impl - a `SeatPose` travels D-Bus as a
 /// `(TableSide, f64, f64)` triple with `NaN` for an unpinned offset
 /// (see [`Seat`]).
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]

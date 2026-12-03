@@ -22,7 +22,7 @@ use crate::TableSide;
 /// transparently. `Display`/`FromStr` share the same spellings -
 /// `FromStr` tries `TableSide` first, then `TableCorner`.
 ///
-/// No `zvariant::Type` impl: `Seat` travels D-Bus as a tuple anyway -
+/// No `zbus::Type` impl: `Seat` travels D-Bus as a tuple anyway -
 /// the anchor's string form keeps wire mirrors trivial.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]

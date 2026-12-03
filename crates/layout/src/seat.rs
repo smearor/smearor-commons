@@ -24,7 +24,7 @@ use smearor_commons_geometry::Vec2;
 /// [`TableCorner::diagonal`]). Which *user* sits there stays consumer
 /// domain.
 ///
-/// No `zvariant::Type` impl: `Option<Fraction>` has no D-Bus signature
+/// No `zbus::Type` impl: `Option<Fraction>` has no D-Bus signature
 /// (the format knows no nullable) - wire consumers transport a seat as
 /// a `(TableAnchor, f64)` pair with `NaN` for an unpinned offset.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Serialize, Deserialize)]
