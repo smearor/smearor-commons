@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-0cda7a2a.js";
+            window.path_to_searchindex_js = "../searchindex-3db01887.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-5000797e.js"></script>
@@ -210,7 +210,7 @@ nobody subscribes yet, never an error.</p>
 </span>let mut events = handle.subscribe();          // broadcast::Receiver&lt;DomainEvent&gt;
 let snap = handle.snapshot();                 // latest snapshot (S: Clone)
 let mut watch = handle.watch_snapshot();      // watch::Receiver&lt;S&gt;
-handle.send_command(MyCommand::DoIt).await?;  // async
+handle.send_command(MyCommand::DoIt).await?;  // async, Box&lt;SendError&lt;C&gt;&gt;
 handle.try_send_command(MyCommand::DoIt)?;    // non-blocking, Box&lt;TrySendError&lt;C&gt;&gt;
 <span class="boring">}</span></code></pre>
 <p>Domain runtimes alias it rather than wrap it:</p>
@@ -227,10 +227,19 @@ common case — publish <code>DaemonSnapshot&lt;T&gt;</code> instead of a bare <
 </span><span class="boring">fn main() {
 </span>pub type EngineSnapshot = DaemonSnapshot&lt;Vec&lt;ProcessInfo&gt;&gt;; // state + revision
 <span class="boring">}</span></code></pre>
+<p>For <code>DaemonSnapshot</code> domains the hub offers the matching constructor -
+<code>new_with_state</code> seeds the watch with the initial state at revision
+<code>ZERO</code> (<code>with_state_capacities</code> for explicit capacities):</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>let (mut hub, handle) = RuntimeHub::&lt;DomainEvent, EngineSnapshot, ControlCommand&gt;::new_with_state(Vec::new());
+<span class="boring">}</span></code></pre>
 <p><code>DaemonSnapshot&lt;T&gt;</code> is <code>{ state: T, revision: DaemonSnapshotRevision }</code>,
 serde-capable and ungated (model crates can use it too).
 <code>DaemonSnapshotRevision</code> is the <code>u64</code> newtype — <code>ZERO</code>, saturating
-<code>next()</code>, <code>raw()</code>/<code>new(u64)</code>, <code>Display</code>. The counter is hub-managed:
+<code>next()</code>, <code>raw()</code>/<code>new(u64)</code>, <code>Display</code>, plus the usual feature-gated
+interface bindings (<code>async-graphql</code> scalar, <code>schemars</code>, <code>zbus</code>/
+<code>zvariant::Type</code>). The counter is hub-managed:
 <code>RuntimeHub&lt;E, DaemonSnapshot&lt;T&gt;, C&gt;::publish_state(state)</code> reads the
 current revision, bumps it and publishes — the runtime holds no
 revision field at all:</p>

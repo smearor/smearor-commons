@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-0cda7a2a.js";
+            window.path_to_searchindex_js = "searchindex-3db01887.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-5000797e.js"></script>
@@ -5340,7 +5340,7 @@ nobody subscribes yet, never an error.</p>
 </span>let mut events = handle.subscribe();          // broadcast::Receiver&lt;DomainEvent&gt;
 let snap = handle.snapshot();                 // latest snapshot (S: Clone)
 let mut watch = handle.watch_snapshot();      // watch::Receiver&lt;S&gt;
-handle.send_command(MyCommand::DoIt).await?;  // async
+handle.send_command(MyCommand::DoIt).await?;  // async, Box&lt;SendError&lt;C&gt;&gt;
 handle.try_send_command(MyCommand::DoIt)?;    // non-blocking, Box&lt;TrySendError&lt;C&gt;&gt;
 <span class="boring">}</span></code></pre>
 <p>Domain runtimes alias it rather than wrap it:</p>
@@ -5357,10 +5357,19 @@ common case — publish <code>DaemonSnapshot&lt;T&gt;</code> instead of a bare <
 </span><span class="boring">fn main() {
 </span>pub type EngineSnapshot = DaemonSnapshot&lt;Vec&lt;ProcessInfo&gt;&gt;; // state + revision
 <span class="boring">}</span></code></pre>
+<p>For <code>DaemonSnapshot</code> domains the hub offers the matching constructor -
+<code>new_with_state</code> seeds the watch with the initial state at revision
+<code>ZERO</code> (<code>with_state_capacities</code> for explicit capacities):</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>let (mut hub, handle) = RuntimeHub::&lt;DomainEvent, EngineSnapshot, ControlCommand&gt;::new_with_state(Vec::new());
+<span class="boring">}</span></code></pre>
 <p><code>DaemonSnapshot&lt;T&gt;</code> is <code>{ state: T, revision: DaemonSnapshotRevision }</code>,
 serde-capable and ungated (model crates can use it too).
 <code>DaemonSnapshotRevision</code> is the <code>u64</code> newtype — <code>ZERO</code>, saturating
-<code>next()</code>, <code>raw()</code>/<code>new(u64)</code>, <code>Display</code>. The counter is hub-managed:
+<code>next()</code>, <code>raw()</code>/<code>new(u64)</code>, <code>Display</code>, plus the usual feature-gated
+interface bindings (<code>async-graphql</code> scalar, <code>schemars</code>, <code>zbus</code>/
+<code>zvariant::Type</code>). The counter is hub-managed:
 <code>RuntimeHub&lt;E, DaemonSnapshot&lt;T&gt;, C&gt;::publish_state(state)</code> reads the
 current revision, bumps it and publishes — the runtime holds no
 revision field at all:</p>
@@ -5523,6 +5532,38 @@ managers) or <code>SIGINT</code> (Ctrl+C); other platforms: Ctrl+C. Returns
 <p>The daemon’s shutdown flow built on it: await the signal → send the
 engine’s <code>Shutdown</code> command → join the runtime thread → stop managed
 children → exit <code>0</code>.</p>
+<h2 id="wait_for_shutdown_and_stopping--signal-plus-stopping1"><a class="header" href="#wait_for_shutdown_and_stopping--signal-plus-stopping1"><code>wait_for_shutdown_and_stopping</code> — signal plus <code>STOPPING=1</code></a></h2>
+<p>The ready-made graceful-stop future: waits for the signal, then sends
+<code>sd_notify::stopping()</code> so systemd’s <code>TimeoutStopSec</code> accounting
+starts before the engine’s final work (state flush, child stops):</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use smearor_commons_daemon::wait_for_shutdown_and_stopping;
+
+tokio::select! {
+    () = engine_loop() =&gt; {}
+    result = wait_for_shutdown_and_stopping() =&gt; {
+        result?;  // flush, stop children, exit
+    }
+}
+<span class="boring">}</span></code></pre>
+<h2 id="sd_notifywatchdog--feeding-from-select-loops"><a class="header" href="#sd_notifywatchdog--feeding-from-select-loops"><code>sd_notify::Watchdog</code> — feeding from <code>select!</code> loops</a></h2>
+<p><code>RuntimeLoop::run</code> feeds the watchdog automatically. Loops that
+<code>select!</code> over several branches (async engine loops) add one arm per
+<a href="crate::sd_notify::Watchdog"><code>Watchdog</code></a> feeder — armed from <code>$WATCHDOG_USEC</code>, permanently
+inactive when systemd configured no <code>WatchdogSec</code>:</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use smearor_commons_daemon::sd_notify::Watchdog;
+
+let mut watchdog = Watchdog::new();
+loop {
+    tokio::select! {
+        command = hub.commands.recv() =&gt; { /* ... */ }
+        _ = watchdog.feed_when_due() =&gt; {}
+    }
+}
+<span class="boring">}</span></code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="license"><a class="header" href="#license">License</a></h1>
 <p>MIT License</p>

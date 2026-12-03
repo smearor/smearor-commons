@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-0cda7a2a.js";
+            window.path_to_searchindex_js = "../searchindex-3db01887.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-5000797e.js"></script>
@@ -205,6 +205,38 @@ managers) or <code>SIGINT</code> (Ctrl+C); other platforms: Ctrl+C. Returns
 <p>The daemon’s shutdown flow built on it: await the signal → send the
 engine’s <code>Shutdown</code> command → join the runtime thread → stop managed
 children → exit <code>0</code>.</p>
+<h2 id="wait_for_shutdown_and_stopping--signal-plus-stopping1"><a class="header" href="#wait_for_shutdown_and_stopping--signal-plus-stopping1"><code>wait_for_shutdown_and_stopping</code> — signal plus <code>STOPPING=1</code></a></h2>
+<p>The ready-made graceful-stop future: waits for the signal, then sends
+<code>sd_notify::stopping()</code> so systemd’s <code>TimeoutStopSec</code> accounting
+starts before the engine’s final work (state flush, child stops):</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use smearor_commons_daemon::wait_for_shutdown_and_stopping;
+
+tokio::select! {
+    () = engine_loop() =&gt; {}
+    result = wait_for_shutdown_and_stopping() =&gt; {
+        result?;  // flush, stop children, exit
+    }
+}
+<span class="boring">}</span></code></pre>
+<h2 id="sd_notifywatchdog--feeding-from-select-loops"><a class="header" href="#sd_notifywatchdog--feeding-from-select-loops"><code>sd_notify::Watchdog</code> — feeding from <code>select!</code> loops</a></h2>
+<p><code>RuntimeLoop::run</code> feeds the watchdog automatically. Loops that
+<code>select!</code> over several branches (async engine loops) add one arm per
+<a href="crate::sd_notify::Watchdog"><code>Watchdog</code></a> feeder — armed from <code>$WATCHDOG_USEC</code>, permanently
+inactive when systemd configured no <code>WatchdogSec</code>:</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use smearor_commons_daemon::sd_notify::Watchdog;
+
+let mut watchdog = Watchdog::new();
+loop {
+    tokio::select! {
+        command = hub.commands.recv() =&gt; { /* ... */ }
+        _ = watchdog.feed_when_due() =&gt; {}
+    }
+}
+<span class="boring">}</span></code></pre>
 
                     </main>
 
