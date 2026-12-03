@@ -157,8 +157,8 @@
 <a href=#157 id=157 data-nosnippet>157</a>}
 <a href=#158 id=158 data-nosnippet>158</a>
 <a href=#159 id=159 data-nosnippet>159</a><span class="attr">#[cfg(feature = <span class="string">"zbus"</span>)]
-<a href=#160 id=160 data-nosnippet>160</a></span><span class="kw">impl </span>zvariant::Type <span class="kw">for </span>Fraction {
-<a href=#161 id=161 data-nosnippet>161</a>    <span class="kw">const </span>SIGNATURE: <span class="kw-2">&amp;</span><span class="lifetime">'static </span>zvariant::Signature = &lt;f64 <span class="kw">as </span>zvariant::Type&gt;::SIGNATURE;
+<a href=#160 id=160 data-nosnippet>160</a></span><span class="kw">impl </span>zbus::Type <span class="kw">for </span>Fraction {
+<a href=#161 id=161 data-nosnippet>161</a>    <span class="kw">const </span>SIGNATURE: <span class="kw-2">&amp;</span><span class="lifetime">'static </span>zbus::Signature = &lt;f64 <span class="kw">as </span>zbus::Type&gt;::SIGNATURE;
 <a href=#162 id=162 data-nosnippet>162</a>}
 <a href=#163 id=163 data-nosnippet>163</a>
 <a href=#164 id=164 data-nosnippet>164</a><span class="attr">#[cfg(feature = <span class="string">"async-graphql"</span>)]
@@ -185,9 +185,9 @@
 <a href=#185 id=185 data-nosnippet>185</a>
 <a href=#186 id=186 data-nosnippet>186</a>    <span class="attr">#[cfg(feature = <span class="string">"zbus"</span>)]
 <a href=#187 id=187 data-nosnippet>187</a>    #[test]
-<a href=#188 id=188 data-nosnippet>188</a>    </span><span class="kw">fn </span>zvariant_round_trip() {
-<a href=#189 id=189 data-nosnippet>189</a>        <span class="kw">let </span>context = zvariant::serialized::Context::new_dbus(zvariant::LE, <span class="number">0</span>);
-<a href=#190 id=190 data-nosnippet>190</a>        <span class="kw">let </span>bytes = zvariant::to_bytes(context, <span class="kw-2">&amp;</span>Fraction::HALF).unwrap();
+<a href=#188 id=188 data-nosnippet>188</a>    </span><span class="kw">fn </span>wire_round_trip() {
+<a href=#189 id=189 data-nosnippet>189</a>        <span class="kw">let </span>context = zbus::wire::serialized::Context::new_dbus(zbus::wire::LE, <span class="number">0</span>);
+<a href=#190 id=190 data-nosnippet>190</a>        <span class="kw">let </span>bytes = zbus::wire::to_bytes(context, <span class="kw-2">&amp;</span>Fraction::HALF).unwrap();
 <a href=#191 id=191 data-nosnippet>191</a>        <span class="kw">let </span>decoded: Fraction = bytes.deserialize().unwrap().<span class="number">0</span>;
 <a href=#192 id=192 data-nosnippet>192</a>        <span class="macro">assert_eq!</span>(decoded, Fraction::HALF);
 <a href=#193 id=193 data-nosnippet>193</a>    }

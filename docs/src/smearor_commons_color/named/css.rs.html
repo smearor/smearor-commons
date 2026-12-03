@@ -855,8 +855,8 @@
 <a href=#855 id=855 data-nosnippet>855</a>}
 <a href=#856 id=856 data-nosnippet>856</a>
 <a href=#857 id=857 data-nosnippet>857</a><span class="attr">#[cfg(feature = <span class="string">"zbus"</span>)]
-<a href=#858 id=858 data-nosnippet>858</a></span><span class="kw">impl </span>zvariant::Type <span class="kw">for </span>CssNamedColor {
-<a href=#859 id=859 data-nosnippet>859</a>    <span class="kw">const </span>SIGNATURE: <span class="kw-2">&amp;</span><span class="lifetime">'static </span>zvariant::Signature = &lt;str <span class="kw">as </span>zvariant::Type&gt;::SIGNATURE;
+<a href=#858 id=858 data-nosnippet>858</a></span><span class="kw">impl </span>zbus::Type <span class="kw">for </span>CssNamedColor {
+<a href=#859 id=859 data-nosnippet>859</a>    <span class="kw">const </span>SIGNATURE: <span class="kw-2">&amp;</span><span class="lifetime">'static </span>zbus::Signature = &lt;str <span class="kw">as </span>zbus::Type&gt;::SIGNATURE;
 <a href=#860 id=860 data-nosnippet>860</a>}
 <a href=#861 id=861 data-nosnippet>861</a>
 <a href=#862 id=862 data-nosnippet>862</a><span class="attr">#[cfg(feature = <span class="string">"async-graphql"</span>)]
@@ -927,10 +927,10 @@
 <a href=#927 id=927 data-nosnippet>927</a>
 <a href=#928 id=928 data-nosnippet>928</a>    <span class="attr">#[cfg(feature = <span class="string">"zbus"</span>)]
 <a href=#929 id=929 data-nosnippet>929</a>    #[test]
-<a href=#930 id=930 data-nosnippet>930</a>    </span><span class="kw">fn </span>zvariant_round_trip() {
-<a href=#931 id=931 data-nosnippet>931</a>        <span class="macro">assert_eq!</span>(&lt;CssNamedColor <span class="kw">as </span>zvariant::Type&gt;::SIGNATURE.to_string(), <span class="string">"s"</span>);
-<a href=#932 id=932 data-nosnippet>932</a>        <span class="kw">let </span>context = zvariant::serialized::Context::new_dbus(zvariant::LE, <span class="number">0</span>);
-<a href=#933 id=933 data-nosnippet>933</a>        <span class="kw">let </span>bytes = zvariant::to_bytes(context, <span class="kw-2">&amp;</span>CssNamedColor::RebeccaPurple).unwrap();
+<a href=#930 id=930 data-nosnippet>930</a>    </span><span class="kw">fn </span>wire_round_trip() {
+<a href=#931 id=931 data-nosnippet>931</a>        <span class="macro">assert_eq!</span>(&lt;CssNamedColor <span class="kw">as </span>zbus::Type&gt;::SIGNATURE.to_string(), <span class="string">"s"</span>);
+<a href=#932 id=932 data-nosnippet>932</a>        <span class="kw">let </span>context = zbus::wire::serialized::Context::new_dbus(zbus::wire::LE, <span class="number">0</span>);
+<a href=#933 id=933 data-nosnippet>933</a>        <span class="kw">let </span>bytes = zbus::wire::to_bytes(context, <span class="kw-2">&amp;</span>CssNamedColor::RebeccaPurple).unwrap();
 <a href=#934 id=934 data-nosnippet>934</a>        <span class="kw">let </span>decoded: CssNamedColor = bytes.deserialize().unwrap().<span class="number">0</span>;
 <a href=#935 id=935 data-nosnippet>935</a>        <span class="macro">assert_eq!</span>(decoded, CssNamedColor::RebeccaPurple);
 <a href=#936 id=936 data-nosnippet>936</a>    }

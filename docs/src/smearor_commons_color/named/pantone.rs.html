@@ -17321,8 +17321,8 @@
 <a href=#17321 id=17321 data-nosnippet>17321</a>}
 <a href=#17322 id=17322 data-nosnippet>17322</a>
 <a href=#17323 id=17323 data-nosnippet>17323</a><span class="attr">#[cfg(feature = <span class="string">"zbus"</span>)]
-<a href=#17324 id=17324 data-nosnippet>17324</a></span><span class="kw">impl </span>zvariant::Type <span class="kw">for </span>PantoneNamedColor {
-<a href=#17325 id=17325 data-nosnippet>17325</a>    <span class="kw">const </span>SIGNATURE: <span class="kw-2">&amp;</span><span class="lifetime">'static </span>zvariant::Signature = &lt;str <span class="kw">as </span>zvariant::Type&gt;::SIGNATURE;
+<a href=#17324 id=17324 data-nosnippet>17324</a></span><span class="kw">impl </span>zbus::Type <span class="kw">for </span>PantoneNamedColor {
+<a href=#17325 id=17325 data-nosnippet>17325</a>    <span class="kw">const </span>SIGNATURE: <span class="kw-2">&amp;</span><span class="lifetime">'static </span>zbus::Signature = &lt;str <span class="kw">as </span>zbus::Type&gt;::SIGNATURE;
 <a href=#17326 id=17326 data-nosnippet>17326</a>}
 <a href=#17327 id=17327 data-nosnippet>17327</a>
 <a href=#17328 id=17328 data-nosnippet>17328</a><span class="attr">#[cfg(feature = <span class="string">"async-graphql"</span>)]
@@ -17415,10 +17415,10 @@
 <a href=#17415 id=17415 data-nosnippet>17415</a>
 <a href=#17416 id=17416 data-nosnippet>17416</a>    <span class="attr">#[cfg(feature = <span class="string">"zbus"</span>)]
 <a href=#17417 id=17417 data-nosnippet>17417</a>    #[test]
-<a href=#17418 id=17418 data-nosnippet>17418</a>    </span><span class="kw">fn </span>zvariant_round_trip() {
-<a href=#17419 id=17419 data-nosnippet>17419</a>        <span class="macro">assert_eq!</span>(&lt;PantoneNamedColor <span class="kw">as </span>zvariant::Type&gt;::SIGNATURE.to_string(), <span class="string">"s"</span>);
-<a href=#17420 id=17420 data-nosnippet>17420</a>        <span class="kw">let </span>context = zvariant::serialized::Context::new_dbus(zvariant::LE, <span class="number">0</span>);
-<a href=#17421 id=17421 data-nosnippet>17421</a>        <span class="kw">let </span>bytes = zvariant::to_bytes(context, <span class="kw-2">&amp;</span>PantoneNamedColor::Pms485C).unwrap();
+<a href=#17418 id=17418 data-nosnippet>17418</a>    </span><span class="kw">fn </span>wire_round_trip() {
+<a href=#17419 id=17419 data-nosnippet>17419</a>        <span class="macro">assert_eq!</span>(&lt;PantoneNamedColor <span class="kw">as </span>zbus::Type&gt;::SIGNATURE.to_string(), <span class="string">"s"</span>);
+<a href=#17420 id=17420 data-nosnippet>17420</a>        <span class="kw">let </span>context = zbus::wire::serialized::Context::new_dbus(zbus::wire::LE, <span class="number">0</span>);
+<a href=#17421 id=17421 data-nosnippet>17421</a>        <span class="kw">let </span>bytes = zbus::wire::to_bytes(context, <span class="kw-2">&amp;</span>PantoneNamedColor::Pms485C).unwrap();
 <a href=#17422 id=17422 data-nosnippet>17422</a>        <span class="kw">let </span>decoded: PantoneNamedColor = bytes.deserialize().unwrap().<span class="number">0</span>;
 <a href=#17423 id=17423 data-nosnippet>17423</a>        <span class="macro">assert_eq!</span>(decoded, PantoneNamedColor::Pms485C);
 <a href=#17424 id=17424 data-nosnippet>17424</a>    }

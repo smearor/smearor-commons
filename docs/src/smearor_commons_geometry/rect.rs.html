@@ -637,11 +637,11 @@
 <a href=#637 id=637 data-nosnippet>637</a><span class="doccomment">/// `min` and `size` serialize as two `Vec2` structures - the skipped
 <a href=#638 id=638 data-nosnippet>638</a>/// `PhantomData&lt;U&gt;` unit marker keeps `U` out of the signature.
 <a href=#639 id=639 data-nosnippet>639</a></span><span class="attr">#[cfg(feature = <span class="string">"zbus"</span>)]
-<a href=#640 id=640 data-nosnippet>640</a></span><span class="kw">impl</span>&lt;U, T&gt; zvariant::Type <span class="kw">for </span>Rect&lt;U, T&gt;
+<a href=#640 id=640 data-nosnippet>640</a></span><span class="kw">impl</span>&lt;U, T&gt; zbus::Type <span class="kw">for </span>Rect&lt;U, T&gt;
 <a href=#641 id=641 data-nosnippet>641</a><span class="kw">where
-<a href=#642 id=642 data-nosnippet>642</a>    </span>T: zvariant::Type,
+<a href=#642 id=642 data-nosnippet>642</a>    </span>T: zbus::Type,
 <a href=#643 id=643 data-nosnippet>643</a>{
-<a href=#644 id=644 data-nosnippet>644</a>    <span class="kw">const </span>SIGNATURE: <span class="kw-2">&amp;</span><span class="lifetime">'static </span>zvariant::Signature = &lt;(Vec2&lt;U, T&gt;, Vec2&lt;U, T&gt;) <span class="kw">as </span>zvariant::Type&gt;::SIGNATURE;
+<a href=#644 id=644 data-nosnippet>644</a>    <span class="kw">const </span>SIGNATURE: <span class="kw-2">&amp;</span><span class="lifetime">'static </span>zbus::Signature = &lt;(Vec2&lt;U, T&gt;, Vec2&lt;U, T&gt;) <span class="kw">as </span>zbus::Type&gt;::SIGNATURE;
 <a href=#645 id=645 data-nosnippet>645</a>}
 <a href=#646 id=646 data-nosnippet>646</a>
 <a href=#647 id=647 data-nosnippet>647</a><span class="attr">#[cfg(test)]
@@ -900,11 +900,11 @@
 <a href=#900 id=900 data-nosnippet>900</a>
 <a href=#901 id=901 data-nosnippet>901</a>    <span class="attr">#[cfg(feature = <span class="string">"zbus"</span>)]
 <a href=#902 id=902 data-nosnippet>902</a>    #[test]
-<a href=#903 id=903 data-nosnippet>903</a>    </span><span class="kw">fn </span>zvariant_signature_and_round_trip() {
-<a href=#904 id=904 data-nosnippet>904</a>        <span class="macro">assert_eq!</span>(&lt;Rect&lt;Pixels&gt; <span class="kw">as </span>zvariant::Type&gt;::SIGNATURE.to_string(), <span class="string">"((dd)(dd))"</span>);
+<a href=#903 id=903 data-nosnippet>903</a>    </span><span class="kw">fn </span>wire_signature_and_round_trip() {
+<a href=#904 id=904 data-nosnippet>904</a>        <span class="macro">assert_eq!</span>(&lt;Rect&lt;Pixels&gt; <span class="kw">as </span>zbus::Type&gt;::SIGNATURE.to_string(), <span class="string">"((dd)(dd))"</span>);
 <a href=#905 id=905 data-nosnippet>905</a>        <span class="kw">let </span>rect = Rect::&lt;Pixels&gt;::new(Vec2::new(<span class="number">1.0</span>, <span class="number">2.0</span>), Vec2::new(<span class="number">3.0</span>, <span class="number">4.0</span>));
-<a href=#906 id=906 data-nosnippet>906</a>        <span class="kw">let </span>context = zvariant::serialized::Context::new_dbus(zvariant::LE, <span class="number">0</span>);
-<a href=#907 id=907 data-nosnippet>907</a>        <span class="kw">let </span>bytes = zvariant::to_bytes(context, <span class="kw-2">&amp;</span>rect).unwrap();
+<a href=#906 id=906 data-nosnippet>906</a>        <span class="kw">let </span>context = zbus::wire::serialized::Context::new_dbus(zbus::wire::LE, <span class="number">0</span>);
+<a href=#907 id=907 data-nosnippet>907</a>        <span class="kw">let </span>bytes = zbus::wire::to_bytes(context, <span class="kw-2">&amp;</span>rect).unwrap();
 <a href=#908 id=908 data-nosnippet>908</a>        <span class="kw">let </span>decoded: Rect&lt;Pixels&gt; = bytes.deserialize().unwrap().<span class="number">0</span>;
 <a href=#909 id=909 data-nosnippet>909</a>        <span class="macro">assert_eq!</span>((decoded.min.x, decoded.min.y, decoded.size.x, decoded.size.y), (<span class="number">1.0</span>, <span class="number">2.0</span>, <span class="number">3.0</span>, <span class="number">4.0</span>));
 <a href=#910 id=910 data-nosnippet>910</a>    }
