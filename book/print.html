@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-b96cc7cd.js";
+            window.path_to_searchindex_js = "searchindex-0cda7a2a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-5000797e.js"></script>
@@ -5238,8 +5238,9 @@ and <code>Display</code> make it a drop-in for CLI values and config fields;
 daemon+interfaces recipe that are identical in every process
 (<code>process-managerd</code>, <code>wallpaperd</code>, <code>memod</code>, <code>ideasd</code>, <code>tangible-objectsd</code>):
 the generic <strong>engine hub</strong> between engine and interfaces, the
-<strong>ephemeral auth token</strong>, <strong>tracing</strong> init and the <strong>shutdown-signal</strong>
-wait. <code>std</code> core — everything I/O-bound lives behind feature gates.</p>
+<strong>ephemeral auth token</strong>, <strong>systemd <code>sd_notify</code></strong>, <strong>tracing</strong> init and
+the <strong>shutdown-signal</strong> wait. <code>std</code> core — everything I/O-bound lives
+behind feature gates.</p>
 <h2 id="whats-inside-9"><a class="header" href="#whats-inside-9">What’s inside</a></h2>
 <ul>
 <li><a href="#runtime-hub">Runtime Hub</a> — <code>RuntimeHub</code>/<code>RuntimeHandle&lt;E, S, C&gt;</code>:
@@ -5249,8 +5250,8 @@ plus <code>CommandEnvelope</code> replies and <code>send_confirmed</code> semant
 ephemeral bearer token in the app’s XDG runtime dir, redacted
 <code>Debug</code>/<code>Display</code>, mode <code>0600</code></li>
 <li><a href="#lifecycle-2">Lifecycle</a> — <code>init_tracing</code> (env filter:
-flag → <code>RUST_LOG</code> → <code>info</code>) and <code>wait_for_shutdown_signal</code>
-(<code>SIGTERM</code>/<code>SIGINT</code>)</li>
+flag → <code>RUST_LOG</code> → <code>info</code>), <code>wait_for_shutdown_signal</code>
+(<code>SIGTERM</code>/<code>SIGINT</code>) and <code>sd_notify</code> (<code>Type=notify</code>, <code>WatchdogSec=</code>)</li>
 </ul>
 <pre class="mermaid">flowchart LR
     subgraph daemon["your daemon"]
@@ -5289,6 +5290,7 @@ flag → <code>RUST_LOG</code> → <code>info</code>) and <code>wait_for_shutdow
 </thead>
 <tbody>
 <tr><td><code>RuntimeHub&lt;E, S, C&gt;</code></td><td>engine-side channel ends — <code>publish_event</code>, <code>publish_snapshot</code>, <code>try_recv_command</code></td></tr>
+<tr><td><code>DaemonSnapshot&lt;T&gt;</code> / <code>DaemonSnapshotRevision</code></td><td>state plus monotonic publication counter — <code>publish_state</code> bumps the revision, ungated</td></tr>
 <tr><td><code>RuntimeLoop</code></td><td>the loop skeleton — domains implement <code>handle_command</code>/<code>drain_engine_events</code>/<code>publish_snapshot</code>/<code>hub</code>/<code>is_shutdown</code>, get <code>drain_commands</code>/<code>pump</code>/<code>run</code> free</td></tr>
 <tr><td><code>RuntimeHandle&lt;E, S, C&gt;</code></td><td>cloneable consumer side — <code>subscribe</code>, <code>snapshot</code>, <code>watch_snapshot</code>, <code>send_command</code>, <code>send_confirmed</code></td></tr>
 <tr><td><code>CommandEnvelope&lt;C, R&gt;</code></td><td>command + oneshot ack for uniform reply types</td></tr>
@@ -5296,6 +5298,7 @@ flag → <code>RUST_LOG</code> → <code>info</code>) and <code>wait_for_shutdow
 <tr><td><code>Confirmed&lt;E, S&gt;</code> / <code>DispatchError&lt;R&gt;</code></td><td>confirmation result (matching event + post-mutation snapshot) and its failures</td></tr>
 <tr><td><code>AuthToken</code></td><td>ephemeral 256-bit bearer token — <code>generate</code>, <code>write</code> (mode <code>0600</code>), <code>read</code>, <code>path(&amp;AppDirs)</code></td></tr>
 <tr><td><code>DaemonError</code></td><td>the crate’s <code>thiserror</code> enum — token I/O and tracing-init failures</td></tr>
+<tr><td><code>sd_notify</code></td><td><code>ready</code>/<code>stopping</code>/<code>watchdog</code>/<code>status</code> + <code>watchdog_interval</code> — <code>Type=notify</code>/<code>WatchdogSec=</code> support, pure <code>std</code>, ungated</td></tr>
 </tbody>
 </table>
 </div>
@@ -5347,6 +5350,30 @@ handle.try_send_command(MyCommand::DoIt)?;    // non-blocking, Box&lt;TrySendErr
 <span class="boring">}</span></code></pre>
 <p>Domains with extra channels (e.g. an <code>item_end</code> notifier) wrap the
 handle in a struct and delegate.</p>
+<h2 id="daemonsnapshott--state-plus-revision"><a class="header" href="#daemonsnapshott--state-plus-revision"><code>DaemonSnapshot&lt;T&gt;</code> — state plus revision</a></h2>
+<p>Domains that want a staleness counter on their snapshots — the
+common case — publish <code>DaemonSnapshot&lt;T&gt;</code> instead of a bare <code>S</code>:</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>pub type EngineSnapshot = DaemonSnapshot&lt;Vec&lt;ProcessInfo&gt;&gt;; // state + revision
+<span class="boring">}</span></code></pre>
+<p><code>DaemonSnapshot&lt;T&gt;</code> is <code>{ state: T, revision: DaemonSnapshotRevision }</code>,
+serde-capable and ungated (model crates can use it too).
+<code>DaemonSnapshotRevision</code> is the <code>u64</code> newtype — <code>ZERO</code>, saturating
+<code>next()</code>, <code>raw()</code>/<code>new(u64)</code>, <code>Display</code>. The counter is hub-managed:
+<code>RuntimeHub&lt;E, DaemonSnapshot&lt;T&gt;, C&gt;::publish_state(state)</code> reads the
+current revision, bumps it and publishes — the runtime holds no
+revision field at all:</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>fn publish_snapshot(&amp;mut self) {
+    // ... diff, emit transition events ...
+    self.hub.publish_state(processes); // revision bumps itself
+}
+<span class="boring">}</span></code></pre>
+<p>Domains without a counter (<code>WallpaperSnapshot</code>, detection frames)
+keep <code>S = MySnapshot</code> and call <code>publish_snapshot</code> directly — both
+shapes coexist on the same trio.</p>
 <h2 id="send_confirmed--honest-mutation-semantics"><a class="header" href="#send_confirmed--honest-mutation-semantics"><code>send_confirmed</code> — honest mutation semantics</a></h2>
 <p>Fire-and-forget is wrong for interface mutations: the caller wants to
 know the command <em>landed</em>. <code>send_confirmed</code> sends the command and

@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-b96cc7cd.js";
+            window.path_to_searchindex_js = "searchindex-0cda7a2a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-5000797e.js"></script>
@@ -183,8 +183,9 @@
 daemon+interfaces recipe that are identical in every process
 (<code>process-managerd</code>, <code>wallpaperd</code>, <code>memod</code>, <code>ideasd</code>, <code>tangible-objectsd</code>):
 the generic <strong>engine hub</strong> between engine and interfaces, the
-<strong>ephemeral auth token</strong>, <strong>tracing</strong> init and the <strong>shutdown-signal</strong>
-wait. <code>std</code> core — everything I/O-bound lives behind feature gates.</p>
+<strong>ephemeral auth token</strong>, <strong>systemd <code>sd_notify</code></strong>, <strong>tracing</strong> init and
+the <strong>shutdown-signal</strong> wait. <code>std</code> core — everything I/O-bound lives
+behind feature gates.</p>
 <h2 id="whats-inside"><a class="header" href="#whats-inside">What’s inside</a></h2>
 <ul>
 <li><a href="./daemon/runtime-hub.html">Runtime Hub</a> — <code>RuntimeHub</code>/<code>RuntimeHandle&lt;E, S, C&gt;</code>:
@@ -194,8 +195,8 @@ plus <code>CommandEnvelope</code> replies and <code>send_confirmed</code> semant
 ephemeral bearer token in the app’s XDG runtime dir, redacted
 <code>Debug</code>/<code>Display</code>, mode <code>0600</code></li>
 <li><a href="./daemon/lifecycle.html">Lifecycle</a> — <code>init_tracing</code> (env filter:
-flag → <code>RUST_LOG</code> → <code>info</code>) and <code>wait_for_shutdown_signal</code>
-(<code>SIGTERM</code>/<code>SIGINT</code>)</li>
+flag → <code>RUST_LOG</code> → <code>info</code>), <code>wait_for_shutdown_signal</code>
+(<code>SIGTERM</code>/<code>SIGINT</code>) and <code>sd_notify</code> (<code>Type=notify</code>, <code>WatchdogSec=</code>)</li>
 </ul>
 <pre class="mermaid">flowchart LR
     subgraph daemon["your daemon"]
@@ -234,6 +235,7 @@ flag → <code>RUST_LOG</code> → <code>info</code>) and <code>wait_for_shutdow
 </thead>
 <tbody>
 <tr><td><code>RuntimeHub&lt;E, S, C&gt;</code></td><td>engine-side channel ends — <code>publish_event</code>, <code>publish_snapshot</code>, <code>try_recv_command</code></td></tr>
+<tr><td><code>DaemonSnapshot&lt;T&gt;</code> / <code>DaemonSnapshotRevision</code></td><td>state plus monotonic publication counter — <code>publish_state</code> bumps the revision, ungated</td></tr>
 <tr><td><code>RuntimeLoop</code></td><td>the loop skeleton — domains implement <code>handle_command</code>/<code>drain_engine_events</code>/<code>publish_snapshot</code>/<code>hub</code>/<code>is_shutdown</code>, get <code>drain_commands</code>/<code>pump</code>/<code>run</code> free</td></tr>
 <tr><td><code>RuntimeHandle&lt;E, S, C&gt;</code></td><td>cloneable consumer side — <code>subscribe</code>, <code>snapshot</code>, <code>watch_snapshot</code>, <code>send_command</code>, <code>send_confirmed</code></td></tr>
 <tr><td><code>CommandEnvelope&lt;C, R&gt;</code></td><td>command + oneshot ack for uniform reply types</td></tr>
@@ -241,6 +243,7 @@ flag → <code>RUST_LOG</code> → <code>info</code>) and <code>wait_for_shutdow
 <tr><td><code>Confirmed&lt;E, S&gt;</code> / <code>DispatchError&lt;R&gt;</code></td><td>confirmation result (matching event + post-mutation snapshot) and its failures</td></tr>
 <tr><td><code>AuthToken</code></td><td>ephemeral 256-bit bearer token — <code>generate</code>, <code>write</code> (mode <code>0600</code>), <code>read</code>, <code>path(&amp;AppDirs)</code></td></tr>
 <tr><td><code>DaemonError</code></td><td>the crate’s <code>thiserror</code> enum — token I/O and tracing-init failures</td></tr>
+<tr><td><code>sd_notify</code></td><td><code>ready</code>/<code>stopping</code>/<code>watchdog</code>/<code>status</code> + <code>watchdog_interval</code> — <code>Type=notify</code>/<code>WatchdogSec=</code> support, pure <code>std</code>, ungated</td></tr>
 </tbody>
 </table>
 </div>

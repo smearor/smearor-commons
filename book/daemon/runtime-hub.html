@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-b96cc7cd.js";
+            window.path_to_searchindex_js = "../searchindex-0cda7a2a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-5000797e.js"></script>
@@ -220,6 +220,30 @@ handle.try_send_command(MyCommand::DoIt)?;    // non-blocking, Box&lt;TrySendErr
 <span class="boring">}</span></code></pre>
 <p>Domains with extra channels (e.g. an <code>item_end</code> notifier) wrap the
 handle in a struct and delegate.</p>
+<h2 id="daemonsnapshott--state-plus-revision"><a class="header" href="#daemonsnapshott--state-plus-revision"><code>DaemonSnapshot&lt;T&gt;</code> — state plus revision</a></h2>
+<p>Domains that want a staleness counter on their snapshots — the
+common case — publish <code>DaemonSnapshot&lt;T&gt;</code> instead of a bare <code>S</code>:</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>pub type EngineSnapshot = DaemonSnapshot&lt;Vec&lt;ProcessInfo&gt;&gt;; // state + revision
+<span class="boring">}</span></code></pre>
+<p><code>DaemonSnapshot&lt;T&gt;</code> is <code>{ state: T, revision: DaemonSnapshotRevision }</code>,
+serde-capable and ungated (model crates can use it too).
+<code>DaemonSnapshotRevision</code> is the <code>u64</code> newtype — <code>ZERO</code>, saturating
+<code>next()</code>, <code>raw()</code>/<code>new(u64)</code>, <code>Display</code>. The counter is hub-managed:
+<code>RuntimeHub&lt;E, DaemonSnapshot&lt;T&gt;, C&gt;::publish_state(state)</code> reads the
+current revision, bumps it and publishes — the runtime holds no
+revision field at all:</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>fn publish_snapshot(&amp;mut self) {
+    // ... diff, emit transition events ...
+    self.hub.publish_state(processes); // revision bumps itself
+}
+<span class="boring">}</span></code></pre>
+<p>Domains without a counter (<code>WallpaperSnapshot</code>, detection frames)
+keep <code>S = MySnapshot</code> and call <code>publish_snapshot</code> directly — both
+shapes coexist on the same trio.</p>
 <h2 id="send_confirmed--honest-mutation-semantics"><a class="header" href="#send_confirmed--honest-mutation-semantics"><code>send_confirmed</code> — honest mutation semantics</a></h2>
 <p>Fire-and-forget is wrong for interface mutations: the caller wants to
 know the command <em>landed</em>. <code>send_confirmed</code> sends the command and
