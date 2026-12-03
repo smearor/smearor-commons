@@ -77,12 +77,22 @@ impl AppDirs {
         self.runtime_dir().map(|dir| dir.join(file))
     }
 
+    /// `$XDG_CONFIG_HOME`, falling back to `~/.config` - the root shared
+    /// by all apps, e.g. for `systemd/user` unit files.
+    pub fn config_root() -> Option<PathBuf> {
+        Self::resolve("XDG_CONFIG_HOME", ".config")
+    }
+
     /// Resolves `$var` or `$HOME/<fallback>` and appends the app segment.
     fn base(&self, var: &str, fallback: &str) -> Option<PathBuf> {
-        let base = std::env::var_os(var)
+        Self::resolve(var, fallback).map(|base| base.join(self.app.as_str()))
+    }
+
+    /// Resolves `$var` or `$HOME/<fallback>` without an app segment.
+    fn resolve(var: &str, fallback: &str) -> Option<PathBuf> {
+        std::env::var_os(var)
             .map(PathBuf::from)
-            .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(fallback)))?;
-        Some(base.join(self.app.as_str()))
+            .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(fallback)))
     }
 }
 
