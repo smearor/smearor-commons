@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["TOKEN_BYTES","TOKEN_FILE_NAME"],"enum":["DaemonError"],"fn":["init_tracing","wait_for_shutdown_signal"],"struct":["AuthToken"]};
