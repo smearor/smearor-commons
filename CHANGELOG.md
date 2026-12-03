@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - `smearor-commons-layout`: `Seat.side` replaced by `Seat.anchor: TableAnchor` — `Side(TableSide)` or `Corner(TableCorner)`, so corner seats are a discrete anchor instead of an edge offset near 0/1. Serde stays compatible: `anchor` reads the legacy `side` spelling and untagged `TableAnchor` keeps the `"bottom"`/`"bottom_left"` wire shape. `clockwise()`/`counter_clockwise()` step a corner seat onto the edge its corner leaves by; `SeatLayout` places corner seats verbatim on their diagonal lane.
+- `smearor-commons-daemon`: `RuntimeHandle::send_command` now returns `Box<SendError<C>>` for consistency with `try_send_command` - the error carries the rejected command back, which is large for enum commands.
+
 
 ### Added
 
@@ -36,3 +38,7 @@ transitions.
 - `smearor-commons-layer`: layer-shell vocabulary — `SmearorLayer`, `LayerConfig` and orientation-to-edge conversions shared by CLI args, config files and layer-shell surfaces, with an optional `gtk4-layer-shell` bridge.
 - `smearor-commons-xdg`: `AppName` newtype and `AppDirs` — `config`/`data`/`state`/`cache`/`runtime` directory resolution per freedesktop spec with `~/.config`-style fallbacks and `*_file` joiners.
 - `smearor-commons-daemon`: shared daemon building blocks — `AuthToken` (256-bit `/dev/urandom` token, `0600` write, redacted `Debug`/`Display`), `sd_notify` (pure-`std` READY/STOPPING/WATCHDOG/STATUS datagrams plus `watchdog_interval()`), `DaemonSnapshot<T>`/`DaemonSnapshotRevision` (state plus monotonic publication counter) and `DaemonError`; `tokio`-gated `RuntimeHub`/`RuntimeHandle<E, S, C>` (broadcast events, watch snapshot, mpsc commands, `send_confirmed`), `RuntimeLoop` template-method trait with automatic watchdog feeding, `CommandEnvelope`, `Reply`/`ReplyReceiver` aliases and `wait_for_shutdown_signal`; `tracing-subscriber`-gated `init_tracing`.
+- `smearor-commons-daemon`: `sd_notify::Watchdog` (`tokio`-gated) - a feeder for `async select!` engine loops, armed from `$WATCHDOG_USEC` at `watchdog_interval() / 2` and permanently inactive when no `WatchdogSec` is configured (`feed_when_due()` as a select arm).
+- `smearor-commons-daemon`: `wait_for_shutdown_and_stopping()` (`tokio`-gated) - waits for SIGTERM/SIGINT, then sends `STOPPING=1` so `TimeoutStopSec` accounting starts before the engine's final flush.
+- `smearor-commons-daemon`: `RuntimeHub::<E, DaemonSnapshot<T>, C>::new_with_state`/`with_state_capacities` - seed the watch with the initial state at `DaemonSnapshotRevision::ZERO` without constructing the wrapper by hand.
+- `smearor-commons-daemon`: `async-graphql`/`schemars`/`zbus` features - the usual interface-binding trio on `DaemonSnapshotRevision` (scalar, `JsonSchema`, `zvariant::Type`).

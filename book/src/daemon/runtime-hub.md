@@ -33,7 +33,7 @@ nobody subscribes yet, never an error.
 let mut events = handle.subscribe();          // broadcast::Receiver<DomainEvent>
 let snap = handle.snapshot();                 // latest snapshot (S: Clone)
 let mut watch = handle.watch_snapshot();      // watch::Receiver<S>
-handle.send_command(MyCommand::DoIt).await?;  // async
+handle.send_command(MyCommand::DoIt).await?;  // async, Box<SendError<C>>
 handle.try_send_command(MyCommand::DoIt)?;    // non-blocking, Box<TrySendError<C>>
 ```
 
@@ -55,10 +55,20 @@ common case — publish `DaemonSnapshot<T>` instead of a bare `S`:
 pub type EngineSnapshot = DaemonSnapshot<Vec<ProcessInfo>>; // state + revision
 ```
 
+For `DaemonSnapshot` domains the hub offers the matching constructor -
+`new_with_state` seeds the watch with the initial state at revision
+`ZERO` (`with_state_capacities` for explicit capacities):
+
+```rust
+let (mut hub, handle) = RuntimeHub::<DomainEvent, EngineSnapshot, ControlCommand>::new_with_state(Vec::new());
+```
+
 `DaemonSnapshot<T>` is `{ state: T, revision: DaemonSnapshotRevision }`,
 serde-capable and ungated (model crates can use it too).
 `DaemonSnapshotRevision` is the `u64` newtype — `ZERO`, saturating
-`next()`, `raw()`/`new(u64)`, `Display`. The counter is hub-managed:
+`next()`, `raw()`/`new(u64)`, `Display`, plus the usual feature-gated
+interface bindings (`async-graphql` scalar, `schemars`, `zbus`/
+`zvariant::Type`). The counter is hub-managed:
 `RuntimeHub<E, DaemonSnapshot<T>, C>::publish_state(state)` reads the
 current revision, bumps it and publishes — the runtime holds no
 revision field at all:

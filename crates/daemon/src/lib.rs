@@ -9,8 +9,8 @@
 //!   interfaces (GraphQL, MCP).
 //! - [`init_tracing`] (`tracing-subscriber` feature): env-filter
 //!   subscriber init — flag, `RUST_LOG`, or `info`.
-//! - [`wait_for_shutdown_signal`] (`tokio` feature): `SIGTERM`/`SIGINT`
-//!   for graceful shutdown.
+//! - [`wait_for_shutdown_signal`]/[`wait_for_shutdown_and_stopping`]
+//!   (`tokio` feature): `SIGTERM`/`SIGINT` for graceful shutdown.
 
 mod auth_token;
 #[cfg(feature = "tokio")]
@@ -64,6 +64,8 @@ pub use runtime_hub::DEFAULT_EVENT_CHANNEL_CAPACITY;
 pub use runtime_hub::RuntimeHub;
 #[cfg(feature = "tokio")]
 pub use runtime_loop::RuntimeLoop;
+#[cfg(feature = "tokio")]
+pub use shutdown::wait_for_shutdown_and_stopping;
 #[cfg(feature = "tokio")]
 pub use shutdown::wait_for_shutdown_signal;
 #[cfg(feature = "tracing-subscriber")]

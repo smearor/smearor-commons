@@ -1,4 +1,5 @@
 use crate::DaemonSnapshot;
+use crate::DaemonSnapshotRevision;
 use crate::RuntimeHandle;
 use tokio::sync::broadcast;
 use tokio::sync::mpsc;
@@ -75,10 +76,50 @@ impl<E: Clone, S, C> RuntimeHub<E, S, C> {
 }
 
 impl<E: Clone, T, C> RuntimeHub<E, DaemonSnapshot<T>, C> {
+    /// Creates the channel pair with `initial` as the first published
+    /// state at [`DaemonSnapshotRevision::ZERO`] - the
+    /// `DaemonSnapshot` counterpart of [`RuntimeHub::new`]; defaults
+    /// to [`DEFAULT_EVENT_CHANNEL_CAPACITY`] and
+    /// [`DEFAULT_COMMAND_CHANNEL_CAPACITY`].
+    pub fn new_with_state(initial: T) -> (Self, RuntimeHandle<E, DaemonSnapshot<T>, C>) {
+        Self::with_state_capacities(DEFAULT_EVENT_CHANNEL_CAPACITY, DEFAULT_COMMAND_CHANNEL_CAPACITY, initial)
+    }
+
+    /// [`RuntimeHub::new_with_state`] with explicit capacities.
+    pub fn with_state_capacities(event_capacity: usize, command_capacity: usize, initial: T) -> (Self, RuntimeHandle<E, DaemonSnapshot<T>, C>) {
+        Self::with_capacities(
+            event_capacity,
+            command_capacity,
+            DaemonSnapshot {
+                state: initial,
+                revision: DaemonSnapshotRevision::ZERO,
+            },
+        )
+    }
+
     /// Publishes `state` with the next [`crate::DaemonSnapshotRevision`] -
     /// the hub owns the counter, domains pass the state.
     pub fn publish_state(&self, state: T) {
         let revision = self.snapshot.borrow().revision.next();
         self.publish_snapshot(DaemonSnapshot { state, revision });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::DaemonSnapshot;
+    use crate::DaemonSnapshotRevision;
+
+    #[tokio::test]
+    async fn new_with_state_seeds_revision_zero_and_publish_state_bumps() {
+        let (hub, handle) = RuntimeHub::<String, DaemonSnapshot<Vec<u8>>, String>::new_with_state(vec![1]);
+        assert_eq!(handle.snapshot().revision, DaemonSnapshotRevision::ZERO);
+        hub.publish_state(vec![1, 2]);
+        let snapshot = handle.snapshot();
+        assert_eq!(snapshot.revision.raw(), 1);
+        assert_eq!(snapshot.state, vec![1, 2]);
+        hub.publish_state(vec![]);
+        assert_eq!(handle.snapshot().revision.raw(), 2);
     }
 }

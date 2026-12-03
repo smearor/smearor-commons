@@ -7,9 +7,16 @@ use std::fmt::Display;
 /// Bumped on every published change — watchers and clients use it to
 /// detect staleness and missed updates (e.g. after a broadcast lag).
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
+#[cfg_attr(feature = "zbus", derive(zvariant::Type))]
 #[must_use]
 #[serde(transparent)]
 pub struct DaemonSnapshotRevision(u64);
+
+// `u64` scalar for `revision` fields on interface-facing snapshot
+// objects - the wire shape stays a plain integer.
+#[cfg(feature = "async-graphql")]
+async_graphql::scalar!(DaemonSnapshotRevision);
 
 impl DaemonSnapshotRevision {
     /// The initial revision before the first publication.

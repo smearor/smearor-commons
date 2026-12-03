@@ -30,3 +30,41 @@ managers) or `SIGINT` (Ctrl+C); other platforms: Ctrl+C. Returns
 The daemon's shutdown flow built on it: await the signal → send the
 engine's `Shutdown` command → join the runtime thread → stop managed
 children → exit `0`.
+
+## `wait_for_shutdown_and_stopping` — signal plus `STOPPING=1`
+
+The ready-made graceful-stop future: waits for the signal, then sends
+`sd_notify::stopping()` so systemd's `TimeoutStopSec` accounting
+starts before the engine's final work (state flush, child stops):
+
+```rust
+use smearor_commons_daemon::wait_for_shutdown_and_stopping;
+
+tokio::select! {
+    () = engine_loop() => {}
+    result = wait_for_shutdown_and_stopping() => {
+        result?;  // flush, stop children, exit
+    }
+}
+```
+
+## `sd_notify::Watchdog` — feeding from `select!` loops
+
+`RuntimeLoop::run` feeds the watchdog automatically. Loops that
+`select!` over several branches (async engine loops) add one arm per
+[`Watchdog`] feeder — armed from `$WATCHDOG_USEC`, permanently
+inactive when systemd configured no `WatchdogSec`:
+
+```rust
+use smearor_commons_daemon::sd_notify::Watchdog;
+
+let mut watchdog = Watchdog::new();
+loop {
+    tokio::select! {
+        command = hub.commands.recv() => { /* ... */ }
+        _ = watchdog.feed_when_due() => {}
+    }
+}
+```
+
+[`Watchdog`]: crate::sd_notify::Watchdog

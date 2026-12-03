@@ -60,9 +60,11 @@ impl<E, S, C> RuntimeHandle<E, S, C> {
         self.snapshot.clone()
     }
 
-    /// Sends a control command to the runtime's engine loop.
-    pub async fn send_command(&self, command: C) -> Result<(), SendError<C>> {
-        self.commands.send(command).await
+    /// Sends a control command to the runtime's engine loop; the
+    /// error is boxed because `SendError<C>` carries the rejected
+    /// command back (large for enum commands).
+    pub async fn send_command(&self, command: C) -> Result<(), Box<SendError<C>>> {
+        self.commands.send(command).await.map_err(Box::new)
     }
 
     /// Non-blocking variant of [`Self::send_command`]; the error is

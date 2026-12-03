@@ -1,6 +1,12 @@
 //! `sd_notify` without `libsystemd` - the protocol is a single unix
 //! datagram to the address in `$NOTIFY_SOCKET`, so `std` suffices.
 
+#[cfg(feature = "tokio")]
+mod watchdog;
+
+#[cfg(feature = "tokio")]
+pub use watchdog::Watchdog;
+
 use std::io;
 #[cfg(unix)]
 use std::os::unix::ffi::OsStringExt;
