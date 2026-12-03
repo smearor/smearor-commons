@@ -37,10 +37,10 @@
             const path_to_root = "";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-23a28ed5.js";
+            window.path_to_searchindex_js = "searchindex-b96cc7cd.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-85978a62.js"></script>
+        <script src="toc-5000797e.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -5143,6 +5143,359 @@ stalled frame can never queue unbounded catch-up work</li>
 different trajectories depending on frame pacing. Banked fixed ticks
 decouple <em>simulation time</em> from <em>frame time</em>: 3 × 16 ms and 1 × 48 ms
 run the same three ticks — which is what determinism and replay need.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="smearor-commons-xdg"><a class="header" href="#smearor-commons-xdg">smearor-commons-xdg</a></h1>
+<p>XDG base-directory resolution for the Smearor ecosystem — pure <code>std</code>,
+one <code>serde</code> dependency. Every daemon and app answers the same five
+questions the same way: <em>where is my config, my data, my state, my
+cache and my session runtime dir?</em> — resolved from the XDG
+environment with the spec’s fallbacks, keyed by an <code>AppName</code> newtype.</p>
+<h2 id="whats-inside-8"><a class="header" href="#whats-inside-8">What’s inside</a></h2>
+<ul>
+<li><a href="#directories">Directories</a> — <code>AppDirs</code>, the five base
+directories with their env vars and <code>~/</code> fallbacks, and the
+<code>*_file</code> joiners</li>
+</ul>
+<pre class="mermaid">flowchart LR
+    app["AppName\n\"process-manager\""] --&gt; dirs["AppDirs"]
+    dirs --&gt; cfg["config_dir()\n$XDG_CONFIG_HOME → ~/.config"]
+    dirs --&gt; dat["data_dir()\n$XDG_DATA_HOME → ~/.local/share"]
+    dirs --&gt; st["state_dir()\n$XDG_STATE_HOME → ~/.local/state"]
+    dirs --&gt; cch["cache_dir()\n$XDG_CACHE_HOME → ~/.cache"]
+    dirs --&gt; rt["runtime_dir()\n$XDG_RUNTIME_DIR — no fallback"]
+</pre>
+
+<h2 id="the-pieces-at-a-glance-1"><a class="header" href="#the-pieces-at-a-glance-1">The pieces at a glance</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Type</th><th>Role</th></tr>
+</thead>
+<tbody>
+<tr><td><code>AppName</code></td><td>the per-app path segment — one component, e.g. <code>"process-manager"</code>; serializes transparently</td></tr>
+<tr><td><code>AppDirs</code></td><td>resolves the app’s five XDG directories on demand — <code>config_dir</code>, <code>data_dir</code>, <code>state_dir</code>, <code>cache_dir</code>, <code>runtime_dir</code> plus <code>*_file(file)</code> joiners</td></tr>
+</tbody>
+</table>
+</div>
+<p>Every method returns <code>Option&lt;PathBuf&gt;</code>: a base directory is <code>None</code>
+when its variable is unset and no fallback applies — <code>runtime_dir</code>
+outside a session, or anything without <code>HOME</code>. Resolution happens
+per call, so tests and long-running processes pick up environment
+changes.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="directories"><a class="header" href="#directories">Directories</a></h1>
+<h2 id="appdirs--resolution-on-demand"><a class="header" href="#appdirs--resolution-on-demand"><code>AppDirs</code> — resolution on demand</a></h2>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use smearor_commons_xdg::AppDirs;
+
+let dirs = AppDirs::new("process-manager");
+dirs.config_dir();    // $XDG_CONFIG_HOME/process-manager   or  ~/.config/process-manager
+dirs.data_dir();      // $XDG_DATA_HOME/process-manager     or  ~/.local/share/process-manager
+dirs.state_dir();     // $XDG_STATE_HOME/process-manager    or  ~/.local/state/process-manager
+dirs.cache_dir();     // $XDG_CACHE_HOME/process-manager    or  ~/.cache/process-manager
+dirs.runtime_dir();   // $XDG_RUNTIME_DIR/process-manager   — session-only, no fallback
+<span class="boring">}</span></code></pre>
+<p><code>AppDirs</code> keeps just the <code>AppName</code>; each call reads the environment
+fresh. <code>Clone</code> is cheap — build one at startup and hand clones to
+whoever needs a path.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Method</th><th>Env var</th><th>Fallback</th><th>Typical content</th></tr>
+</thead>
+<tbody>
+<tr><td><code>config_dir()</code></td><td><code>XDG_CONFIG_HOME</code></td><td><code>~/.config</code></td><td><code>daemon.toml</code> and other user config</td></tr>
+<tr><td><code>data_dir()</code></td><td><code>XDG_DATA_HOME</code></td><td><code>~/.local/share</code></td><td>assets, persistent data</td></tr>
+<tr><td><code>state_dir()</code></td><td><code>XDG_STATE_HOME</code></td><td><code>~/.local/state</code></td><td>logs, history, restart state</td></tr>
+<tr><td><code>cache_dir()</code></td><td><code>XDG_CACHE_HOME</code></td><td><code>~/.cache</code></td><td>regeneratable caches</td></tr>
+<tr><td><code>runtime_dir()</code></td><td><code>XDG_RUNTIME_DIR</code></td><td>—</td><td><code>auth.token</code>, sockets — tmpfs, gone on logout</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="file-joiners"><a class="header" href="#file-joiners">File joiners</a></h2>
+<p>Each directory pairs with a <code>*_file</code> method that appends a file name:</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>let config = dirs.config_file("daemon.toml");
+let token = dirs.runtime_file("auth.token");
+<span class="boring">}</span></code></pre>
+<h2 id="appname--the-per-app-segment"><a class="header" href="#appname--the-per-app-segment"><code>AppName</code> — the per-app segment</a></h2>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use smearor_commons_xdg::AppName;
+
+let app = AppName::new("process-manager");
+app.as_str(); // "process-manager"
+<span class="boring">}</span></code></pre>
+<p><code>AppName</code> is the single path component every directory joins —
+contract: no separators, not empty. <code>From&lt;&amp;str&gt;</code>/<code>From&lt;String&gt;</code>/<code>FromStr</code>
+and <code>Display</code> make it a drop-in for CLI values and config fields;
+<code>#[serde(transparent)]</code> keeps it a plain string on the wire.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="smearor-commons-daemon"><a class="header" href="#smearor-commons-daemon">smearor-commons-daemon</a></h1>
+<p>Shared building blocks for Smearor daemons — the parts of the
+daemon+interfaces recipe that are identical in every process
+(<code>process-managerd</code>, <code>wallpaperd</code>, <code>memod</code>, <code>ideasd</code>, <code>tangible-objectsd</code>):
+the generic <strong>engine hub</strong> between engine and interfaces, the
+<strong>ephemeral auth token</strong>, <strong>tracing</strong> init and the <strong>shutdown-signal</strong>
+wait. <code>std</code> core — everything I/O-bound lives behind feature gates.</p>
+<h2 id="whats-inside-9"><a class="header" href="#whats-inside-9">What’s inside</a></h2>
+<ul>
+<li><a href="#runtime-hub">Runtime Hub</a> — <code>RuntimeHub</code>/<code>RuntimeHandle&lt;E, S, C&gt;</code>:
+broadcast domain events, watch snapshots, mpsc control commands,
+plus <code>CommandEnvelope</code> replies and <code>send_confirmed</code> semantics</li>
+<li><a href="#auth-token">Auth Token</a> — <code>AuthToken</code>: 256-bit
+ephemeral bearer token in the app’s XDG runtime dir, redacted
+<code>Debug</code>/<code>Display</code>, mode <code>0600</code></li>
+<li><a href="#lifecycle-2">Lifecycle</a> — <code>init_tracing</code> (env filter:
+flag → <code>RUST_LOG</code> → <code>info</code>) and <code>wait_for_shutdown_signal</code>
+(<code>SIGTERM</code>/<code>SIGINT</code>)</li>
+</ul>
+<pre class="mermaid">flowchart LR
+    subgraph daemon["your daemon"]
+        engine["Engine\n(domain logic)"]
+        hub["RuntimeHub\npublish_event\npublish_snapshot\ntry_recv_command"]
+        engine --&gt; hub
+    end
+    hub -- "broadcast E" --&gt; ifaces
+    hub -- "watch S" --&gt; ifaces
+    ifaces -- "mpsc C" --&gt; hub
+    subgraph ifaces["interfaces (RuntimeHandle clones)"]
+        graphql["GraphQL"]
+        dbus["D-Bus"]
+        mcp["MCP"]
+        ui["embedded widget"]
+    end
+</pre>
+
+<h2 id="feature-gates-2"><a class="header" href="#feature-gates-2">Feature gates</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Feature</th><th>Unlocks</th><th>Pulls</th></tr>
+</thead>
+<tbody>
+<tr><td><code>tokio</code></td><td><code>RuntimeHub</code>, <code>RuntimeHandle</code>, <code>RuntimeLoop</code>, <code>CommandEnvelope</code>, <code>Reply</code>/<code>ReplyReceiver</code>, <code>Confirmed</code>, <code>DispatchError</code>, <code>wait_for_shutdown_signal</code></td><td><code>tokio</code> (sync, rt, time, macros, signal)</td></tr>
+<tr><td><code>tracing-subscriber</code></td><td><code>init_tracing</code></td><td><code>tracing-subscriber</code> (env-filter)</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="the-pieces-at-a-glance-2"><a class="header" href="#the-pieces-at-a-glance-2">The pieces at a glance</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Type</th><th>Role</th></tr>
+</thead>
+<tbody>
+<tr><td><code>RuntimeHub&lt;E, S, C&gt;</code></td><td>engine-side channel ends — <code>publish_event</code>, <code>publish_snapshot</code>, <code>try_recv_command</code></td></tr>
+<tr><td><code>RuntimeLoop</code></td><td>the loop skeleton — domains implement <code>handle_command</code>/<code>drain_engine_events</code>/<code>publish_snapshot</code>/<code>hub</code>/<code>is_shutdown</code>, get <code>drain_commands</code>/<code>pump</code>/<code>run</code> free</td></tr>
+<tr><td><code>RuntimeHandle&lt;E, S, C&gt;</code></td><td>cloneable consumer side — <code>subscribe</code>, <code>snapshot</code>, <code>watch_snapshot</code>, <code>send_command</code>, <code>send_confirmed</code></td></tr>
+<tr><td><code>CommandEnvelope&lt;C, R&gt;</code></td><td>command + oneshot ack for uniform reply types</td></tr>
+<tr><td><code>Reply&lt;T, E&gt;</code> / <code>ReplyReceiver&lt;T, E&gt;</code></td><td>typed per-variant reply channels for command enums</td></tr>
+<tr><td><code>Confirmed&lt;E, S&gt;</code> / <code>DispatchError&lt;R&gt;</code></td><td>confirmation result (matching event + post-mutation snapshot) and its failures</td></tr>
+<tr><td><code>AuthToken</code></td><td>ephemeral 256-bit bearer token — <code>generate</code>, <code>write</code> (mode <code>0600</code>), <code>read</code>, <code>path(&amp;AppDirs)</code></td></tr>
+<tr><td><code>DaemonError</code></td><td>the crate’s <code>thiserror</code> enum — token I/O and tracing-init failures</td></tr>
+</tbody>
+</table>
+</div>
+<p>The hub encodes the Smearor daemon architecture once: domain runtimes
+instantiate <code>RuntimeHub&lt;E, S, C&gt;</code> with their <code>DomainEvent</code>/<code>Snapshot</code>/
+<code>Command</code> types and alias the handle (<code>pub type EngineHandle = RuntimeHandle&lt;…&gt;</code>),
+so every interface — GraphQL, D-Bus, MCP, an embedded widget — sees
+identical state and identical events through one channel trio.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="runtime-hub"><a class="header" href="#runtime-hub">Runtime Hub</a></h1>
+<p>The channel trio every Smearor daemon-runtime speaks:</p>
+<ul>
+<li><code>broadcast&lt;E&gt;</code> — domain events to all subscribers; lagging
+receivers drop the oldest events (<code>Lagged</code>), a full channel never
+blocks the engine</li>
+<li><code>watch&lt;S&gt;</code> — the latest snapshot for query-style requests</li>
+<li><code>mpsc&lt;C&gt;</code> — control commands back to the engine loop, drained once
+per iteration</li>
+</ul>
+<h2 id="runtimehub--the-engine-side"><a class="header" href="#runtimehub--the-engine-side"><code>RuntimeHub</code> — the engine side</a></h2>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use smearor_commons_daemon::RuntimeHub;
+
+let (mut hub, handle) = RuntimeHub::&lt;DomainEvent, MySnapshot, MyCommand&gt;::new(MySnapshot::default());
+
+// in the engine loop:
+while let Ok(command) = hub.try_recv_command() { /* apply to engine */ }
+hub.publish_event(DomainEvent::SomethingHappened);
+hub.publish_snapshot(engine.snapshot());
+<span class="boring">}</span></code></pre>
+<p><code>RuntimeHub::new</code> uses <code>DEFAULT_EVENT_CHANNEL_CAPACITY</code> (256) and
+<code>DEFAULT_COMMAND_CHANNEL_CAPACITY</code> (64); <code>with_capacities</code> overrides
+both. <code>publish_event</code> returns the receiver count — <code>0</code> just means
+nobody subscribes yet, never an error.</p>
+<h2 id="runtimehandle--the-consumer-side"><a class="header" href="#runtimehandle--the-consumer-side"><code>RuntimeHandle</code> — the consumer side</a></h2>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>let mut events = handle.subscribe();          // broadcast::Receiver&lt;DomainEvent&gt;
+let snap = handle.snapshot();                 // latest snapshot (S: Clone)
+let mut watch = handle.watch_snapshot();      // watch::Receiver&lt;S&gt;
+handle.send_command(MyCommand::DoIt).await?;  // async
+handle.try_send_command(MyCommand::DoIt)?;    // non-blocking, Box&lt;TrySendError&lt;C&gt;&gt;
+<span class="boring">}</span></code></pre>
+<p>Domain runtimes alias it rather than wrap it:</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>pub type EngineHandle = RuntimeHandle&lt;DomainEvent, EngineSnapshot, ControlCommand&gt;;
+<span class="boring">}</span></code></pre>
+<p>Domains with extra channels (e.g. an <code>item_end</code> notifier) wrap the
+handle in a struct and delegate.</p>
+<h2 id="send_confirmed--honest-mutation-semantics"><a class="header" href="#send_confirmed--honest-mutation-semantics"><code>send_confirmed</code> — honest mutation semantics</a></h2>
+<p>Fire-and-forget is wrong for interface mutations: the caller wants to
+know the command <em>landed</em>. <code>send_confirmed</code> sends the command and
+waits for the first broadcast event accepted by <code>matches</code>, then for
+the snapshot flip that follows it:</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use smearor_commons_daemon::{Confirmed, DispatchError};
+
+let confirmed: Confirmed&lt;DomainEvent, EngineSnapshot&gt; = handle
+    .send_confirmed(ControlCommand::stop(id), |event| matches!(event, DomainEvent::Stopped(d) if d.id == id))
+    .await?;
+confirmed.snapshot; // guaranteed post-mutation state
+<span class="boring">}</span></code></pre>
+<p>The subscription and watch clone are taken <em>before</em> the send, so the
+confirming event cannot be missed; <code>Lagged</code> is skipped (the matcher
+only cares about its event). <code>*_within</code> variants take an explicit
+window; the default is <code>CONFIRM_TIMEOUT</code> (5 s).</p>
+<h2 id="commandenvelope--acknowledged-commands"><a class="header" href="#commandenvelope--acknowledged-commands"><code>CommandEnvelope</code> — acknowledged commands</a></h2>
+<p>For domains whose commands share one reply type, the channel can
+carry <code>CommandEnvelope&lt;C, R&gt;</code> — command plus <code>oneshot</code> ack the
+runtime resolves after applying:</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>// channel: mpsc&lt;CommandEnvelope&lt;MyCommand, Result&lt;(), EngineError&gt;&gt;&gt;
+let confirmed = handle
+    .send_confirmed_acked(command, |event| matches!(event, DomainEvent::Applied))
+    .await?; // DispatchError::Rejected on engine rejection
+<span class="boring">}</span></code></pre>
+<p><code>send_confirmed_acked</code> awaits the ack <em>and</em> the confirming event, so
+a rejection surfaces immediately instead of burning the timeout.
+Commands needing different reply types per variant keep their own
+oneshot fields instead of the envelope — spelled through <code>Reply&lt;T, E&gt;</code>/
+<code>ReplyReceiver&lt;T, E&gt;</code>, the <code>oneshot::Sender/Receiver&lt;Result&lt;T, E&gt;&gt;</code>
+aliases, usually behind a domain default:</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>pub type Reply&lt;T, E = EngineError&gt; = smearor_commons_daemon::Reply&lt;T, E&gt;;
+// enum field: reply: Reply&lt;ProcessId&gt;
+<span class="boring">}</span></code></pre>
+<h2 id="runtimeloop--the-loop-skeleton"><a class="header" href="#runtimeloop--the-loop-skeleton"><code>RuntimeLoop</code> — the loop skeleton</a></h2>
+<p>The steps every iteration takes are identical across daemons; only the
+bodies differ. <code>RuntimeLoop</code> is the template-method trait: implement
+the five required methods, get <code>drain_commands</code>, <code>pump</code> and <code>run</code> free.</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>impl RuntimeLoop for EngineRuntime {
+    type Event = DomainEvent;
+    type Snapshot = EngineSnapshot;
+    type Command = ControlCommand;
+
+    fn hub(&amp;mut self) -&gt; &amp;mut RuntimeHub&lt;Self::Event, Self::Snapshot, Self::Command&gt; { &amp;mut self.hub }
+    fn is_shutdown(&amp;self) -&gt; bool { self.shutdown }
+    fn handle_command(&amp;mut self, command: ControlCommand) { /* match + engine calls + reply sends */ }
+    fn drain_engine_events(&amp;mut self) { /* engine events -&gt; DomainEvent -&gt; publish_event */ }
+    fn publish_snapshot(&amp;mut self) { /* rebuild + diff + publish_snapshot */ }
+}
+<span class="boring">}</span></code></pre>
+<pre><code class="language-text">pump() = drain_commands() -&gt; drain_engine_events() -&gt; publish_snapshot()
+run(i) = loop { pump(); if is_shutdown() break; sleep(i) }
+</code></pre>
+<p><code>run</code> is the sync polling loop — daemons spawn it on a dedicated
+thread, embedded consumers interleave <code>pump</code> in their own event loop.
+Runtimes with an async loop implement the same trait and override
+<code>run</code>; <code>pump</code> still pins the step order.</p>
+<h2 id="dispatcherror"><a class="header" href="#dispatcherror"><code>DispatchError</code></a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Variant</th><th>Meaning</th></tr>
+</thead>
+<tbody>
+<tr><td><code>ChannelClosed</code></td><td>command channel closed — runtime not running</td></tr>
+<tr><td><code>Rejected(R)</code></td><td>engine applied the command but rejected it (acked path only)</td></tr>
+<tr><td><code>EventClosed</code></td><td>event broadcast ended before confirmation</td></tr>
+<tr><td><code>Timeout(Duration)</code></td><td>no confirming event inside the window — likely silently rejected</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>R</code> defaults to <code>Infallible</code> — on plain command channels <code>Rejected</code>
+is uninhabited.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="auth-token"><a class="header" href="#auth-token">Auth Token</a></h1>
+<p>The shared secret between a daemon and its interface clients:
+generated ephemerally at startup, written to the app’s XDG runtime
+directory, read by clients from the same location.</p>
+<h2 id="lifecycle-1"><a class="header" href="#lifecycle-1">Lifecycle</a></h2>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use smearor_commons_daemon::AuthToken;
+use smearor_commons_xdg::AppDirs;
+
+let dirs = AppDirs::new("process-manager");
+if let Some(path) = AuthToken::path(&amp;dirs) {
+    let token = AuthToken::generate()?;
+    token.write(&amp;path)?;   // $XDG_RUNTIME_DIR/process-manager/auth.token, mode 0600
+}
+
+// client side:
+let token = AuthToken::read(&amp;path)?;
+let header = format!("Authorization: Bearer {}", token.as_str());
+<span class="boring">}</span></code></pre>
+<ul>
+<li><code>AuthToken::generate()</code> — 256 bits from <code>/dev/urandom</code>, hex-encoded
+to 64 chars (<code>TOKEN_BYTES</code> × 2)</li>
+<li><code>AuthToken::path(&amp;dirs)</code> — <code>runtime_dir()/auth.token</code> (<code>TOKEN_FILE_NAME</code>);
+<code>None</code> outside a session</li>
+<li><code>write</code> — creates parent dirs; mode <code>0600</code> at open time <em>and</em>
+enforced on pre-existing files — no window with default-umask
+permissions</li>
+<li><code>read</code> — reads the file, trims whitespace</li>
+</ul>
+<h2 id="security-properties"><a class="header" href="#security-properties">Security properties</a></h2>
+<p>Ephemeral by construction: <code>$XDG_RUNTIME_DIR</code> is tmpfs, user-owned,
+wiped on logout — no persistence risk. The token is <strong>never</strong> logged:
+<code>Debug</code> and <code>Display</code> are redacted (<code>AuthToken(***)</code> / <code>***</code>); reach
+for <code>as_str()</code> only where the raw value is needed — the
+<code>Authorization</code> header, the file write.</p>
+<p>It protects against <em>other users</em> and <em>sandboxed apps</em> (filesystem
+boundary), not against unsandboxed same-user processes — that is what
+per-interface mutation policies (<code>remote_mutation = off | token | allowlist</code>) are for.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="lifecycle-2"><a class="header" href="#lifecycle-2">Lifecycle</a></h1>
+<h2 id="init_tracing--logging-setup"><a class="header" href="#init_tracing--logging-setup"><code>init_tracing</code> — logging setup</a></h2>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use smearor_commons_daemon::init_tracing;
+
+init_tracing(cli.log_level.as_deref())?; // flag → RUST_LOG → "info"
+<span class="boring">}</span></code></pre>
+<p>Feature <code>tracing-subscriber</code>. Priority: the explicit <code>filter</code>
+argument, then <code>RUST_LOG</code>, then <code>info</code>. Uses <code>try_init</code> — an
+already-installed subscriber surfaces as
+<code>DaemonError::TracingInit</code> instead of a panic (relevant for embedded
+consumers sharing a process).</p>
+<h2 id="wait_for_shutdown_signal--graceful-shutdown"><a class="header" href="#wait_for_shutdown_signal--graceful-shutdown"><code>wait_for_shutdown_signal</code> — graceful shutdown</a></h2>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use smearor_commons_daemon::wait_for_shutdown_signal;
+
+wait_for_shutdown_signal().await?;   // SIGTERM or SIGINT
+// ... send Shutdown to the engine, join threads, stop children
+<span class="boring">}</span></code></pre>
+<p>Feature <code>tokio</code>. Unix: <code>SIGTERM</code> (systemd <code>systemctl stop</code>, service
+managers) or <code>SIGINT</code> (Ctrl+C); other platforms: Ctrl+C. Returns
+<code>io::Result</code> — signal handler registration can fail.</p>
+<p>The daemon’s shutdown flow built on it: await the signal → send the
+engine’s <code>Shutdown</code> command → join the runtime thread → stop managed
+children → exit <code>0</code>.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="license"><a class="header" href="#license">License</a></h1>
 <p>MIT License</p>
