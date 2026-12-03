@@ -1,5 +1,9 @@
 //! Shared building blocks for Smearor daemons.
 //!
+//! - [`RuntimeHub`]/[`RuntimeHandle`] (`tokio` feature): the generic
+//!   engine-hub pattern — `broadcast` domain events, `watch` snapshots
+//!   and `mpsc` control commands, plus [`CommandEnvelope`] replies and
+//!   confirmed-dispatch semantics.
 //! - [`AuthToken`]: ephemeral bearer token written to the app's XDG
 //!   runtime directory, authenticating clients of the daemon's HTTP
 //!   interfaces (GraphQL, MCP).
@@ -9,7 +13,17 @@
 //!   for graceful shutdown.
 
 mod auth_token;
+#[cfg(feature = "tokio")]
+mod command_envelope;
+#[cfg(feature = "tokio")]
+mod confirmed;
+#[cfg(feature = "tokio")]
+mod dispatch_error;
 mod error;
+#[cfg(feature = "tokio")]
+mod runtime_handle;
+#[cfg(feature = "tokio")]
+mod runtime_hub;
 #[cfg(feature = "tokio")]
 mod shutdown;
 #[cfg(feature = "tracing-subscriber")]
@@ -18,7 +32,23 @@ mod tracing_init;
 pub use auth_token::AuthToken;
 pub use auth_token::TOKEN_BYTES;
 pub use auth_token::TOKEN_FILE_NAME;
+#[cfg(feature = "tokio")]
+pub use command_envelope::CommandEnvelope;
+#[cfg(feature = "tokio")]
+pub use confirmed::Confirmed;
+#[cfg(feature = "tokio")]
+pub use dispatch_error::DispatchError;
 pub use error::DaemonError;
+#[cfg(feature = "tokio")]
+pub use runtime_handle::CONFIRM_TIMEOUT;
+#[cfg(feature = "tokio")]
+pub use runtime_handle::RuntimeHandle;
+#[cfg(feature = "tokio")]
+pub use runtime_hub::DEFAULT_COMMAND_CHANNEL_CAPACITY;
+#[cfg(feature = "tokio")]
+pub use runtime_hub::DEFAULT_EVENT_CHANNEL_CAPACITY;
+#[cfg(feature = "tokio")]
+pub use runtime_hub::RuntimeHub;
 #[cfg(feature = "tokio")]
 pub use shutdown::wait_for_shutdown_signal;
 #[cfg(feature = "tracing-subscriber")]
