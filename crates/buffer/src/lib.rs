@@ -15,6 +15,8 @@ mod error;
 mod formats;
 #[cfg(feature = "gtk4")]
 pub mod gtk;
+#[cfg(feature = "image")]
+mod image;
 mod metadata;
 mod pixel_buffer;
 mod sampling;

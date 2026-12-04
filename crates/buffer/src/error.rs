@@ -37,4 +37,9 @@ pub enum BufferError {
         /// The actual data length.
         actual: usize,
     },
+
+    /// Decoding an image file failed (`image` feature).
+    #[cfg(feature = "image")]
+    #[error(transparent)]
+    Decode(#[from] ::image::ImageError),
 }
