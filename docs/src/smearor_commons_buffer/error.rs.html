@@ -37,5 +37,10 @@
 <a href=#37 id=37 data-nosnippet>37</a>        <span class="doccomment">/// The actual data length.
 <a href=#38 id=38 data-nosnippet>38</a>        </span>actual: usize,
 <a href=#39 id=39 data-nosnippet>39</a>    },
-<a href=#40 id=40 data-nosnippet>40</a>}
+<a href=#40 id=40 data-nosnippet>40</a>
+<a href=#41 id=41 data-nosnippet>41</a>    <span class="doccomment">/// Decoding an image file failed (`image` feature).
+<a href=#42 id=42 data-nosnippet>42</a>    </span><span class="attr">#[cfg(feature = <span class="string">"image"</span>)]
+<a href=#43 id=43 data-nosnippet>43</a>    #[error(transparent)]
+<a href=#44 id=44 data-nosnippet>44</a>    </span>Decode(<span class="attr">#[from] </span>::image::ImageError),
+<a href=#45 id=45 data-nosnippet>45</a>}
 </code></pre></div></section></main></body></html>

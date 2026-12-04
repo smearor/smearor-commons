@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["SmearorLayer"],"struct":["LayerConfig","ParseLayerError"],"trait":["EdgeOf"]};
+window.SIDEBAR_ITEMS = {"enum":["SmearorLayer"],"fn":["apply_layer_shell"],"struct":["LayerConfig","ParseLayerError"],"trait":["EdgeOf"]};
