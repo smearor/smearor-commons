@@ -259,6 +259,18 @@ impl<U> Rect<U, f32> {
     pub fn to_i32_ceil(&self) -> Rect<U, i32> {
         Rect::new(self.min.to_i32_ceil(), self.size.to_i32_ceil())
     }
+
+    /// The smallest integer rect covering the float extent - `min`
+    /// floored, `max` ceiled, so every touched pixel is inside.
+    /// Unlike [`Self::to_i32_floor`]/[`Self::to_i32_ceil`], which
+    /// round `min` and `size` in one direction and can under- or
+    /// overshoot on fractional coordinates, this is the covering
+    /// rect rasterizers want (input regions, damage, masks).
+    pub fn to_i32_enclosing(&self) -> Rect<U, i32> {
+        let min = self.min.to_i32_floor();
+        let max = self.max().to_i32_ceil();
+        Rect::new(min, max - min)
+    }
 }
 
 impl<U> Rect<U, i32> {
@@ -294,6 +306,18 @@ impl<U> Rect<U, f64> {
     /// Rounds up (for damage tracking, to capture all affected pixels).
     pub fn to_i32_ceil(&self) -> Rect<U, i32> {
         Rect::new(self.min.to_i32_ceil(), self.size.to_i32_ceil())
+    }
+
+    /// The smallest integer rect covering the float extent - `min`
+    /// floored, `max` ceiled, so every touched pixel is inside.
+    /// Unlike [`Self::to_i32_floor`]/[`Self::to_i32_ceil`], which
+    /// round `min` and `size` in one direction and can under- or
+    /// overshoot on fractional coordinates, this is the covering
+    /// rect rasterizers want (input regions, damage, masks).
+    pub fn to_i32_enclosing(&self) -> Rect<U, i32> {
+        let min = self.min.to_i32_floor();
+        let max = self.max().to_i32_ceil();
+        Rect::new(min, max - min)
     }
 
     /// The rectangle as `f32` components.
@@ -696,6 +720,14 @@ mod tests {
         assert_eq!(rect.to_i32_floor(), Rectangle::<i32>::from_xywh(10, 20, 100, 50));
         assert_eq!(rect.to_i32_ceil(), Rectangle::<i32>::from_xywh(11, 21, 101, 51));
         assert_eq!(Rectangle::<i32>::from_xywh(10, 20, 100, 50).to_f32(), Rectangle::<f32>::from_xywh(10.0, 20.0, 100.0, 50.0));
+    }
+
+    /// `to_i32_enclosing` covers every touched pixel - `min` floored,
+    /// `max` ceiled: a 0.9..2.1 extent becomes 0..3, not 0..2.
+    #[test]
+    fn enclosing_i32_covers_all_touched_pixels() {
+        let rect = Rectangle::<f64>::from_xywh(0.9, 0.9, 1.2, 1.2);
+        assert_eq!(rect.to_i32_enclosing(), Rectangle::<i32>::from_xywh(0, 0, 3, 3));
     }
 
     /// The gtk4 gate converts `gdk::Rectangle` in both directions.
