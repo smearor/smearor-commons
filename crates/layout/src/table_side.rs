@@ -343,7 +343,7 @@ mod tests {
     #[test]
     fn wire_round_trip() {
         assert_eq!(<TableSide as zbus::Type>::SIGNATURE.to_string(), "u");
-        let context = zbus::wire::serialized::Context::new_dbus(zbus::wire::LE, 0);
+        let context = zbus::wire::serialized::Context::new(zbus::wire::LE, 0);
         for side in TableSide::ALL {
             let bytes = zbus::wire::to_bytes(context, &side).unwrap();
             let decoded: TableSide = bytes.deserialize().unwrap().0;

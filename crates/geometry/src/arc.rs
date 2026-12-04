@@ -111,6 +111,9 @@ impl Arc {
     }
 }
 
+#[cfg(feature = "async-graphql")]
+async_graphql::scalar!(Arc);
+
 #[cfg(test)]
 mod tests {
     use super::Arc;

@@ -43,6 +43,9 @@ impl<U> WorkspaceSize<U> {
     }
 }
 
+#[cfg(feature = "async-graphql")]
+async_graphql::scalar!(WorkspaceSize<smearor_commons_geometry::Pixels>);
+
 #[cfg(test)]
 mod tests {
     use super::WorkspaceSize;

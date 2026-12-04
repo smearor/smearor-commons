@@ -177,6 +177,9 @@ impl<'de, U> Deserialize<'de> for Distance<U> {
     }
 }
 
+#[cfg(feature = "async-graphql")]
+async_graphql::scalar!(Distance<crate::Pixels>);
+
 #[cfg(test)]
 mod tests {
     use super::Distance;

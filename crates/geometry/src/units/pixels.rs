@@ -197,6 +197,9 @@ where
     const SIGNATURE: &'static zbus::Signature = T::SIGNATURE;
 }
 
+#[cfg(feature = "async-graphql")]
+async_graphql::scalar!(Pixels);
+
 #[cfg(test)]
 mod tests {
     use super::Pixels;

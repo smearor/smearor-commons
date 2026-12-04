@@ -145,6 +145,9 @@ fn expand_to_aspect<U>(region: Rect<U>, aspect: AspectRatio) -> Rect<U> {
     Rect::centered(region.center(), size)
 }
 
+#[cfg(feature = "async-graphql")]
+async_graphql::scalar!(View<smearor_commons_geometry::Pixels>);
+
 #[cfg(test)]
 mod tests {
     use super::View;

@@ -1343,7 +1343,7 @@ mod tests {
     #[test]
     fn wire_signature_and_round_trip() {
         assert_eq!(<Vec2<Pixels> as zbus::Type>::SIGNATURE.to_string(), "(dd)");
-        let context = zbus::wire::serialized::Context::new_dbus(zbus::wire::LE, 0);
+        let context = zbus::wire::serialized::Context::new(zbus::wire::LE, 0);
         let bytes = zbus::wire::to_bytes(context, &Vec2::<Pixels>::new(3.0, 4.0)).unwrap();
         let decoded: Vec2<Pixels> = bytes.deserialize().unwrap().0;
         assert_eq!(decoded, Vec2::new(3.0, 4.0));

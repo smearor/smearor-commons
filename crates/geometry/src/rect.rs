@@ -935,7 +935,7 @@ mod tests {
     fn wire_signature_and_round_trip() {
         assert_eq!(<Rect<Pixels> as zbus::Type>::SIGNATURE.to_string(), "((dd)(dd))");
         let rect = Rect::<Pixels>::new(Vec2::new(1.0, 2.0), Vec2::new(3.0, 4.0));
-        let context = zbus::wire::serialized::Context::new_dbus(zbus::wire::LE, 0);
+        let context = zbus::wire::serialized::Context::new(zbus::wire::LE, 0);
         let bytes = zbus::wire::to_bytes(context, &rect).unwrap();
         let decoded: Rect<Pixels> = bytes.deserialize().unwrap().0;
         assert_eq!((decoded.min.x, decoded.min.y, decoded.size.x, decoded.size.y), (1.0, 2.0, 3.0, 4.0));
