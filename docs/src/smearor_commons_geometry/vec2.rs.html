@@ -1343,7 +1343,7 @@
 <a href=#1343 id=1343 data-nosnippet>1343</a>    #[test]
 <a href=#1344 id=1344 data-nosnippet>1344</a>    </span><span class="kw">fn </span>wire_signature_and_round_trip() {
 <a href=#1345 id=1345 data-nosnippet>1345</a>        <span class="macro">assert_eq!</span>(&lt;Vec2&lt;Pixels&gt; <span class="kw">as </span>zbus::Type&gt;::SIGNATURE.to_string(), <span class="string">"(dd)"</span>);
-<a href=#1346 id=1346 data-nosnippet>1346</a>        <span class="kw">let </span>context = zbus::wire::serialized::Context::new_dbus(zbus::wire::LE, <span class="number">0</span>);
+<a href=#1346 id=1346 data-nosnippet>1346</a>        <span class="kw">let </span>context = zbus::wire::serialized::Context::new(zbus::wire::LE, <span class="number">0</span>);
 <a href=#1347 id=1347 data-nosnippet>1347</a>        <span class="kw">let </span>bytes = zbus::wire::to_bytes(context, <span class="kw-2">&amp;</span>Vec2::&lt;Pixels&gt;::new(<span class="number">3.0</span>, <span class="number">4.0</span>)).unwrap();
 <a href=#1348 id=1348 data-nosnippet>1348</a>        <span class="kw">let </span>decoded: Vec2&lt;Pixels&gt; = bytes.deserialize().unwrap().<span class="number">0</span>;
 <a href=#1349 id=1349 data-nosnippet>1349</a>        <span class="macro">assert_eq!</span>(decoded, Vec2::new(<span class="number">3.0</span>, <span class="number">4.0</span>));

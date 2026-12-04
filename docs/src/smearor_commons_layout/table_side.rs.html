@@ -343,7 +343,7 @@
 <a href=#343 id=343 data-nosnippet>343</a>    #[test]
 <a href=#344 id=344 data-nosnippet>344</a>    </span><span class="kw">fn </span>wire_round_trip() {
 <a href=#345 id=345 data-nosnippet>345</a>        <span class="macro">assert_eq!</span>(&lt;TableSide <span class="kw">as </span>zbus::Type&gt;::SIGNATURE.to_string(), <span class="string">"u"</span>);
-<a href=#346 id=346 data-nosnippet>346</a>        <span class="kw">let </span>context = zbus::wire::serialized::Context::new_dbus(zbus::wire::LE, <span class="number">0</span>);
+<a href=#346 id=346 data-nosnippet>346</a>        <span class="kw">let </span>context = zbus::wire::serialized::Context::new(zbus::wire::LE, <span class="number">0</span>);
 <a href=#347 id=347 data-nosnippet>347</a>        <span class="kw">for </span>side <span class="kw">in </span>TableSide::ALL {
 <a href=#348 id=348 data-nosnippet>348</a>            <span class="kw">let </span>bytes = zbus::wire::to_bytes(context, <span class="kw-2">&amp;</span>side).unwrap();
 <a href=#349 id=349 data-nosnippet>349</a>            <span class="kw">let </span>decoded: TableSide = bytes.deserialize().unwrap().<span class="number">0</span>;
