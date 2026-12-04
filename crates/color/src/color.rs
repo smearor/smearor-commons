@@ -129,6 +129,18 @@ impl Color<f64> {
         }
     }
 
+    /// Darkens the color by blending each channel toward black by
+    /// `factor` (0 = unchanged, 1 = black). Alpha is preserved.
+    pub fn darken(&self, factor: f64) -> Self {
+        let factor = factor.clamp(0.0, 1.0);
+        Self {
+            r: self.r * (1.0 - factor),
+            g: self.g * (1.0 - factor),
+            b: self.b * (1.0 - factor),
+            a: self.a,
+        }
+    }
+
     /// Adds `amount` to every color channel - an additive lift,
     /// unlike [`Self::lighten`]'s blend toward white. Channels are
     /// not clamped; use [`Self::clamp`] when the result must stay in
@@ -248,6 +260,18 @@ impl Color<f32> {
             r: self.r + (1.0 - self.r) * factor,
             g: self.g + (1.0 - self.g) * factor,
             b: self.b + (1.0 - self.b) * factor,
+            a: self.a,
+        }
+    }
+
+    /// Darkens the color by blending each channel toward black by
+    /// `factor` (0 = unchanged, 1 = black). Alpha is preserved.
+    pub fn darken(&self, factor: f32) -> Self {
+        let factor = factor.clamp(0.0, 1.0);
+        Self {
+            r: self.r * (1.0 - factor),
+            g: self.g * (1.0 - factor),
+            b: self.b * (1.0 - factor),
             a: self.a,
         }
     }
@@ -404,6 +428,12 @@ impl Color<u8> {
     /// `factor` (0 = unchanged, 1 = white). Alpha is preserved.
     pub fn lighten(&self, factor: f64) -> Self {
         Self::from(Color::<f64>::from(*self).lighten(factor))
+    }
+
+    /// Darkens the color by blending each channel toward black by
+    /// `factor` (0 = unchanged, 1 = black). Alpha is preserved.
+    pub fn darken(&self, factor: f64) -> Self {
+        Self::from(Color::<f64>::from(*self).darken(factor))
     }
 
     /// Adds `amount` (in normalized channel units, `1.0` = full
@@ -887,6 +917,13 @@ mod tests {
     #[test]
     fn lighten_preserves_alpha() {
         let color = Color::<f64>::new_rgba(0.0, 0.0, 0.0, 0.5).lighten(0.5);
+        assert!((color.r - 0.5).abs() < 1e-9);
+        assert_eq!(color.a, 0.5);
+    }
+
+    #[test]
+    fn darken_preserves_alpha() {
+        let color = Color::<f64>::new_rgba(1.0, 1.0, 1.0, 0.5).darken(0.5);
         assert!((color.r - 0.5).abs() < 1e-9);
         assert_eq!(color.a, 0.5);
     }
