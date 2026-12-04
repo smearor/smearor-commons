@@ -26,6 +26,8 @@ mod smearor_layer;
 
 #[cfg(feature = "gtk4-layer-shell")]
 pub use edge_of::EdgeOf;
+#[cfg(feature = "gtk4-layer-shell")]
+pub use gtk4_layer_shell::apply_layer_shell;
 pub use layer_config::LayerConfig;
 pub use parse_layer_error::ParseLayerError;
 pub use smearor_layer::SmearorLayer;
