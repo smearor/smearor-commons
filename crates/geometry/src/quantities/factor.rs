@@ -45,6 +45,9 @@ impl Default for Factor {
     }
 }
 
+#[cfg(feature = "async-graphql")]
+async_graphql::scalar!(Factor);
+
 #[cfg(test)]
 mod tests {
     use super::*;
