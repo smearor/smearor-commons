@@ -182,6 +182,22 @@ impl PixelBuffer<Rgba> {
             format: PhantomData,
         }
     }
+
+    /// Straight-alpha `RGBA` to premultiplied `BGRA` in one pass - the
+    /// memory order `cairo::Format::ARgb32` and
+    /// `gdk::MemoryFormat::B8g8r8a8_PREMULTIPLIED` expect on
+    /// little-endian. Equivalent to [`PixelBuffer::into_bgra`]
+    /// followed by [`PixelBuffer<Bgra>::into_premultiplied`].
+    pub fn into_bgra_premultiplied(mut self) -> PixelBuffer<BgraPremultiplied> {
+        swap_first_third_channel(&mut self.pixels);
+        premultiply_alpha(&mut self.pixels);
+        PixelBuffer {
+            pixels: self.pixels,
+            clip_stack: self.clip_stack,
+            size: self.size,
+            format: PhantomData,
+        }
+    }
 }
 
 impl PixelBuffer<Bgra> {
@@ -410,6 +426,16 @@ mod tests {
         let premultiplied = rgba.into_premultiplied();
         // round(c * 128 / 255): 100, 50, 25 - alpha=0 zeroes everything.
         assert_eq!(premultiplied.pixels(), &[100, 50, 25, 128, 0, 0, 0, 0]);
+    }
+
+    /// `into_bgra_premultiplied` swaps channel order and scales by
+    /// alpha in one pass - identical to `into_bgra` then
+    /// `into_premultiplied`.
+    #[test]
+    fn into_bgra_premultiplied_swaps_and_premultiplies() {
+        let rgba = PixelBuffer::<Rgba>::from_raw(Size::new(1, 1), vec![200, 100, 50, 128]).unwrap();
+        let chained = rgba.clone().into_bgra().into_premultiplied();
+        assert_eq!(rgba.into_bgra_premultiplied(), chained);
     }
 
     /// `into_unpremultiplied` restores the straight channels.
