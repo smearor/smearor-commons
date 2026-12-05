@@ -11,4 +11,11 @@ pub enum TextureError {
     /// raised through `TryFrom<MemoryFormat> for PixelFormatId`.
     #[error("unsupported texture memory format {0:?}")]
     UnsupportedFormat(gtk4::gdk::MemoryFormat),
+    /// The paintable's snapshot produced no render node - an empty
+    /// scene cannot be captured.
+    #[error("paintable produced no render node")]
+    EmptyScene,
+    /// The software capture renderer could not be realized.
+    #[error("could not realize the capture renderer: {0}")]
+    Realize(gtk4::glib::Error),
 }

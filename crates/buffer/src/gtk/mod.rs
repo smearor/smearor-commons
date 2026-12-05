@@ -3,6 +3,9 @@
 //! - [`PixelBuffer::to_memory_texture`] uploads buffer pixels as a
 //!   [`MemoryTexture`](gtk4::gdk::MemoryTexture) — display them via
 //!   `gtk4::Image::from_paintable` or any paintable consumer.
+//! - [`PixelBuffer::from_paintable`] / [`PixelBuffer::from_widget`]
+//!   render a paintable or widget offscreen into a buffer — the
+//!   capture half (screenshots, previews).
 //! - [`PixelBuffer::from_texture`] downloads a texture's pixels back
 //!   into a `PixelBuffer<Rgba>`, converting through the `PixelFormat`
 //!   channel interface (premultiplied → straight alpha included).
@@ -13,6 +16,7 @@
 //!   carry the byte-exact format mapping next to the type it
 //!   describes.
 
+mod capture;
 mod decode;
 mod memory_format;
 mod texture;

@@ -42,4 +42,13 @@ pub enum BufferError {
     #[cfg(feature = "image")]
     #[error(transparent)]
     Decode(#[from] ::image::ImageError),
+
+    /// Encoding a buffer into an image file failed (`image` feature).
+    #[cfg(feature = "image")]
+    #[error("could not encode the image: {0}")]
+    Encode(::image::ImageError),
+
+    /// Writing a buffer to a file failed.
+    #[error(transparent)]
+    Io(#[from] std::io::Error),
 }

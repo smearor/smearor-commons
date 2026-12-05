@@ -56,3 +56,23 @@ impl<F: PixelFormat> PixelBuffer<F> {
         imagesize::size(path).ok().map(|size| Size::new(size.width as u32, size.height as u32))
     }
 }
+
+impl PixelBuffer<Rgba> {
+    /// Encodes the buffer as PNG bytes - the canonical "frame to
+    /// file" path for screenshots, previews and test artefacts.
+    pub fn to_png_bytes(&self) -> Result<Vec<u8>, BufferError> {
+        let size = self.size();
+        let image = ::image::RgbaImage::from_raw(size.x, size.y, self.pixels().to_vec()).expect("packed buffer matches its extent");
+        let mut bytes = std::io::Cursor::new(Vec::new());
+        ::image::DynamicImage::ImageRgba8(image)
+            .write_to(&mut bytes, ::image::ImageFormat::Png)
+            .map_err(BufferError::Encode)?;
+        Ok(bytes.into_inner())
+    }
+
+    /// Writes the buffer to `path` as PNG - `to_png_bytes` followed
+    /// by the file write.
+    pub fn save_png(&self, path: impl AsRef<Path>) -> Result<(), BufferError> {
+        Ok(std::fs::write(path, self.to_png_bytes()?)?)
+    }
+}
