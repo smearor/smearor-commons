@@ -929,7 +929,7 @@ mod tests {
     #[test]
     fn wire_round_trip() {
         assert_eq!(<CssNamedColor as zbus::Type>::SIGNATURE.to_string(), "s");
-        let context = zbus::wire::serialized::Context::new_dbus(zbus::wire::LE, 0);
+        let context = zbus::wire::serialized::Context::new(zbus::wire::LE, 0);
         let bytes = zbus::wire::to_bytes(context, &CssNamedColor::RebeccaPurple).unwrap();
         let decoded: CssNamedColor = bytes.deserialize().unwrap().0;
         assert_eq!(decoded, CssNamedColor::RebeccaPurple);

@@ -107,7 +107,7 @@ mod tests {
     #[cfg(feature = "zbus")]
     #[test]
     fn wire_round_trip() {
-        let context = zbus::wire::serialized::Context::new_dbus(zbus::wire::LE, 0);
+        let context = zbus::wire::serialized::Context::new(zbus::wire::LE, 0);
         let bytes = zbus::wire::to_bytes(context, &AlphaPercent::new(75)).unwrap();
         let decoded: AlphaPercent = bytes.deserialize().unwrap().0;
         assert_eq!(decoded.percent(), 75);

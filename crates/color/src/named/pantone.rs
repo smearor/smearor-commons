@@ -17417,7 +17417,7 @@ mod tests {
     #[test]
     fn wire_round_trip() {
         assert_eq!(<PantoneNamedColor as zbus::Type>::SIGNATURE.to_string(), "s");
-        let context = zbus::wire::serialized::Context::new_dbus(zbus::wire::LE, 0);
+        let context = zbus::wire::serialized::Context::new(zbus::wire::LE, 0);
         let bytes = zbus::wire::to_bytes(context, &PantoneNamedColor::Pms485C).unwrap();
         let decoded: PantoneNamedColor = bytes.deserialize().unwrap().0;
         assert_eq!(decoded, PantoneNamedColor::Pms485C);
