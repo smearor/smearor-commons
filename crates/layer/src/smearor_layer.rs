@@ -11,6 +11,8 @@ use std::str::FromStr;
 /// and [`From<&str>`] provides the lenient config-bridge conversion
 /// that falls back to [`Top`](Self::Top) on unknown values.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
+#[cfg_attr(feature = "async-graphql", derive(async_graphql::Enum), graphql(rename_items = "lowercase"))]
 pub enum SmearorLayer {
     /// The bottom-most layer, beneath regular windows.
     #[serde(alias = "background", alias = "Background", alias = "BACKGROUND")]

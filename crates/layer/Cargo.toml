@@ -12,11 +12,16 @@ description = "Layer-shell vocabulary for the Smearor ecosystem: the `SmearorLay
 [features]
 # domain
 layout = ["dep:smearor-commons-layout"]
+# transport / schema
+async-graphql = ["dep:async-graphql"]
+schemars = ["dep:schemars"]
 # ui / backend
 gtk4-layer-shell = ["dep:gtk4-layer-shell"]
 
 [dependencies]
+async-graphql = { workspace = true, optional = true }
 gtk4-layer-shell = { workspace = true, optional = true }
+schemars = { workspace = true, optional = true }
 serde.workspace = true
 smearor-commons-geometry.workspace = true
 smearor-commons-layout = { workspace = true, optional = true }

@@ -3069,7 +3069,9 @@ dependencies = [
 name = "smearor-commons-layer"
 version = "0.1.0"
 dependencies = [
+ "async-graphql",
  "gtk4-layer-shell",
+ "schemars",
  "serde",
  "serde_json",
  "smearor-commons-geometry",
