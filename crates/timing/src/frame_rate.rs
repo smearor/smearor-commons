@@ -42,6 +42,9 @@ impl FrameRate {
     }
 }
 
+#[cfg(feature = "async-graphql")]
+async_graphql::scalar!(FrameRate);
+
 #[cfg(test)]
 mod tests {
     use super::FrameRate;

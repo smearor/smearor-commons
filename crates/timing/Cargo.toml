@@ -11,8 +11,11 @@ description = "Frame-timing vocabulary for the Smearor ecosystem: `FrameRate` ca
 
 [features]
 default = []
+# transport / schema
+async-graphql = ["dep:async-graphql"]
 schemars = ["dep:schemars"]
 
 [dependencies]
+async-graphql = { workspace = true, optional = true }
 schemars = { workspace = true, optional = true }
 serde.workspace = true
