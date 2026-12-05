@@ -17417,7 +17417,7 @@
 <a href=#17417 id=17417 data-nosnippet>17417</a>    #[test]
 <a href=#17418 id=17418 data-nosnippet>17418</a>    </span><span class="kw">fn </span>wire_round_trip() {
 <a href=#17419 id=17419 data-nosnippet>17419</a>        <span class="macro">assert_eq!</span>(&lt;PantoneNamedColor <span class="kw">as </span>zbus::Type&gt;::SIGNATURE.to_string(), <span class="string">"s"</span>);
-<a href=#17420 id=17420 data-nosnippet>17420</a>        <span class="kw">let </span>context = zbus::wire::serialized::Context::new_dbus(zbus::wire::LE, <span class="number">0</span>);
+<a href=#17420 id=17420 data-nosnippet>17420</a>        <span class="kw">let </span>context = zbus::wire::serialized::Context::new(zbus::wire::LE, <span class="number">0</span>);
 <a href=#17421 id=17421 data-nosnippet>17421</a>        <span class="kw">let </span>bytes = zbus::wire::to_bytes(context, <span class="kw-2">&amp;</span>PantoneNamedColor::Pms485C).unwrap();
 <a href=#17422 id=17422 data-nosnippet>17422</a>        <span class="kw">let </span>decoded: PantoneNamedColor = bytes.deserialize().unwrap().<span class="number">0</span>;
 <a href=#17423 id=17423 data-nosnippet>17423</a>        <span class="macro">assert_eq!</span>(decoded, PantoneNamedColor::Pms485C);

@@ -929,7 +929,7 @@
 <a href=#929 id=929 data-nosnippet>929</a>    #[test]
 <a href=#930 id=930 data-nosnippet>930</a>    </span><span class="kw">fn </span>wire_round_trip() {
 <a href=#931 id=931 data-nosnippet>931</a>        <span class="macro">assert_eq!</span>(&lt;CssNamedColor <span class="kw">as </span>zbus::Type&gt;::SIGNATURE.to_string(), <span class="string">"s"</span>);
-<a href=#932 id=932 data-nosnippet>932</a>        <span class="kw">let </span>context = zbus::wire::serialized::Context::new_dbus(zbus::wire::LE, <span class="number">0</span>);
+<a href=#932 id=932 data-nosnippet>932</a>        <span class="kw">let </span>context = zbus::wire::serialized::Context::new(zbus::wire::LE, <span class="number">0</span>);
 <a href=#933 id=933 data-nosnippet>933</a>        <span class="kw">let </span>bytes = zbus::wire::to_bytes(context, <span class="kw-2">&amp;</span>CssNamedColor::RebeccaPurple).unwrap();
 <a href=#934 id=934 data-nosnippet>934</a>        <span class="kw">let </span>decoded: CssNamedColor = bytes.deserialize().unwrap().<span class="number">0</span>;
 <a href=#935 id=935 data-nosnippet>935</a>        <span class="macro">assert_eq!</span>(decoded, CssNamedColor::RebeccaPurple);
