@@ -2,27 +2,25 @@
 //! board screenshots, launcher previews and test verification.
 //!
 //! [`PixelBuffer::from_paintable`] snapshots a
-//! [`gdk::Paintable`](gtk4::gdk::Paintable) at a caller-chosen extent;
-//! [`PixelBuffer::from_widget`] is the convenience form that wraps a
-//! widget in a `WidgetPaintable` at its allocated size. Rendering
-//! goes through `gsk::CairoRenderer`, so no surface or display
-//! attachment is needed — unrealized widgets render as well.
-
-use gtk4::WidgetPaintable;
-use gtk4::Widget;
-use gtk4::Snapshot;
-use gtk4::gdk::Paintable;
-use gtk4::graphene::Rect;
-use gtk4::gsk::CairoRenderer;
-use gtk4::gsk::prelude::GskRendererExt;
-use gtk4::prelude::PaintableExt;
-use gtk4::prelude::SnapshotExt;
-use gtk4::prelude::WidgetExt;
-use smearor_commons_geometry::Size;
+//! [`gdk::Paintable`](gtk4::gdk::Paintable) at a caller-chosen extent.
+//! The widget-facing half is [`WidgetPixelBufferExt`](super::WidgetPixelBufferExt);
+//! rendering goes through `gsk::CairoRenderer`, so no surface or
+//! display attachment is needed — unrealized widgets render as well.
 
 use crate::PixelBuffer;
 use crate::Rgba;
 use crate::gtk::TextureError;
+use gdk::Paintable;
+use graphene::Rect;
+use gsk::CairoRenderer;
+use gtk4::Snapshot;
+use gtk4::gdk;
+use gtk4::graphene;
+use gtk4::gsk;
+use gtk4::gsk::prelude::GskRendererExt;
+use gtk4::prelude::PaintableExt;
+use gtk4::prelude::SnapshotExt;
+use smearor_commons_geometry::Size;
 
 impl PixelBuffer<Rgba> {
     /// Renders `paintable` at `size` into a packed straight-alpha
@@ -44,14 +42,5 @@ impl PixelBuffer<Rgba> {
         let texture = renderer.render_texture(&node, Some(&Rect::new(0.0, 0.0, size.x as f32, size.y as f32)));
         renderer.unrealize();
         Ok(Self::from_texture(&texture))
-    }
-
-    /// Renders `widget` at its allocated size — wraps it in a
-    /// [`WidgetPaintable`] and forwards to [`Self::from_paintable`].
-    /// The canonical "screenshot this widget tree" entry point.
-    pub fn from_widget(widget: &impl AsRef<Widget>) -> Result<Self, TextureError> {
-        let widget = widget.as_ref();
-        let paintable = WidgetPaintable::new(Some(widget));
-        Self::from_paintable(&paintable, Size::new(f64::from(widget.width()), f64::from(widget.height())))
     }
 }

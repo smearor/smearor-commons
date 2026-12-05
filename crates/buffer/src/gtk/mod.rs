@@ -3,8 +3,8 @@
 //! - [`PixelBuffer::to_memory_texture`] uploads buffer pixels as a
 //!   [`MemoryTexture`](gtk4::gdk::MemoryTexture) — display them via
 //!   `gtk4::Image::from_paintable` or any paintable consumer.
-//! - [`PixelBuffer::from_paintable`] / [`PixelBuffer::from_widget`]
-//!   render a paintable or widget offscreen into a buffer — the
+//! - [`PixelBuffer::from_paintable`] renders a paintable offscreen
+//!   into a buffer — [`WidgetPixelBufferExt`] is the widget-facing
 //!   capture half (screenshots, previews).
 //! - [`PixelBuffer::from_texture`] downloads a texture's pixels back
 //!   into a `PixelBuffer<Rgba>`, converting through the `PixelFormat`
@@ -21,8 +21,10 @@ mod decode;
 mod memory_format;
 mod texture;
 mod texture_error;
+mod widget_ext;
 
 pub use texture_error::TextureError;
+pub use widget_ext::WidgetPixelBufferExt;
 
 #[cfg(test)]
 mod tests {

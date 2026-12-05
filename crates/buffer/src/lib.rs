@@ -39,6 +39,7 @@ pub use formats::RgbaPremultiplied;
 pub use formats::Rgbx;
 #[cfg(feature = "gtk4")]
 pub use gtk::TextureError;
+pub use gtk::WidgetPixelBufferExt;
 pub use metadata::BufferMetadata;
 pub use pixel_buffer::PixelBuffer;
 pub use stride::Stride;
