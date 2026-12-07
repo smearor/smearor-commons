@@ -16,6 +16,16 @@ already-installed subscriber surfaces as
 `DaemonError::TracingInit` instead of a panic (relevant for embedded
 consumers sharing a process).
 
+`init_tracing_to(writer, filter)` is the generalized form - daemons
+serving a protocol on stdout (e.g. an MCP stdio server) pass
+`std::io::stderr` so log lines cannot corrupt the wire:
+
+```rust
+use smearor_commons_daemon::init_tracing_to;
+
+init_tracing_to(std::io::stderr, cli.log_level.as_deref())?;
+```
+
 ## `wait_for_shutdown_signal` — graceful shutdown
 
 ```rust

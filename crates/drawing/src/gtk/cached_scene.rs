@@ -14,20 +14,22 @@
 //! [`SparePool`](smearor_commons_buffer::SparePool) attached, spent
 //! buffers park for reuse once the texture drops them.
 
+use gtk4::Snapshot;
+use gtk4::cairo::ImageSurfaceDataOwned;
+use gtk4::gdk::MemoryFormat;
+use gtk4::gdk::MemoryTexture;
 use gtk4::glib;
 use gtk4::glib::subclass::types::ObjectSubclassIsExt;
-use gtk4::prelude::WidgetExt;
-use gtk4::gdk::MemoryFormat;
-use std::cell::Cell;
-use std::cell::RefCell;
-use std::rc::Rc;
-use gtk4::cairo::ImageSurfaceDataOwned;
-use gtk4::gsk::Transform;
-use gtk4::Snapshot;
 use gtk4::graphene::Rect;
+use gtk4::gsk::Transform;
+use gtk4::prelude::WidgetExt;
+use smearor_commons_buffer::SpareEntry;
 use smearor_commons_buffer::SparePool;
 use smearor_commons_buffer::Stride;
 use smearor_commons_buffer::memory_texture_from_owned;
+use std::cell::Cell;
+use std::cell::RefCell;
+use std::rc::Rc;
 
 mod imp {
     use super::*;
@@ -82,7 +84,7 @@ mod imp {
                 if let Some(texture) = content.as_ref() {
                     snapshot.save();
                     snapshot.transform(Some(&transform));
-                    let bounds = graphene::Rect::new(0.0, 0.0, texture.width() as f32, texture.height() as f32);
+                    let bounds = Rect::new(0.0, 0.0, texture.width() as f32, texture.height() as f32);
                     snapshot.append_texture(texture, &bounds);
                     snapshot.restore();
                 }
@@ -127,7 +129,7 @@ impl CachedScene {
 
     /// Uploads `entry` as the content texture - zero-copy, the owner
     /// lives inside the texture's `Bytes` - and queues a redraw.
-    pub fn set_content(&self, entry: SpareEntry<ImageSurfaceDataOwned>, stride:Stride) {
+    pub fn set_content(&self, entry: SpareEntry<ImageSurfaceDataOwned>, stride: Stride) {
         let imp = self.imp();
         let texture = memory_texture_from_owned(entry, stride, imp.format.get(), imp.spare.borrow().clone());
         *imp.content.borrow_mut() = Some(texture);

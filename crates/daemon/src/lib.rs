@@ -7,7 +7,7 @@
 //! - [`AuthToken`]: ephemeral bearer token written to the app's XDG
 //!   runtime directory, authenticating clients of the daemon's HTTP
 //!   interfaces (GraphQL, MCP).
-//! - [`init_tracing`] (`tracing-subscriber` feature): env-filter
+//! - [`init_tracing`]/[`init_tracing_to`] (`tracing-subscriber` feature): env-filter
 //!   subscriber init — flag, `RUST_LOG`, or `info`.
 //! - [`wait_for_shutdown_signal`]/[`wait_for_shutdown_and_stopping`]
 //!   (`tokio` feature): `SIGTERM`/`SIGINT` for graceful shutdown.
@@ -79,3 +79,5 @@ pub use shutdown::wait_for_shutdown_signal;
 pub use shutdown_flag::ShutdownFlag;
 #[cfg(feature = "tracing-subscriber")]
 pub use tracing_init::init_tracing;
+#[cfg(feature = "tracing-subscriber")]
+pub use tracing_init::init_tracing_to;
