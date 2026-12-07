@@ -19,7 +19,10 @@ pub mod gtk;
 mod image;
 mod metadata;
 mod pixel_buffer;
+mod recycled_pixels;
 mod sampling;
+mod spare_entry;
+mod spare_pool;
 mod stride;
 mod view;
 mod view_mut;
@@ -41,8 +44,13 @@ pub use formats::Rgbx;
 pub use gtk::TextureError;
 #[cfg(feature = "gtk4")]
 pub use gtk::WidgetPixelBufferExt;
+#[cfg(feature = "gtk4")]
+pub use gtk::memory_texture_from_owned;
 pub use metadata::BufferMetadata;
 pub use pixel_buffer::PixelBuffer;
+pub use recycled_pixels::RecycledPixels;
+pub use spare_entry::SpareEntry;
+pub use spare_pool::SparePool;
 pub use stride::Stride;
 pub use view::BufferView;
 pub use view_mut::BufferViewMut;

@@ -21,9 +21,11 @@ mod decode;
 mod memory_format;
 mod texture;
 mod texture_error;
+mod upload;
 mod widget_ext;
 
 pub use texture_error::TextureError;
+pub use upload::memory_texture_from_owned;
 pub use widget_ext::WidgetPixelBufferExt;
 
 #[cfg(test)]
