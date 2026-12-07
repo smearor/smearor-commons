@@ -5,11 +5,15 @@
 /// `From`/`as_u8`/`as_f32`. The `a` channel of [`crate::Color<T>`]
 /// stays `T` — `Alpha` is the standalone scalar for APIs that take
 /// or return an opacity.
+use serde::Deserialize;
+use serde::Serialize;
 use std::ops::Div;
 use std::ops::Mul;
 use std::ops::Sub;
 
-#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd, Serialize, Deserialize)]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
+#[serde(transparent)]
 pub struct Alpha(f64);
 
 impl Alpha {

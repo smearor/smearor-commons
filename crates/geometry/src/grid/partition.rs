@@ -17,13 +17,16 @@ use crate::QuarterTurn;
 use crate::Rect;
 use crate::Row;
 use crate::Vec2;
+use serde::Deserialize;
+use serde::Serialize;
 use std::ops::Add;
 use std::ops::Div;
 use std::ops::Mul;
 use std::ops::Sub;
 
 /// A regular grid of `cols` × `rows` equal-sized cells.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 pub struct Grid {
     cols: u32,
     rows: u32,
