@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["drawing_area","drawing_target"]};
+window.SIDEBAR_ITEMS = {"fn":["drawing_area","drawing_target"],"struct":["CachedScene"]};

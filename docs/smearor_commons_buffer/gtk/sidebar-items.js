@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["TextureError"],"trait":["WidgetPixelBufferExt"]};
+window.SIDEBAR_ITEMS = {"enum":["TextureError"],"fn":["memory_texture_from_owned"],"trait":["WidgetPixelBufferExt"]};
