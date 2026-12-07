@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-b5cdcfc4.js";
+            window.path_to_searchindex_js = "searchindex-7e657e12.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-b4c2f7b6.js"></script>
@@ -5518,6 +5518,15 @@ argument, then <code>RUST_LOG</code>, then <code>info</code>. Uses <code>try_ini
 already-installed subscriber surfaces as
 <code>DaemonError::TracingInit</code> instead of a panic (relevant for embedded
 consumers sharing a process).</p>
+<p><code>init_tracing_to(writer, filter)</code> is the generalized form - daemons
+serving a protocol on stdout (e.g. an MCP stdio server) pass
+<code>std::io::stderr</code> so log lines cannot corrupt the wire:</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use smearor_commons_daemon::init_tracing_to;
+
+init_tracing_to(std::io::stderr, cli.log_level.as_deref())?;
+<span class="boring">}</span></code></pre>
 <h2 id="wait_for_shutdown_signal--graceful-shutdown"><a class="header" href="#wait_for_shutdown_signal--graceful-shutdown"><code>wait_for_shutdown_signal</code> — graceful shutdown</a></h2>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
