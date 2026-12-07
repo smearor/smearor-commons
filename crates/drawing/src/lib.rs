@@ -56,6 +56,8 @@ pub use cairo::copy_region_to_surface;
 pub use cairo::image_surface_from_buffer;
 #[cfg(feature = "cairo")]
 pub use cairo::pixel_buffer_from_surface;
+#[cfg(feature = "gtk4")]
+pub use gtk::CachedScene;
 pub use ops::BEZIER_SUBDIVISIONS;
 pub use ops::Badge;
 pub use ops::BlitOps;
