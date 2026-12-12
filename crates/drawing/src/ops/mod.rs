@@ -36,7 +36,7 @@ mod segments;
 mod snapshot;
 mod target;
 mod text;
-mod widget;
+pub(crate) mod widget;
 
 pub use backend::DrawBackend;
 pub use blit::BlitOps;

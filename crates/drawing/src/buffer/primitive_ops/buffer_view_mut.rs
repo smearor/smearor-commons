@@ -16,6 +16,7 @@ use crate::ops::StrokePolygon;
 use crate::ops::StrokePolyline;
 use crate::ops::StrokeRect;
 use crate::ops::StrokeSector;
+use crate::ops::widget::geometry::rounded_rect_polygon;
 use smearor_commons_buffer::AlphaPixels;
 use smearor_commons_buffer::BufferViewMut;
 use smearor_commons_color::Alpha;
@@ -71,6 +72,11 @@ impl<F: AlphaPixels> DrawPrimitiveOps for BufferViewMut<'_, F> {
     /// Opaque rows take a memcpy fill (like `fill_background`);
     /// translucent ones fall back to per-pixel blending.
     fn fill_rect(&mut self, spec: FillRect) -> Result<(), Self::Error> {
+        if spec.corner_radius.as_raw() > 0.0 {
+            // Faceted like `Panel` - the polygon rasterizes uniformly.
+            let polygon = rounded_rect_polygon(spec.rect, f64::from(spec.corner_radius.as_raw()));
+            return self.fill_polygon(FillPolygon::new(polygon, spec.color, spec.alpha));
+        }
         // `contains` is inclusive, so pixel x is inside iff
         // `min.x <= x + 0.5 <= right` — the pixel range directly.
         let (mut x0, mut y0) = ((spec.rect.min.x - 0.5).ceil() as i32, (spec.rect.min.y - 0.5).ceil() as i32);
@@ -120,6 +126,11 @@ impl<F: AlphaPixels> DrawPrimitiveOps for BufferViewMut<'_, F> {
     fn stroke_rect(&mut self, spec: StrokeRect) -> Result<(), Self::Error> {
         if spec.line_width.as_raw() <= 0.0 {
             return Ok(());
+        }
+        if spec.corner_radius.as_raw() > 0.0 {
+            // Faceted like `Panel` - the polygon rasterizes uniformly.
+            let polygon = rounded_rect_polygon(spec.rect, f64::from(spec.corner_radius.as_raw()));
+            return self.stroke_polygon(StrokePolygon::new(polygon, spec.color, spec.line_width, spec.alpha));
         }
         let half = Pixels::new(f64::from(spec.line_width.as_raw()) / 2.0);
         let outer = spec.rect.inset(-half);
@@ -366,6 +377,18 @@ mod tests {
         assert_eq!(px(&buf, 3, 3), [255, 0, 0, 255]);
         assert_eq!(px(&buf, 0, 0), [0, 0, 0, 0]);
         assert_eq!(px(&buf, 7, 7), [0, 0, 0, 0]);
+    }
+
+    #[test]
+    fn fill_rect_rounded_facets_corners() {
+        let mut buf = PixelBuffer::<Rgba>::new(Size::new(16, 16));
+        buf.fill_rect(
+            FillRect::new(Rect::<Pixels>::from_xywh(2.0, 2.0, 12.0, 12.0), Color::<f64>::new(1.0, 0.0, 0.0), 1.0).with_corner_radius(Pixels::new(5.0f32)),
+        )
+        .unwrap();
+
+        assert_eq!(px(&buf, 8, 8), [255, 0, 0, 255], "interior pixel");
+        assert_eq!(px(&buf, 2, 2), [0, 0, 0, 0], "rounded corner stays empty");
     }
 
     #[test]

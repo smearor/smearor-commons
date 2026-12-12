@@ -5,6 +5,7 @@
 
 use crate::cairo::CairoTarget;
 use crate::cairo::path::polyline_path;
+use crate::cairo::path::rounded_rect_path;
 use crate::ops::BEZIER_SUBDIVISIONS;
 use crate::ops::DrawPrimitiveOps;
 use crate::ops::FillCircle;
@@ -20,6 +21,7 @@ use crate::ops::StrokeRect;
 use crate::ops::StrokeSector;
 use smearor_commons_color::Alpha;
 use smearor_commons_color::Color;
+use smearor_commons_geometry::Pixels;
 use std::f64::consts::TAU;
 
 impl DrawPrimitiveOps for CairoTarget {
@@ -42,7 +44,11 @@ impl DrawPrimitiveOps for CairoTarget {
         // `fill` preserves the path — start fresh so stale subpaths
         // from earlier ops are not repainted.
         self.ctx.new_path();
-        self.ctx.rectangle(spec.rect.min.x, spec.rect.min.y, spec.rect.width(), spec.rect.height());
+        if spec.corner_radius.as_raw() > 0.0 {
+            rounded_rect_path(&self.ctx, spec.rect, Pixels::new(f64::from(spec.corner_radius.as_raw())));
+        } else {
+            self.ctx.rectangle(spec.rect.min.x, spec.rect.min.y, spec.rect.width(), spec.rect.height());
+        }
         self.ctx.fill()
     }
 
@@ -55,7 +61,11 @@ impl DrawPrimitiveOps for CairoTarget {
         }
         spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
         self.ctx.new_path();
-        self.ctx.rectangle(spec.rect.min.x, spec.rect.min.y, spec.rect.width(), spec.rect.height());
+        if spec.corner_radius.as_raw() > 0.0 {
+            rounded_rect_path(&self.ctx, spec.rect, Pixels::new(f64::from(spec.corner_radius.as_raw())));
+        } else {
+            self.ctx.rectangle(spec.rect.min.x, spec.rect.min.y, spec.rect.width(), spec.rect.height());
+        }
         self.ctx.set_line_width(f64::from(spec.line_width.as_raw()));
         self.ctx.stroke()
     }
@@ -257,6 +267,31 @@ mod tests {
         assert_eq!(px(&data, size, 8, 8), [0, 255, 0, 255], "interior pixel");
         assert_eq!(px(&data, size, 0, 0), [0, 0, 0, 0], "outside corner");
         assert_eq!(px(&data, size, 15, 15), [0, 0, 0, 0], "outside edge");
+    }
+
+    #[test]
+    fn fill_rect_rounded_clips_corners() {
+        let size = Size::new(16, 16);
+        let rect = Rect::<Pixels>::new(Vec2::new(2.0, 2.0), Vec2::new(12.0, 12.0));
+        let data = render(size, |t| {
+            t.fill_rect(FillRect::new(rect, Color::<f64>::new(0.0, 1.0, 0.0), Alpha::OPAQUE).with_corner_radius(Pixels::new(5.0)))
+        });
+        assert_eq!(px(&data, size, 8, 8), [0, 255, 0, 255], "interior pixel");
+        assert_eq!(px(&data, size, 2, 2)[3], 0, "rounded corner stays empty");
+    }
+
+    #[test]
+    fn stroke_rect_rounded_strokes_the_corner_arc() {
+        let size = Size::new(16, 16);
+        let rect = Rect::<Pixels>::new(Vec2::new(2.0, 2.0), Vec2::new(12.0, 12.0));
+        let data = render(size, |t| {
+            t.stroke_rect(StrokeRect::new(rect, Color::<f64>::new(1.0, 1.0, 1.0), Pixels::new(2.0), Alpha::OPAQUE).with_corner_radius(Pixels::new(4.0)))
+        });
+        // The corner arc passes through (6-4/√2, 6-4/√2) ~ (3.2, 3.2);
+        // a sharp rect's inner exclusion band would leave it empty.
+        assert!(px(&data, size, 3, 3)[3] > 0, "corner arc is stroked");
+        assert!(px(&data, size, 2, 8)[3] > 0, "straight edge is stroked");
+        assert_eq!(px(&data, size, 8, 8)[3], 0, "interior stays empty");
     }
 
     #[test]
