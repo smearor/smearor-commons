@@ -406,6 +406,20 @@ impl<U> Rect<U, f64> {
         Self::new(min, size)
     }
 
+    /// The rectangle shrunk by `horizontal` on the left/right edges
+    /// and `vertical` on the top/bottom edges - the axis-specific
+    /// form of [`Self::inset`].
+    pub fn inset_xy(&self, horizontal: U, vertical: U) -> Self
+    where
+        U: Into<f64>,
+    {
+        let horizontal = horizontal.into();
+        let vertical = vertical.into();
+        let min = Vec2::<U>::new(self.min.x + horizontal, self.min.y + vertical);
+        let size = Vec2::<U>::new(self.size.x - 2.0 * horizontal, self.size.y - 2.0 * vertical);
+        Self::new(min, size)
+    }
+
     /// The rectangle grown by `margin` (a scalar in the unit `U`) on
     /// every side - the counterpart of [`Self::inset`].
     pub fn outset(&self, margin: U) -> Self
@@ -810,6 +824,19 @@ mod tests {
     fn inset_shrinks_all_sides() {
         let rect = Rect::<Pixels>::from_xywh(10.0, 20.0, 100.0, 50.0);
         assert_eq!(rect.inset(Pixels::new(5.0)), Rect::<Pixels>::from_xywh(15.0, 25.0, 90.0, 40.0));
+    }
+
+    #[test]
+    fn inset_xy_shrinks_each_axis() {
+        let rect = Rect::<Pixels>::from_xywh(10.0, 20.0, 100.0, 50.0);
+        assert_eq!(rect.inset_xy(Pixels::new(5.0), Pixels::new(2.0)), Rect::<Pixels>::from_xywh(15.0, 22.0, 90.0, 46.0));
+    }
+
+    #[test]
+    fn is_empty_on_degenerate_extent() {
+        assert!(Rect::<Pixels>::from_xywh(0.0, 0.0, 0.0, 50.0).is_empty());
+        assert!(Rect::<Pixels>::from_xywh(0.0, 0.0, 100.0, -5.0).is_empty());
+        assert!(!Rect::<Pixels>::from_xywh(0.0, 0.0, 1.0, 1.0).is_empty());
     }
 
     #[test]
