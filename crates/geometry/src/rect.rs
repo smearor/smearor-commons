@@ -387,6 +387,12 @@ impl<U> Rect<U, f64> {
         Fraction::new(self.intersection(other).map(|rect| rect.area()).unwrap_or(0.0) / area).clamped()
     }
 
+    /// Whether the rectangle has no positive extent - a zero or
+    /// negative width or height leaves nothing to fill or hit-test.
+    pub fn is_empty(&self) -> bool {
+        self.size.x <= 0.0 || self.size.y <= 0.0
+    }
+
     /// The rectangle shrunk by `margin` (a scalar in the unit `U`) on
     /// every side - negative or degenerate results clamp to an empty
     /// extent.
