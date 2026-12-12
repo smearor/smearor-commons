@@ -706,6 +706,13 @@ impl<U> From<Vec2<U, u32>> for Vec2<U, i32> {
     }
 }
 
+impl<U> From<Vec2<U, u32>> for Vec2<U, f64> {
+    /// Component-wise lossless widening to `f64`.
+    fn from(v: Vec2<U, u32>) -> Self {
+        Self::new(v.x as f64, v.y as f64)
+    }
+}
+
 impl<U> From<Vec2<U, f64>> for Vec2<U, u32> {
     /// Component-wise `as` conversion - truncates and saturates
     /// negatives at `0`.
@@ -891,6 +898,14 @@ mod tests {
         assert_eq!((w.x, w.y), (-6.0, 2.0));
         let ints = v.map(|c| c.round() as i32);
         assert_eq!(ints, Vec2::<Pixels, i32>::new(-3, 4));
+    }
+
+    /// `From` widens `u32` components losslessly to `f64`.
+    #[test]
+    fn u32_vec2_widens_to_f64() {
+        let v = Vec2::<Pixels, u32>::new(3, 4);
+        let wide: Vec2<Pixels, f64> = v.into();
+        assert_eq!(wide, Vec2::<Pixels>::new(3.0, 4.0));
     }
 
     /// `splat` fills both components from one unit value.
