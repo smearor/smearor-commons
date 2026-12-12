@@ -250,6 +250,14 @@ impl<U> From<Vec<Vec2<U>>> for Polyline<U> {
     }
 }
 
+impl<U: Copy> From<Segment<U>> for Polyline<U> {
+    /// A two-point polyline over the segment's endpoints — the
+    /// reverse of [`Polyline::segments`].
+    fn from(segment: Segment<U>) -> Self {
+        Self::new(vec![segment.from, segment.to])
+    }
+}
+
 impl<U> From<Polyline<U>> for Vec<Vec2<U>> {
     fn from(polyline: Polyline<U>) -> Self {
         polyline.0
@@ -304,6 +312,13 @@ mod tests {
     #[test]
     fn arc_length_is_zero_on_a_degenerate_line() {
         assert_eq!(Polyline::<Millimeters>::new(vec![Vec2::new(0.0, 0.0)]).arc_length(0.5), Millimeters::ZERO);
+    }
+
+    #[test]
+    fn segment_widens_to_two_point_polyline() {
+        let segment = Segment::<Millimeters>::new(Vec2::new(1.0, 2.0), Vec2::new(3.0, 4.0));
+        let polyline = Polyline::from(segment);
+        assert_eq!(polyline.points(), &[Vec2::new(1.0, 2.0), Vec2::new(3.0, 4.0)]);
     }
 
     #[test]
