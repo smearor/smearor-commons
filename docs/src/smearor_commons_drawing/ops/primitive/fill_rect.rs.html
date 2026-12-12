@@ -14,16 +14,26 @@
 <a href=#14 id=14 data-nosnippet>14</a>    </span><span class="kw">pub </span>color: Color&lt;f64&gt;,
 <a href=#15 id=15 data-nosnippet>15</a>    <span class="doccomment">/// Alpha composited on top of the color's own alpha channel.
 <a href=#16 id=16 data-nosnippet>16</a>    </span><span class="kw">pub </span>alpha: Alpha,
-<a href=#17 id=17 data-nosnippet>17</a>}
-<a href=#18 id=18 data-nosnippet>18</a>
-<a href=#19 id=19 data-nosnippet>19</a><span class="kw">impl </span>FillRect {
-<a href=#20 id=20 data-nosnippet>20</a>    <span class="doccomment">/// Creates a rect fill spec.
-<a href=#21 id=21 data-nosnippet>21</a>    </span><span class="kw">pub fn </span>new(rect: Rect&lt;Pixels&gt;, color: <span class="kw">impl </span>Into&lt;Color&lt;f64&gt;&gt;, alpha: <span class="kw">impl </span>Into&lt;Alpha&gt;) -&gt; <span class="self">Self </span>{
-<a href=#22 id=22 data-nosnippet>22</a>        <span class="self">Self </span>{
-<a href=#23 id=23 data-nosnippet>23</a>            rect,
-<a href=#24 id=24 data-nosnippet>24</a>            color: color.into(),
-<a href=#25 id=25 data-nosnippet>25</a>            alpha: alpha.into(),
-<a href=#26 id=26 data-nosnippet>26</a>        }
-<a href=#27 id=27 data-nosnippet>27</a>    }
-<a href=#28 id=28 data-nosnippet>28</a>}
+<a href=#17 id=17 data-nosnippet>17</a>    <span class="doccomment">/// Corner radius in pixels; `0` draws a sharp rectangle - on the
+<a href=#18 id=18 data-nosnippet>18</a>    /// raster backend corners facet as polygon edges.
+<a href=#19 id=19 data-nosnippet>19</a>    </span><span class="kw">pub </span>corner_radius: Pixels&lt;f32&gt;,
+<a href=#20 id=20 data-nosnippet>20</a>}
+<a href=#21 id=21 data-nosnippet>21</a>
+<a href=#22 id=22 data-nosnippet>22</a><span class="kw">impl </span>FillRect {
+<a href=#23 id=23 data-nosnippet>23</a>    <span class="doccomment">/// Creates a rect fill spec.
+<a href=#24 id=24 data-nosnippet>24</a>    </span><span class="kw">pub fn </span>new(rect: Rect&lt;Pixels&gt;, color: <span class="kw">impl </span>Into&lt;Color&lt;f64&gt;&gt;, alpha: <span class="kw">impl </span>Into&lt;Alpha&gt;) -&gt; <span class="self">Self </span>{
+<a href=#25 id=25 data-nosnippet>25</a>        <span class="self">Self </span>{
+<a href=#26 id=26 data-nosnippet>26</a>            rect,
+<a href=#27 id=27 data-nosnippet>27</a>            color: color.into(),
+<a href=#28 id=28 data-nosnippet>28</a>            alpha: alpha.into(),
+<a href=#29 id=29 data-nosnippet>29</a>            corner_radius: Pixels::new(<span class="number">0.0</span>),
+<a href=#30 id=30 data-nosnippet>30</a>        }
+<a href=#31 id=31 data-nosnippet>31</a>    }
+<a href=#32 id=32 data-nosnippet>32</a>
+<a href=#33 id=33 data-nosnippet>33</a>    <span class="doccomment">/// Rounds the corners to `radius` pixels.
+<a href=#34 id=34 data-nosnippet>34</a>    </span><span class="kw">pub fn </span>with_corner_radius(<span class="kw-2">mut </span><span class="self">self</span>, radius: Pixels&lt;f32&gt;) -&gt; <span class="self">Self </span>{
+<a href=#35 id=35 data-nosnippet>35</a>        <span class="self">self</span>.corner_radius = radius;
+<a href=#36 id=36 data-nosnippet>36</a>        <span class="self">self
+<a href=#37 id=37 data-nosnippet>37</a>    </span>}
+<a href=#38 id=38 data-nosnippet>38</a>}
 </code></pre></div></section></main></body></html>
