@@ -20,6 +20,7 @@ mod p1960;
 mod p1970;
 mod p1980;
 mod p1990;
+mod smearor;
 
 pub use builder::PaletteBuildError;
 pub use builder::PaletteBuilder;
@@ -203,6 +204,8 @@ pub use p1990::OUT_OF_AFRICA;
 pub use p1990::OutOfAfricaColor;
 pub use p1990::SIGNATURE_HUES_1990;
 pub use p1990::SignatureHues1990Color;
+pub use smearor::SMEAROR;
+pub use smearor::SmearorColor;
 
 /// A named-color palette: semantic names mapped to colors and
 /// looked up by hash.
