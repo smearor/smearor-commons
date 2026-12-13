@@ -131,6 +131,23 @@ impl Mul<ScaleFactor> for Pixels<f64> {
     }
 }
 
+impl Mul<ScaleFactor> for f64 {
+    type Output = f64;
+
+    /// A bare dimension scaled by a factor (`len * factor`).
+    fn mul(self, factor: ScaleFactor) -> f64 {
+        self * factor.0
+    }
+}
+
+impl Mul<f64> for ScaleFactor {
+    type Output = f64;
+
+    fn mul(self, scalar: f64) -> f64 {
+        self.0 * scalar
+    }
+}
+
 impl From<f64> for ScaleFactor {
     fn from(factor: f64) -> Self {
         Self::new(factor)
@@ -177,6 +194,14 @@ mod tests {
     fn mul_composes() {
         let zoom = ScaleFactor::new(2.0) * ScaleFactor::new(3.0);
         assert_eq!(zoom.as_f64(), 6.0);
+    }
+
+    /// A bare `f64` dimension scales in both operand orders.
+    #[test]
+    fn f64_scales_by_factor() {
+        let half = ScaleFactor::new(0.5);
+        assert_eq!(64.0 * half, 32.0);
+        assert_eq!(half * 64.0, 32.0);
     }
 
     /// `a * a.inverse()` lands back at identity.
