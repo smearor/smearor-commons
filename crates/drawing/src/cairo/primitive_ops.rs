@@ -8,6 +8,7 @@ use crate::cairo::path::polyline_path;
 use crate::cairo::path::rounded_rect_path;
 use crate::ops::BEZIER_SUBDIVISIONS;
 use crate::ops::DrawPrimitiveOps;
+use crate::ops::FillBezier;
 use crate::ops::FillCircle;
 use crate::ops::FillPolygon;
 use crate::ops::FillRect;
@@ -175,6 +176,44 @@ impl DrawPrimitiveOps for CairoTarget {
         self.ctx.set_line_width(f64::from(spec.line_width.as_raw()));
         self.ctx.set_line_cap(spec.cap.into());
         self.ctx.stroke()
+    }
+
+    /// Vector-fidelity override: segment lengths 1/2/3 map onto
+    /// `line_to`/promoted-cubic/`curve_to` natively (a quadratic is
+    /// promoted to its equivalent cubic); higher-order segments
+    /// flatten to `line_to` chains. The outline closes implicitly.
+    fn fill_bezier(&mut self, spec: FillBezier) -> Result<(), Self::Error> {
+        if spec.segments.is_empty() {
+            return Ok(());
+        }
+        spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
+        self.ctx.new_path();
+        self.ctx.move_to(spec.start.x, spec.start.y);
+        let mut from = spec.start;
+        for segment in &spec.segments {
+            match segment.as_slice() {
+                [] => {}
+                [end] => self.ctx.line_to(end.x, end.y),
+                [q, end] => {
+                    // Quadratic → cubic: c1 = from + ⅔(q−from), c2 = end + ⅔(q−end).
+                    let c1 = from + (*q - from) * (2.0 / 3.0);
+                    let c2 = *end + (*q - *end) * (2.0 / 3.0);
+                    self.ctx.curve_to(c1.x, c1.y, c2.x, c2.y, end.x, end.y);
+                }
+                [c1, c2, end] => self.ctx.curve_to(c1.x, c1.y, c2.x, c2.y, end.x, end.y),
+                _ => {
+                    let flattened = FillBezier::new(from, vec![segment.clone()], spec.color, spec.alpha).flatten(BEZIER_SUBDIVISIONS);
+                    for point in flattened.0.iter().skip(1) {
+                        self.ctx.line_to(point.x, point.y);
+                    }
+                }
+            }
+            if let Some(&end) = segment.last() {
+                from = end;
+            }
+        }
+        self.ctx.close_path();
+        self.ctx.fill()
     }
 
     /// The sector outline: the same `arc`/`arc_negative` boundary as

@@ -1,6 +1,7 @@
 //! The [`DrawPrimitiveOps`] capability trait and its draw specs.
 
 mod cap;
+mod fill_bezier;
 mod fill_circle;
 mod fill_polygon;
 mod fill_rect;
@@ -16,6 +17,7 @@ mod stroke_sector;
 mod stroke_sectors;
 
 pub use cap::Cap;
+pub use fill_bezier::FillBezier;
 pub use fill_circle::FillCircle;
 pub use fill_polygon::FillPolygon;
 pub use fill_rect::FillRect;
@@ -90,6 +92,20 @@ pub trait DrawPrimitiveOps: DrawBackend {
             return Ok(());
         }
         self.stroke_polyline(StrokePolyline::new(spec.flatten(BEZIER_SUBDIVISIONS), spec.color, spec.line_width, spec.alpha).with_cap(spec.cap))
+    }
+
+    /// Fill `spec`'s bezier outline — `start` plus chained
+    /// `segments` (each segment's points are controls ending with
+    /// its end: 1 = line, 2 = quadratic, 3 = cubic), the path closes
+    /// implicitly. The default flattens via [`FillBezier::flatten`]
+    /// to [`fill_polygon`](Self::fill_polygon); backends may
+    /// override for native curve fidelity.
+    fn fill_bezier(&mut self, spec: FillBezier) -> Result<(), Self::Error> {
+        let polygon = spec.flatten(BEZIER_SUBDIVISIONS);
+        if polygon.0.len() < 3 {
+            return Ok(());
+        }
+        self.fill_polygon(FillPolygon::new(polygon, spec.color, spec.alpha))
     }
 
     /// Fill `spec`'s annulus sector (pie-ring pieces: color-wheel
@@ -170,6 +186,10 @@ impl<T: DrawPrimitiveOps + ?Sized> DrawPrimitiveOps for &mut T {
 
     fn stroke_bezier(&mut self, spec: StrokeBezier) -> Result<(), Self::Error> {
         (**self).stroke_bezier(spec)
+    }
+
+    fn fill_bezier(&mut self, spec: FillBezier) -> Result<(), Self::Error> {
+        (**self).fill_bezier(spec)
     }
 
     fn fill_sector(&mut self, spec: FillSector) -> Result<(), Self::Error> {

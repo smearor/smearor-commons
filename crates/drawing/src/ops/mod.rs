@@ -67,6 +67,7 @@ pub use indicator::StatusDot;
 pub use primitive::BEZIER_SUBDIVISIONS;
 pub use primitive::Cap;
 pub use primitive::DrawPrimitiveOps;
+pub use primitive::FillBezier;
 pub use primitive::FillCircle;
 pub use primitive::FillPolygon;
 pub use primitive::FillRect;

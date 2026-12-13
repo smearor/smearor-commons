@@ -82,6 +82,7 @@ pub use ops::DrawPrimitiveOps;
 pub use ops::DrawProgressOps;
 pub use ops::DrawTarget;
 pub use ops::DrawTextOps;
+pub use ops::FillBezier;
 pub use ops::FillCircle;
 pub use ops::FillPolygon;
 pub use ops::FillRect;
@@ -148,6 +149,7 @@ pub mod prelude {
     pub use crate::ops::DrawProgressOps;
     pub use crate::ops::DrawTarget;
     pub use crate::ops::DrawTextOps;
+    pub use crate::ops::FillBezier;
     pub use crate::ops::FillCircle;
     pub use crate::ops::FillPolygon;
     pub use crate::ops::FillRect;
