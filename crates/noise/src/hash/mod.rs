@@ -4,6 +4,9 @@
 //! 2014 David Hoskins. The recipe is `fract`/multiply/add only: no trig,
 //! no tables - bitwise identical output on every platform.
 
+use smearor_commons_geometry::Vec3;
+use smearor_commons_geometry::Vec4;
+
 /// The Hoskins fract-hash family.
 ///
 /// `p.hash()` returns the `Out`-shaped hash of `p` with every component
@@ -18,8 +21,19 @@ pub trait Hash<Out> {
 
 /// GLSL `fract(x) = x - x.floor()` - exact for negatives (unlike
 /// `rem_euclid` variants that behave differently around integers).
-pub(crate) fn fract(x: f64) -> f64 {
+pub(crate) fn fract<T: crate::Scalar>(x: T) -> T {
     x - x.floor()
+}
+
+/// `Vec3` dot product for any [`crate::Scalar`] - the geometry-side
+/// `dot` is `f64`-only.
+pub(crate) fn dot3<T: crate::Scalar>(a: &Vec3<(), T>, b: &Vec3<(), T>) -> T {
+    a.x * b.x + a.y * b.y + a.z * b.z
+}
+
+/// `Vec4` dot product for any [`crate::Scalar`].
+pub(crate) fn dot4<T: crate::Scalar>(a: &Vec4<(), T>, b: &Vec4<(), T>) -> T {
+    a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w
 }
 
 mod scalar;

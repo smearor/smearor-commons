@@ -37,14 +37,14 @@ impl Fbm {
 
     /// Sums `field.at(p * frequency) * amplitude` over the octaves.
     /// `Octaves(0)` behaves as one octave - the field is always sampled.
-    pub fn at<P: Copy + Mul<f64, Output = P>>(&self, field: &impl Field<P>, p: P) -> f64 {
-        let mut sum = 0.0;
-        let mut amplitude = 1.0;
-        let mut frequency = 1.0;
+    pub fn at<P: Copy + Mul<T, Output = P>, T: crate::Scalar>(&self, field: &impl Field<P, T>, p: P) -> T {
+        let mut sum = T::ZERO;
+        let mut amplitude = T::ONE;
+        let mut frequency = T::ONE;
         for _ in 0..self.octaves.0.max(1) {
-            sum += field.at(p * frequency) * amplitude;
-            amplitude *= self.gain.0;
-            frequency *= self.lacunarity.0;
+            sum = sum + field.at(p * frequency) * amplitude;
+            amplitude = amplitude * T::from_f64(self.gain.0);
+            frequency = frequency * T::from_f64(self.lacunarity.0);
         }
         sum
     }

@@ -7,7 +7,7 @@ license.workspace = true
 authors.workspace = true
 repository.workspace = true
 homepage.workspace = true
-description = "Deterministic procedural noise for the Smearor ecosystem: Hoskins hash fields, simplex noise and fractal Brownian motion over `Vec2`/`Vec3`/`Vec4` - pure std, headless."
+description = "Deterministic procedural noise for the Smearor ecosystem: Hoskins hash fields, simplex and Worley noise and fractal Brownian motion over `Vec2`/`Vec3`/`Vec4` - pure std, headless."
 
 [features]
 schemars = ["dep:schemars", "smearor-commons-geometry/schemars"]
