@@ -7,8 +7,9 @@
 //! of [`LayoutItem`]s onto `Placement`s inside bounds - the built-ins
 //! are [`FlowLayout`] (side-by-side lines, non-overlapping),
 //! [`SeatLayout`] (the four table seats), [`EdgeStripLayout`] (item
-//! strips docked outside a host's edges) and [`OrbitLayout`] (items
-//! on an arc around a host center). Consumer crates keep their
+//! strips docked outside a host's edges), [`OrbitLayout`] (items
+//! on an arc around a host center) and [`VoronoiLayout`] (items in
+//! the cells of a Voronoi partition). Consumer crates keep their
 //! semantic types ("player", "card", "note") and map them onto these
 //! primitives - which side a user sits at, or what a placed item
 //! *is*, stays downstream.
@@ -37,6 +38,7 @@ mod table_anchor;
 mod table_corner;
 mod table_side;
 mod view;
+mod voronoi_layout;
 mod workspace_size;
 
 pub use anchor_weights::AnchorWeights;
@@ -61,4 +63,5 @@ pub use table_corner::TableCorner;
 pub use table_side::TableSide;
 pub use view::View;
 pub use view::physical_zoom;
+pub use voronoi_layout::VoronoiLayout;
 pub use workspace_size::WorkspaceSize;
