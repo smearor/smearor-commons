@@ -1,5 +1,6 @@
 //! `Polygon` - a closed ring of points.
 
+use crate::HalfPlane;
 use crate::Line;
 use crate::Millimeters;
 use crate::Rect;
@@ -64,6 +65,26 @@ impl<U: Copy> Polygon<U> {
         Vec2::new(self.0.iter().map(|p| p.x).sum::<f64>() / count, self.0.iter().map(|p| p.y).sum::<f64>() / count)
     }
 
+    /// The area centroid of the ring (shoelace-weighted midpoint
+    /// of the enclosed area) - the point Lloyd relaxation moves a
+    /// Voronoi site to. Falls back to the vertex [`Self::centroid`]
+    /// for degenerate (zero-area) rings.
+    pub fn area_centroid(&self) -> Vec2<U> {
+        let mut twice_signed_area = 0.0;
+        let mut x = 0.0;
+        let mut y = 0.0;
+        for edge in self.segments() {
+            let cross: f64 = edge.from.cross(&edge.to);
+            twice_signed_area += cross;
+            x += (edge.from.x + edge.to.x) * cross;
+            y += (edge.from.y + edge.to.y) * cross;
+        }
+        if twice_signed_area.abs() <= f64::EPSILON {
+            return self.centroid();
+        }
+        Vec2::new(x / (3.0 * twice_signed_area), y / (3.0 * twice_signed_area))
+    }
+
     /// The axis-aligned bounding box of the vertex ring, or `None`
     /// for an empty ring.
     pub fn bounding_box(&self) -> Option<Rect<U>> {
@@ -122,6 +143,39 @@ impl<U: Copy> Polygon<U> {
         self.segments().any(|edge| other.segments().any(|other_edge| edge.crosses(&other_edge)))
             || self.iter().any(|p| other.contains(p))
             || other.iter().any(|p| self.contains(p))
+    }
+
+    /// Clips the ring against `half_plane` (Sutherland-Hodgman):
+    /// returns the part inside, `None` when nothing of the ring
+    /// remains. Convex rings stay convex - the operation Voronoi
+    /// cell construction iterates over the bisector half-planes.
+    pub fn clip(&self, half_plane: &HalfPlane<U>) -> Option<Polygon<U>> {
+        const EPS: f64 = 1e-9;
+        if self.0.is_empty() {
+            return None;
+        }
+        let mut clipped = Vec::with_capacity(self.0.len() + 1);
+        let count = self.0.len();
+        for i in 0..count {
+            let start = self.0[i];
+            let end = self.0[(i + 1) % count];
+            let start_distance = half_plane.signed_distance(&start);
+            let end_distance = half_plane.signed_distance(&end);
+            let start_inside = start_distance >= -EPS;
+            let end_inside = end_distance >= -EPS;
+            if end_inside {
+                if !start_inside {
+                    clipped.push(start + (end - start) * (start_distance / (start_distance - end_distance)));
+                }
+                clipped.push(end);
+            } else if start_inside {
+                clipped.push(start + (end - start) * (start_distance / (start_distance - end_distance)));
+            }
+        }
+        if clipped.len() < 3 {
+            return None;
+        }
+        Some(Polygon::new(clipped))
     }
 }
 
@@ -425,6 +479,21 @@ mod tests {
         let point = square().deepest_point_avoiding(&avoid).unwrap_or_else(|| panic!("room remains"));
         assert!(square().contains(&point));
         assert!(!avoid[0].contains(&point), "the caption dodges the park");
+    }
+
+    #[test]
+    fn clip_keeps_the_inside_half() {
+        let right = HalfPlane::new(Vec2::new(5.0, 0.0), Vec2::new(1.0, 0.0));
+        let clipped = square().clip(&right).unwrap_or_else(|| panic!("a square cut in half remains"));
+        assert_eq!(clipped.signed_area().abs(), SquareMillimeters::new(50.0));
+        assert!(clipped.contains(&Vec2::new(7.5, 5.0)));
+        assert!(!clipped.contains(&Vec2::new(2.5, 5.0)));
+    }
+
+    #[test]
+    fn clip_drops_a_fully_outside_ring() {
+        let far_right = HalfPlane::new(Vec2::new(20.0, 0.0), Vec2::new(1.0, 0.0));
+        assert_eq!(square().clip(&far_right), None);
     }
 
     #[test]
