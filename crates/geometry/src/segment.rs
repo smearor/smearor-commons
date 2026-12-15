@@ -6,11 +6,14 @@ use crate::Projection;
 use crate::Rect;
 use crate::RotationRad;
 use crate::Vec2;
+use serde::Deserialize;
+use serde::Serialize;
 
 /// A straight segment in unit `U` (`Vec2<Millimeters>` on a map,
 /// `Vec2<Pixels>` on screen) - the geometry an edge draws between
 /// its two endpoints.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 pub struct Segment<U> {
     /// Segment start position.
     pub from: Vec2<U>,
