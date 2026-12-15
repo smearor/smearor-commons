@@ -497,6 +497,15 @@ mod tests {
     }
 
     #[test]
+    fn area_centroid_weighs_by_area_not_vertices() {
+        // Trapezoid: vertex centroid (2, 1) differs from the area centroid (5/3, 13/12).
+        let trapezoid = Polygon::<Millimeters>::new(vec![Vec2::new(0.0, 0.0), Vec2::new(4.0, 0.0), Vec2::new(4.0, 1.0), Vec2::new(0.0, 3.0)]);
+        let centroid = trapezoid.area_centroid();
+        assert!((centroid.x - 5.0 / 3.0).abs() < 1e-9 && (centroid.y - 13.0 / 12.0).abs() < 1e-9);
+        assert_eq!(square().area_centroid(), Vec2::new(5.0, 5.0));
+    }
+
+    #[test]
     fn chord_brackets_the_point() {
         let chord = square().chord(&Vec2::new(5.0, 5.0), &Vec2::new(1.0, 0.0));
         assert_eq!(chord, Some(Segment::new(Vec2::new(0.0, 5.0), Vec2::new(10.0, 5.0))));
