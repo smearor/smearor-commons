@@ -32,6 +32,8 @@ use smearor_commons_geometry::VoronoiDiagram;
 pub struct VoronoiLayout<U = ()> {
     /// The generating sites - `items[i]` lands in `sites[i]`'s
     /// cell; at most `items.len()` sites are used per `arrange`.
+    /// Serializes compactly as `[[x, y], ...]`.
+    #[serde(with = "smearor_commons_geometry::serde_points")]
     pub sites: Vec<Vec2<U>>,
     /// Lloyd relaxation iterations applied before cells are read
     /// out: `0` keeps the raw sites, higher counts pull each site
@@ -193,6 +195,7 @@ mod tests {
     fn serde_roundtrip() {
         let layout = layout(&[(100.0, 150.0), (300.0, 150.0)]).relaxed(2);
         let json = serde_json::to_string(&layout).unwrap_or_else(|_| panic!("serializes"));
+        assert!(json.contains("\"sites\":[[100.0,150.0],[300.0,150.0]]"), "compact [[x,y],...] points: {json}");
         let parsed: VoronoiLayout<Pixels> = serde_json::from_str(&json).unwrap_or_else(|_| panic!("deserializes"));
         assert_eq!(parsed, layout);
     }
