@@ -53,6 +53,7 @@ mod units;
 mod vec2;
 mod vec3;
 mod vec4;
+mod voronoi;
 
 pub use annulus::Annulus;
 pub use arc::Arc;
@@ -116,3 +117,10 @@ pub use vec2::serde_pair_option;
 pub use vec2::serde_points;
 pub use vec3::Vec3;
 pub use vec4::Vec4;
+pub use voronoi::Delaunay;
+pub use voronoi::DelaunayEdge;
+pub use voronoi::Site;
+pub use voronoi::SitePair;
+pub use voronoi::VoronoiCell;
+pub use voronoi::VoronoiDiagram;
+pub use voronoi::VoronoiRidge;
