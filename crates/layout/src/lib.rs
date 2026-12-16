@@ -20,6 +20,7 @@
 //! coordinates share the same algorithms.
 
 mod anchor_weights;
+mod density;
 mod edge_distribution;
 mod edge_strip_layout;
 mod error;
@@ -34,6 +35,7 @@ mod seat_assignment;
 mod seat_layout;
 mod seat_pose;
 mod side_set;
+mod site_source;
 mod table_anchor;
 mod table_corner;
 mod table_side;
@@ -42,6 +44,7 @@ mod voronoi_layout;
 mod workspace_size;
 
 pub use anchor_weights::AnchorWeights;
+pub use density::Density;
 pub use edge_distribution::EdgeDistribution;
 pub use edge_strip_layout::EdgeStripLayout;
 pub use error::LayoutError;
@@ -58,6 +61,7 @@ pub use seat_assignment::SeatAssignment;
 pub use seat_layout::SeatLayout;
 pub use seat_pose::SeatPose;
 pub use side_set::SideSet;
+pub use site_source::SiteSource;
 pub use table_anchor::TableAnchor;
 pub use table_corner::TableCorner;
 pub use table_side::TableSide;

@@ -10,6 +10,8 @@ homepage.workspace = true
 description = "Tabletop layout primitives for the Smearor ecosystem: table sides, placements and arrangement strategies."
 
 [features]
+# deterministic site generation
+noise = ["dep:smearor-commons-noise"]
 # transport / schema
 async-graphql = ["dep:async-graphql", "smearor-commons-geometry/async-graphql"]
 schemars = ["dep:schemars", "smearor-commons-geometry/schemars"]
@@ -22,6 +24,7 @@ smearor-commons-geometry.workspace = true
 thiserror.workspace = true
 async-graphql = { workspace = true, optional = true }
 schemars = { workspace = true, optional = true }
+smearor-commons-noise = { workspace = true, optional = true }
 zbus = { workspace = true, optional = true }
 
 [dev-dependencies]

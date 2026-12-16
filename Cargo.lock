@@ -3077,6 +3077,7 @@ dependencies = [
  "serde_json",
  "smearor-commons-animation",
  "smearor-commons-geometry",
+ "smearor-commons-noise",
  "thiserror 2.0.21",
  "zbus",
 ]

@@ -2,12 +2,14 @@ use crate::LayoutError;
 use crate::LayoutItem;
 use crate::LayoutStrategy;
 use crate::Placement;
+use crate::SiteSource;
 use serde::Deserialize;
 use serde::Serialize;
 use smearor_commons_geometry::Rect;
 use smearor_commons_geometry::Site;
-use smearor_commons_geometry::Vec2;
 use smearor_commons_geometry::VoronoiDiagram;
+#[cfg(feature = "noise")]
+use smearor_commons_noise::Seed;
 
 /// Voronoi partition arrangement: `bounds` splits into one cell per
 /// item and each item centers in its cell - organic, space-filling
@@ -30,11 +32,13 @@ use smearor_commons_geometry::VoronoiDiagram;
 /// fine.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct VoronoiLayout<U = ()> {
-    /// The generating sites - `items[i]` lands in `sites[i]`'s
-    /// cell; at most `items.len()` sites are used per `arrange`.
-    /// Serializes compactly as `[[x, y], ...]`.
-    #[serde(with = "smearor_commons_geometry::serde_points")]
-    pub sites: Vec<Vec2<U>>,
+    /// Where the generating sites come from - an explicit list, a
+    /// deterministic construction ([`SiteSource::HexGrid`],
+    /// [`SiteSource::Halton`], [`SiteSource::FibonacciSpiral`],
+    /// [`SiteSource::Ring`]), a [`SiteSource::Morph`] between two
+    /// sources, or (with the `noise` feature) a seeded sampler -
+    /// resolved inside `bounds` at `arrange` time.
+    pub source: SiteSource<U>,
     /// Lloyd relaxation iterations applied before cells are read
     /// out: `0` keeps the raw sites, higher counts pull each site
     /// to its cell's area centroid and even the partition out.
@@ -42,9 +46,26 @@ pub struct VoronoiLayout<U = ()> {
 }
 
 impl<U> VoronoiLayout<U> {
-    /// A Voronoi layout over `sites` - one site per item.
-    pub fn new(sites: Vec<Vec2<U>>) -> Self {
-        Self { sites, relax_iterations: 0 }
+    /// A Voronoi layout over `source` - an explicit `Vec` of sites
+    /// (one per item) or any [`SiteSource`] configuration.
+    pub fn new(source: impl Into<SiteSource<U>>) -> Self {
+        Self {
+            source: source.into(),
+            relax_iterations: 0,
+        }
+    }
+
+    /// A layout materializing a `cols` × `rows` site grid inside the
+    /// bounds, each site jittered along each axis by at most
+    /// `jitter` × half a cell (`0.0` = rigid, `1.0` = fully
+    /// organic) - deterministic per `seed`. Requires the `noise`
+    /// feature.
+    #[cfg(feature = "noise")]
+    pub fn jittered_grid(cols: usize, rows: usize, seed: Seed, jitter: f64) -> Self {
+        Self {
+            source: SiteSource::JitteredGrid { cols, rows, seed, jitter },
+            relax_iterations: 0,
+        }
     }
 
     /// Sets the Lloyd relaxation iterations - `1..=3` visibly
@@ -57,12 +78,11 @@ impl<U> VoronoiLayout<U> {
 
 impl<U: Copy> VoronoiLayout<U> {
     /// The partition `arrange` places onto for `count` items: the
-    /// (relaxed) Voronoi diagram of the first `count` sites inside
-    /// `bounds`. Cell `i` belongs to `items[i]` - draw it to show
-    /// the partition behind the placed items.
+    /// (relaxed) Voronoi diagram of the first `count` resolved
+    /// sites inside `bounds`. Cell `i` belongs to `items[i]` -
+    /// draw it to show the partition behind the placed items.
     pub fn diagram(&self, bounds: Rect<U>, count: usize) -> VoronoiDiagram<U> {
-        let sites: Vec<Vec2<U>> = self.sites.iter().take(count).copied().collect();
-        VoronoiDiagram::new(sites, bounds).relaxed(self.relax_iterations)
+        VoronoiDiagram::new(self.source.resolve(bounds, count), bounds).relaxed(self.relax_iterations)
     }
 }
 
@@ -94,6 +114,7 @@ mod tests {
     use crate::LayoutStrategy;
     use smearor_commons_geometry::Pixels;
     use smearor_commons_geometry::Rotation;
+    use smearor_commons_geometry::Vec2;
 
     fn bounds() -> Rect<Pixels> {
         Rect {
@@ -107,7 +128,7 @@ mod tests {
     }
 
     fn layout(sites: &[(f64, f64)]) -> VoronoiLayout<Pixels> {
-        VoronoiLayout::new(sites.iter().map(|&(x, y)| Vec2::new(x, y)).collect())
+        VoronoiLayout::new(sites.iter().map(|&(x, y)| Vec2::new(x, y)).collect::<Vec<_>>())
     }
 
     #[test]
@@ -195,8 +216,54 @@ mod tests {
     fn serde_roundtrip() {
         let layout = layout(&[(100.0, 150.0), (300.0, 150.0)]).relaxed(2);
         let json = serde_json::to_string(&layout).unwrap_or_else(|_| panic!("serializes"));
-        assert!(json.contains("\"sites\":[[100.0,150.0],[300.0,150.0]]"), "compact [[x,y],...] points: {json}");
+        assert!(json.contains("[[100.0,150.0],[300.0,150.0]]"), "compact [[x,y],...] points: {json}");
         let parsed: VoronoiLayout<Pixels> = serde_json::from_str(&json).unwrap_or_else(|_| panic!("deserializes"));
         assert_eq!(parsed, layout);
+    }
+
+    #[cfg(feature = "noise")]
+    mod jittered_grid {
+        use super::*;
+
+        fn grid_layout(seed: Seed) -> VoronoiLayout<Pixels> {
+            VoronoiLayout::jittered_grid(4, 3, seed, 1.0)
+        }
+
+        #[test]
+        fn same_seed_same_layout() {
+            let items = [item(10.0, 10.0), item(10.0, 10.0), item(10.0, 10.0)];
+            let first = grid_layout(Seed(42)).arrange(bounds(), &items).expect("fits");
+            let second = grid_layout(Seed(42)).arrange(bounds(), &items).expect("fits");
+            assert_eq!(first, second, "deterministic per seed");
+            let other = grid_layout(Seed(7)).arrange(bounds(), &items).expect("fits");
+            assert_ne!(first, other, "a different seed jitters differently");
+        }
+
+        #[test]
+        fn sites_stay_inside_the_bounds() {
+            let diagram = grid_layout(Seed(1)).diagram(bounds(), 12);
+            assert_eq!(diagram.sites.len(), 12, "4x3 grid materializes 12 sites");
+            for site in &diagram.sites {
+                assert!(bounds().contains(site));
+            }
+            for cell in &diagram.cells {
+                assert!(!cell.polygon.is_empty());
+            }
+        }
+
+        #[test]
+        fn items_fit_the_grid() {
+            let items: Vec<LayoutItem<Pixels>> = (0..6).map(|_| item(10.0, 10.0)).collect();
+            let placements = grid_layout(Seed(9)).arrange(bounds(), &items).expect("6 of 12 sites used");
+            assert_eq!(placements.len(), 6);
+        }
+
+        #[test]
+        fn serde_roundtrip() {
+            let layout = grid_layout(Seed(42)).relaxed(2);
+            let json = serde_json::to_string(&layout).unwrap_or_else(|_| panic!("serializes"));
+            let parsed: VoronoiLayout<Pixels> = serde_json::from_str(&json).unwrap_or_else(|_| panic!("deserializes"));
+            assert_eq!(parsed, layout);
+        }
     }
 }

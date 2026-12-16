@@ -19,6 +19,13 @@
 //! primitives or `i32` texture extents. [`Position`], [`Size`] and
 //! [`Rectangle`] are readable aliases for these erased forms -
 //! the same type, not parallel representations.
+//!
+//! Partitions come in two flavors: the regular [`Grid`] splits an
+//! extent into equal cells, while [`VoronoiDiagram`] builds the
+//! irregular partition of a site list - bounded [`Polygon`] cells
+//! clipped against [`HalfPlane`] bisectors, their shared
+//! [`VoronoiRidge`]s and the dual [`Delaunay`] triangulation over
+//! [`Triangle`]s.
 
 mod annulus;
 mod arc;
