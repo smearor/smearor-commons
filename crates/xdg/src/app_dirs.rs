@@ -46,6 +46,12 @@ impl AppDirs {
         self.base("XDG_CACHE_HOME", ".cache")
     }
 
+    /// `cache_dir()` with the temp-dir fallback folded in - a cache
+    /// always lands somewhere, worst case `$TMPDIR/<app>`.
+    pub fn cache_dir_or_default(&self) -> PathBuf {
+        self.cache_dir().unwrap_or_else(|| std::env::temp_dir().join(self.app.as_str()))
+    }
+
     /// `$XDG_RUNTIME_DIR/<app>` - guaranteed by systemd user sessions;
     /// `None` outside one (no fallback, the directory is session-scoped).
     pub fn runtime_dir(&self) -> Option<PathBuf> {
