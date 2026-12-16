@@ -50,11 +50,11 @@ pairs blocked by <code>collide_connected == false</code> joints skipped.</li>
 </ol>
 </div></details><details class="toggle method-toggle" open><summary><section id="method.step_with" class="method"><a class="src rightside" href="../src/smearor_commons_physics/world.rs.html#489-498">Source</a><h4 class="code-header">pub fn <a href="#method.step_with" class="fn">step_with</a>(
     &amp;mut self,
-    timestep: &amp;mut FixedTimestep,
+    timestep: &amp;mut <a class="struct" href="../smearor_commons_timing/fixed_timestep/struct.FixedTimestep.html" title="struct smearor_commons_timing::fixed_timestep::FixedTimestep">FixedTimestep</a>,
     frame_dt: <a class="struct" href="https://doc.rust-lang.org/1.100.1/core/time/struct.Duration.html" title="struct core::time::Duration">Duration</a>,
 ) -&gt; <a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.u32.html">u32</a><div class="where">where
     U: <a class="trait" href="https://doc.rust-lang.org/1.100.1/core/marker/trait.Copy.html" title="trait core::marker::Copy">Copy</a>,</div></h4></section></summary><div class="docblock"><p>Frame-time in → fixed sim steps via
-[<code>FixedTimestep</code>]: pushes <code>frame_dt</code> into the accumulator and
+<a href="../smearor_commons_timing/fixed_timestep/struct.FixedTimestep.html" title="struct smearor_commons_timing::fixed_timestep::FixedTimestep"><code>FixedTimestep</code></a>: pushes <code>frame_dt</code> into the accumulator and
 runs every due tick through <a href="struct.World.html#method.step" title="method smearor_commons_physics::World::step"><code>World::step</code></a>. Returns the steps
 run; <code>timestep.alpha()</code> is the render-interpolation weight for
 <code>prev_position</code>/<code>prev_angle</code> → current pose. The
@@ -65,7 +65,7 @@ stamps every hit as <code>Began</code>/<code>Persisted</code>/<code>Ended</code>
 events carry the last manifold so separations can be drawn.</p>
 </div></details><details class="toggle method-toggle" open><summary><section id="method.rested" class="method"><a class="src rightside" href="../src/smearor_commons_physics/world.rs.html#510-512">Source</a><h4 class="code-header">pub fn <a href="#method.rested" class="fn">rested</a>(&amp;self) -&gt; impl <a class="trait" href="https://doc.rust-lang.org/1.100.1/core/iter/traits/iterator/trait.Iterator.html" title="trait core::iter::traits::iterator::Iterator">Iterator</a>&lt;Item = <a class="struct" href="struct.BodyId.html" title="struct smearor_commons_physics::BodyId">BodyId</a>&gt;</h4></section></summary><div class="docblock"><p>Bodies that flipped to <code>resting</code> in the last <a href="struct.World.html#method.step" title="method smearor_commons_physics::World::step"><code>World::step</code></a> —
 the layout-persistence signal of the consumer.</p>
-</div></details><details class="toggle method-toggle" open><summary><section id="method.apply_impulse" class="method"><a class="src rightside" href="../src/smearor_commons_physics/world.rs.html#518-527">Source</a><h4 class="code-header">pub fn <a href="#method.apply_impulse" class="fn">apply_impulse</a>(&amp;mut self, id: <a class="struct" href="struct.BodyId.html" title="struct smearor_commons_physics::BodyId">BodyId</a>, impulse: <a class="type" href="type.Impulse.html" title="type smearor_commons_physics::Impulse">Impulse</a>&lt;U&gt;, point: Vec2&lt;U&gt;)</h4></section></summary><div class="docblock"><p>Applies an impulse at <code>point</code> — a throw or shove. Linear and
+</div></details><details class="toggle method-toggle" open><summary><section id="method.apply_impulse" class="method"><a class="src rightside" href="../src/smearor_commons_physics/world.rs.html#518-527">Source</a><h4 class="code-header">pub fn <a href="#method.apply_impulse" class="fn">apply_impulse</a>(&amp;mut self, id: <a class="struct" href="struct.BodyId.html" title="struct smearor_commons_physics::BodyId">BodyId</a>, impulse: <a class="type" href="type.Impulse.html" title="type smearor_commons_physics::Impulse">Impulse</a>&lt;U&gt;, point: <a class="struct" href="../smearor_commons_geometry/vec2/struct.Vec2.html" title="struct smearor_commons_geometry::vec2::Vec2">Vec2</a>&lt;U&gt;)</h4></section></summary><div class="docblock"><p>Applies an impulse at <code>point</code> — a throw or shove. Linear and
 angular: <code>Δv = J·invM</code>, <code>Δω = invI·cross(point − center, J)</code>.
 Invalid or non-<code>Dynamic</code> ids are a silent no-op; a <code>resting</code>
 body wakes.</p>

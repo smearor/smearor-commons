@@ -2,7 +2,7 @@
     font: <a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.reference.html">&amp;F</a>,
     glyph_id: GlyphId,
     scale: PxScale,
-    target: Vec2&lt;Pixels, <a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.f32.html">f32</a>&gt;,
+    target: <a class="struct" href="../smearor_commons_geometry/vec2/struct.Vec2.html" title="struct smearor_commons_geometry::vec2::Vec2">Vec2</a>&lt;<a class="struct" href="../smearor_commons_geometry/units/pixels/struct.Pixels.html" title="struct smearor_commons_geometry::units::pixels::Pixels">Pixels</a>, <a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.f32.html">f32</a>&gt;,
 ) -&gt; Glyph</code></pre><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>A glyph scaled to <code>scale</code> and positioned so that the center of its
 pixel bounds lands on <code>target</code> — outline <code>px_bounds</code> when available
 (precise for centering), <code>glyph_bounds</code> as fallback.</p>
