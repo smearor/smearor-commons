@@ -14,7 +14,9 @@
 //! [`FixedTimestep`] goes the other direction:
 //! simulation code (games, deterministic animation) accumulates wall
 //! time and consumes it in fixed `tick` slices, keeping integrators
-//! stable at any render rate.
+//! stable at any render rate. [`Stat`] is the average+peak accumulator
+//! behind periodic pipeline metrics; [`ReportWindow`] paces their
+//! emission to a fixed cadence.
 //!
 //! Pure `std` (`Instant`/`Duration`) — no GUI, no backend, no drawing
 //! dependency, so consumers from GTK demos to headless sims can share
@@ -29,8 +31,10 @@ mod frame_limiter;
 mod frame_meter;
 mod frame_rate;
 mod frame_stats;
+mod report_window;
 mod scaled_clock;
 mod smoothing;
+mod stat;
 mod timer;
 
 pub use atomic_frame_count::AtomicFrameCount;
@@ -42,6 +46,8 @@ pub use frame_limiter::FrameLimiter;
 pub use frame_meter::FrameMeter;
 pub use frame_rate::FrameRate;
 pub use frame_stats::FrameStats;
+pub use report_window::ReportWindow;
 pub use scaled_clock::ScaledClock;
 pub use smoothing::Smoothing;
+pub use stat::Stat;
 pub use timer::Timer;
