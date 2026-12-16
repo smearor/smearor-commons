@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["AppDirs","AppName"]};
+window.SIDEBAR_ITEMS = {"fn":["load_json","load_toml","save_json","save_toml","try_load_json","try_load_toml","try_save_json","try_save_toml"],"struct":["AppDirs","AppName"]};

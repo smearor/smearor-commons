@@ -4,10 +4,34 @@
 <a href=#4 id=4 data-nosnippet>4</a>//! `config_dir`, `data_dir`, `state_dir`, `cache_dir`, `runtime_dir` -
 <a href=#5 id=5 data-nosnippet>5</a>//! from the XDG environment variables with `~/.config`-style fallbacks,
 <a href=#6 id=6 data-nosnippet>6</a>//! keyed by an [`AppName`] newtype.
-<a href=#7 id=7 data-nosnippet>7</a>
-<a href=#8 id=8 data-nosnippet>8</a></span><span class="kw">mod </span>app_dirs;
-<a href=#9 id=9 data-nosnippet>9</a><span class="kw">mod </span>app_name;
-<a href=#10 id=10 data-nosnippet>10</a>
-<a href=#11 id=11 data-nosnippet>11</a><span class="kw">pub use </span>app_dirs::AppDirs;
-<a href=#12 id=12 data-nosnippet>12</a><span class="kw">pub use </span>app_name::AppName;
+<a href=#7 id=7 data-nosnippet>7</a>//!
+<a href=#8 id=8 data-nosnippet>8</a>//! The `persist` module adds the settings-file contract on top:
+<a href=#9 id=9 data-nosnippet>9</a>//! soft-fail JSON ([`load_json`]/[`save_json`], feature `serde_json`)
+<a href=#10 id=10 data-nosnippet>10</a>//! and TOML ([`load_toml`]/[`save_toml`], feature `toml`) at
+<a href=#11 id=11 data-nosnippet>11</a>//! `AppDirs`-resolved paths, plus `try_*` variants for
+<a href=#12 id=12 data-nosnippet>12</a>//! `Option`/`io::Result` contracts.
+<a href=#13 id=13 data-nosnippet>13</a>
+<a href=#14 id=14 data-nosnippet>14</a></span><span class="kw">mod </span>app_dirs;
+<a href=#15 id=15 data-nosnippet>15</a><span class="kw">mod </span>app_name;
+<a href=#16 id=16 data-nosnippet>16</a><span class="attr">#[cfg(any(feature = <span class="string">"serde_json"</span>, feature = <span class="string">"toml"</span>))]
+<a href=#17 id=17 data-nosnippet>17</a></span><span class="kw">mod </span>persist;
+<a href=#18 id=18 data-nosnippet>18</a>
+<a href=#19 id=19 data-nosnippet>19</a><span class="kw">pub use </span>app_dirs::AppDirs;
+<a href=#20 id=20 data-nosnippet>20</a><span class="kw">pub use </span>app_name::AppName;
+<a href=#21 id=21 data-nosnippet>21</a><span class="attr">#[cfg(feature = <span class="string">"serde_json"</span>)]
+<a href=#22 id=22 data-nosnippet>22</a></span><span class="kw">pub use </span>persist::load_json;
+<a href=#23 id=23 data-nosnippet>23</a><span class="attr">#[cfg(feature = <span class="string">"toml"</span>)]
+<a href=#24 id=24 data-nosnippet>24</a></span><span class="kw">pub use </span>persist::load_toml;
+<a href=#25 id=25 data-nosnippet>25</a><span class="attr">#[cfg(feature = <span class="string">"serde_json"</span>)]
+<a href=#26 id=26 data-nosnippet>26</a></span><span class="kw">pub use </span>persist::save_json;
+<a href=#27 id=27 data-nosnippet>27</a><span class="attr">#[cfg(feature = <span class="string">"toml"</span>)]
+<a href=#28 id=28 data-nosnippet>28</a></span><span class="kw">pub use </span>persist::save_toml;
+<a href=#29 id=29 data-nosnippet>29</a><span class="attr">#[cfg(feature = <span class="string">"serde_json"</span>)]
+<a href=#30 id=30 data-nosnippet>30</a></span><span class="kw">pub use </span>persist::try_load_json;
+<a href=#31 id=31 data-nosnippet>31</a><span class="attr">#[cfg(feature = <span class="string">"toml"</span>)]
+<a href=#32 id=32 data-nosnippet>32</a></span><span class="kw">pub use </span>persist::try_load_toml;
+<a href=#33 id=33 data-nosnippet>33</a><span class="attr">#[cfg(feature = <span class="string">"serde_json"</span>)]
+<a href=#34 id=34 data-nosnippet>34</a></span><span class="kw">pub use </span>persist::try_save_json;
+<a href=#35 id=35 data-nosnippet>35</a><span class="attr">#[cfg(feature = <span class="string">"toml"</span>)]
+<a href=#36 id=36 data-nosnippet>36</a></span><span class="kw">pub use </span>persist::try_save_toml;
 </code></pre></div></section></main></body></html>
