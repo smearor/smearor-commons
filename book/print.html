@@ -37,10 +37,10 @@
             const path_to_root = "";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-7e657e12.js";
+            window.path_to_searchindex_js = "searchindex-f2b9249b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-b4c2f7b6.js"></script>
+        <script src="toc-b67ad71e.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -3997,6 +3997,212 @@ hit-test and draw pass needs</li>
 a physical object laid on the table renders true-size. Meaningless for
 pixel workspaces.</p>
 <div style="break-before: page; page-break-before: always;"></div>
+<h1 id="smearor-commons-i18n"><a class="header" href="#smearor-commons-i18n">smearor-commons-i18n</a></h1>
+<p>Fluent-based localization for the user-facing strings of the Smearor
+apps — the loader, the per-crate catalog boilerplate, the call-site
+macro, typed message keys, and (behind the <code>gtk4</code> feature) widget
+extension traits.</p>
+<h2 id="whats-inside-5"><a class="header" href="#whats-inside-5">What’s inside</a></h2>
+<ul>
+<li><a href="#loader--catalog">Loader &amp; Catalog</a> — <code>L10n</code>, locale negotiation,
+<code>l10n_catalog!</code> emitting the singleton accessor</li>
+<li><a href="#the-fl-macro">The <code>fl!</code> Macro</a> — the <code>i18n_embed_fl</code>-shaped call-site
+idiom and the <code>L10nLoader</code> contract it expands against</li>
+<li><a href="#message-keys">Message Keys</a> — <code>HasL10nKey</code> and <code>l10n_keys!</code> for
+typed, typo-proof message ids</li>
+<li><a href="#gtk-widgets">GTK Widgets</a> — <code>with_label_i18n</code>, <code>set_label_i18n</code> &amp;
+friends via the <code>gtk4</code> feature</li>
+</ul>
+<pre class="mermaid">flowchart LR
+    ftl["i18n/en|de/*.ftl"] --&gt; catalog["l10n_catalog!"]
+    catalog --&gt; l10n["L10n singleton"]
+    labels["l10n_keys! enum"] --&gt; key["HasL10nKey"]
+    key --&gt; call1["fl!(l10n(), Labels::Id)"]
+    l10n --&gt; call1["Labels::Id"]
+    call1 --&gt; widgets["*_i18n widget ext (gtk4)"]
+</pre>
+
+<p>The split mirrors the call shape: the <strong>catalog</strong> side decides <em>which
+languages</em> ship, the <strong>key</strong> side decides <em>what</em> is said, and the
+<strong>call</strong> side decides <em>where</em> it lands.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="loader--catalog"><a class="header" href="#loader--catalog">Loader &amp; Catalog</a></h1>
+<p><code>L10n</code> wraps a concurrent <code>FluentBundle</code> and answers the one
+question every UI string asks: <strong>what is the localized text for this
+message id?</strong></p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>let l10n = L10n::system(CATALOG);
+l10n.message("card-title");                       // plain id
+l10n.message_args("match-won", &amp;args);            // with FluentArgs
+l10n.message_with("match-won", Some(&amp;args));      // optional args
+l10n.message_attr("login", "hint");               // id.attr attribute
+<span class="boring">}</span></code></pre>
+<p>Missing ids degrade to the id string itself (attributes to
+<code>id.attr</code>) — a silent gap beats a crash on a touchscreen table.</p>
+<h2 id="loading"><a class="header" href="#loading">Loading</a></h2>
+<ul>
+<li><code>L10n::system(catalog)</code> — negotiates the locale via
+<code>fluent-langneg</code> against <code>LANGUAGE</code>, then <code>LANG</code></li>
+<li><code>L10n::for_locale(catalog, locale)</code> — pins one locale; the first
+catalog entry stays as a <em>non-overriding</em> fallback (English fills
+gaps but never shadows a translation — overriding semantics would
+invert that silently)</li>
+<li><code>with_use_isolating(false)</code> — drops the FSI/PDI marks around
+interpolated args. cairo has no glyphs for U+2068/2069 and renders
+them as “No Glyph” boxes; every renderer drawing text through
+cairo needs this. Pango/GTK handles the marks fine.</li>
+</ul>
+<h2 id="l10n_catalog"><a class="header" href="#l10n_catalog"><code>l10n_catalog!</code></a></h2>
+<p>The remaining per-crate boilerplate — the embedded resources, the
+process-wide <code>OnceLock</code>, the accessor — is identical everywhere, so
+the macro emits it:</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>smearor_commons_i18n::l10n_catalog! {
+    isolating: false,                                  // cairo consumers
+    ("en", include_str!("../i18n/en/main.ftl")),
+    ("de", include_str!("../i18n/de/main.ftl")),
+}
+// → const CATALOG, static L10N: OnceLock&lt;L10n&gt;, pub(crate) fn l10n()
+<span class="boring">}</span></code></pre>
+<p>Variants: <code>keyed</code> emits <code>pub fn l10n(key) -&gt; String</code> (yatzy’s free-fn
+shape), <code>loader</code> emits <code>pub fn language_loader()</code> for the
+<code>i18n-embed</code>-style accessor name. <code>include_str!</code> stays an argument,
+so paths resolve relative to the calling file.</p>
+<p>A macro rather than an upstream function, because the <code>OnceLock</code>
+must be <em>per consumer</em>: a shared upstream singleton would make two
+catalogs collide (e.g. a host crate embedding a guest’s catalog
+alongside its own).</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="the-fl-macro"><a class="header" href="#the-fl-macro">The <code>fl!</code> Macro</a></h1>
+<p><code>fl!</code> is the call-site idiom — the same shape <code>i18n_embed_fl</code> made
+familiar, expanded against <a href="#l10nloader"><code>L10nLoader</code></a>
+instead of a concrete loader type.</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>fl!(l10n(), "card-title")                     // plain message
+fl!(l10n(), "match-won", color = name)        // FluentArgs built inline
+fl!(l10n(), "match-won", args = Some(&amp;args))  // prebuilt Option&lt;&amp;FluentArgs&gt;
+fl!(l10n(), "login", "hint")                  // message attribute
+fl!(l10n(), "login", "hint", what = "pw")     // attribute + args
+fl!(l10n(), if on { "input-touch" } else { "daemon-offline" })  // any expr id
+<span class="boring">}</span></code></pre>
+<p>The id position takes <code>impl HasL10nKey</code> — literals, <code>String</code>,
+<code>format!</code>, and <code>l10n_key()</code> results all pass. Arg keys accept both
+idents (<code>color = v</code>) and literals (<code>"user-name" = v</code>) since Fluent
+variable names may contain <code>-</code>. One reserved pseudo-key: <code>args</code> in
+first position forwards an <code>Option&lt;&amp;FluentArgs&gt;</code>.</p>
+<h2 id="l10nloader"><a class="header" href="#l10nloader"><code>L10nLoader</code></a></h2>
+<p><code>fl!</code> does not call methods duck-typed — it dispatches through the
+<code>L10nLoader</code> trait via UFCS, so a wrong loader fails with a proper
+trait-bound error:</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>pub trait L10nLoader {
+    fn message_with(&amp;self, id: &amp;str, args: Option&lt;&amp;FluentArgs&gt;) -&gt; String;
+    fn message_attr_with(&amp;self, id: &amp;str, attr: &amp;str, args: Option&lt;&amp;FluentArgs&gt;) -&gt; String;
+    // message / message_args / message_attr / message_attr_args: provided
+}
+<span class="boring">}</span></code></pre>
+<p>Implemented for <code>L10n</code> and, through blanket impls, for <code>&amp;T</code>,
+<code>Box&lt;T&gt;</code>, <code>Rc&lt;T&gt;</code>, <code>Arc&lt;T&gt;</code> — <code>fl!(shared_rc, ...)</code> works as-is.
+Wrapper types (a crate-local <code>L10n</code> holding a commons one) implement
+two delegation lines and every <code>fl!</code> site follows.</p>
+<h2 id="what-it-does-not-do"><a class="header" href="#what-it-does-not-do">What it does not do</a></h2>
+<p>Macro ergonomics apply: expansion error spans, and rustfmt will not
+reflow <code>key = value</code> inside the call. The <code>args</code> pseudo-key means a
+Fluent argument literally named <code>args</code> must go through <code>args =</code>.
+Attribute lookup uses a second literal — the <code>id.attr</code> dotted-key
+form does not exist.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="message-keys"><a class="header" href="#message-keys">Message Keys</a></h1>
+<p>Stringly-typed message ids work but invite two failure modes: a typo
+silently falls back to the raw key, and a domain enum’s “which label
+am I” mapping re-invents itself per crate. <code>HasL10nKey</code> is the shared
+convention for both.</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>pub trait HasL10nKey {
+    fn l10n_key(&amp;self) -&gt; &amp;str;
+}
+<span class="boring">}</span></code></pre>
+<p>Implemented for <code>str</code>, <code>String</code>, <code>&amp;T</code> — so <code>fl!</code> and every
+<code>*_i18n</code> extension accept <code>impl HasL10nKey</code> and literals keep
+working alongside typed keys:</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>fl!(l10n(), "card-title");               // literal
+fl!(l10n(), accent_color.l10n_key());    // domain enum impl
+button.set_label_i18n(l10n(), Labels::ScreenshotSaved);  // key enum
+<span class="boring">}</span></code></pre>
+<h2 id="domain-impls"><a class="header" href="#domain-impls">Domain impls</a></h2>
+<p>A domain enum that names its own key implements the trait where the
+enum lives — the match is domain knowledge, the trait is the socket:</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>impl HasL10nKey for AccentColor {
+    fn l10n_key(&amp;self) -&gt; &amp;str {
+        match self {
+            Self::CelestialBlue =&gt; "color-celestial-blue",
+            // ...
+        }
+    }
+}
+<span class="boring">}</span></code></pre>
+<h2 id="l10n_keys"><a class="header" href="#l10n_keys"><code>l10n_keys!</code></a></h2>
+<p>For the flat “every UI literal” enum — the menu labels, tab titles,
+tooltips — the enum plus its <code>HasL10nKey</code> impl is pure boilerplate.
+<code>l10n_keys!</code> declares both from a single <code>Variant = "key"</code> table,
+including generated variant docs:</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>smearor_commons_i18n::l10n_keys! {
+    /// The i18n message keys of the UI strings (see `i18n/en/main.ftl`).
+    pub(crate) enum Labels {
+        CardTitle = "card-title",
+        NewMatch = "new-match",
+    }
+}
+<span class="boring">}</span></code></pre>
+<p>Each key appears exactly once — the variant <em>is</em> the documentation
+of which message it resolves. A wrong key then fails at compile
+time (unknown variant) instead of render time (untranslated label).</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="gtk-widgets"><a class="header" href="#gtk-widgets">GTK Widgets</a></h1>
+<p>Behind the <code>gtk4</code> feature, extension traits give the dominant
+call-shapes a localized twin — the widget type stays explicit at the
+call site and the <code>Some(&amp;...)</code>/<code>&amp;</code> wrapping disappears.</p>
+<pre><code class="language-toml">smearor-commons-i18n = { workspace = true, features = ["gtk4"] }
+</code></pre>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>GTK</th><th>i18n variant</th><th>Trait</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Button/ToggleButton/CheckButton::with_label</code></td><td><code>with_label_i18n</code></td><td><code>WithLabelI18nExt</code></td></tr>
+<tr><td><code>set_label</code> (5 widget types)</td><td><code>set_label_i18n</code></td><td><code>SetLabelI18nExt</code></td></tr>
+<tr><td><code>Label::new</code> / <code>set_text</code></td><td><code>new_i18n</code> / <code>set_text_i18n</code></td><td><code>LabelI18nExt</code></td></tr>
+<tr><td><code>set_tooltip_text</code> (every widget)</td><td><code>set_tooltip_i18n</code></td><td><code>WidgetI18nExt</code></td></tr>
+</tbody>
+</table>
+</div>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>let restart = Label::new_i18n(l10n(), "display-restart-hint");
+let drag = ToggleButton::with_label_i18n(l10n(), "move-drag");
+button.set_label_i18n(l10n(), if saved { "screenshot-saved" } else { "screenshot-failed" });
+button.set_tooltip_i18n(l10n(), "card-title");
+<span class="boring">}</span></code></pre>
+<p>Every method takes <code>loader: impl L10nLoader</code> and <code>id: impl HasL10nKey</code>
+— <code>l10n()</code>, <code>Rc&lt;L10n&gt;</code>, and wrappers pass as loader; literals,
+<code>String</code>, and typed key enums pass as id.</p>
+<p>Covered are the text entry points that repeat dozens of times per
+UI. What stays in <code>fl!</code> territory: interpolated args
+(<code>fl!(l10n(), "match-won", color = ...)</code>), struct fields like
+<code>title: Some(...)</code>, and text that is not a widget label at all.</p>
+<div style="break-before: page; page-break-before: always;"></div>
 <h1 id="fx"><a class="header" href="#fx">Fx</a></h1>
 <p><code>smearor-commons-fx</code> is a headless, serializable per-pixel effect
 library - the Rust analogue of Burn-My-Windows’ shader effects,
@@ -4273,7 +4479,7 @@ layer-shell layers (<code>Background</code>, <code>Bottom</code>, <code>Top</cod
 from CLI arguments (<code>FromStr</code>), deserializes from configuration files
 (<code>serde</code>) and converts into <code>gtk4_layer_shell::Layer</code> behind the
 <code>gtk4-layer-shell</code> feature. <code>ParseLayerError</code> reports unknown names.</p>
-<h2 id="whats-inside-5"><a class="header" href="#whats-inside-5">What’s inside</a></h2>
+<h2 id="whats-inside-6"><a class="header" href="#whats-inside-6">What’s inside</a></h2>
 <ul>
 <li><a href="#layers">Layers</a> — the four variants, strict <code>FromStr</code>
 vs. lenient <code>From&lt;&amp;str&gt;</code>, serde aliases, <code>ParseLayerError</code></li>
@@ -4465,7 +4671,7 @@ without it.</p>
 <p>Deterministic 2D rigid-body simulation for the table domain — pure
 <code>std</code>, headless and unit-tagged: a <code>World&lt;U&gt;</code> steps generational bodies
 through a fixed pipeline and reports typed contact events.</p>
-<h2 id="whats-inside-6"><a class="header" href="#whats-inside-6">What’s inside</a></h2>
+<h2 id="whats-inside-7"><a class="header" href="#whats-inside-7">What’s inside</a></h2>
 <ul>
 <li><a href="#bodies">Bodies</a> — <code>Body</code>, the <code>Mobility</code> kinds, the
 generational <code>BodyId</code> arena, rest state</li>
@@ -4977,7 +5183,7 @@ binary formats are exact regardless.</p>
 One shared <code>FrameRate</code> newtype, a throttle for render loops, a meter
 for what actually arrives, clocks for per-frame deltas and domain
 time, and a fixed-timestep accumulator for deterministic simulation.</p>
-<h2 id="whats-inside-7"><a class="header" href="#whats-inside-7">What’s inside</a></h2>
+<h2 id="whats-inside-8"><a class="header" href="#whats-inside-8">What’s inside</a></h2>
 <ul>
 <li><a href="#rates--limiting">Rates &amp; Limiting</a> — <code>FrameRate</code>, the
 <code>FrameLimiter</code> budget gate, <code>FrameMeter</code> + <code>FrameStats</code> and the
@@ -5150,7 +5356,7 @@ one <code>serde</code> dependency. Every daemon and app answers the same five
 questions the same way: <em>where is my config, my data, my state, my
 cache and my session runtime dir?</em> — resolved from the XDG
 environment with the spec’s fallbacks, keyed by an <code>AppName</code> newtype.</p>
-<h2 id="whats-inside-8"><a class="header" href="#whats-inside-8">What’s inside</a></h2>
+<h2 id="whats-inside-9"><a class="header" href="#whats-inside-9">What’s inside</a></h2>
 <ul>
 <li><a href="#directories">Directories</a> — <code>AppDirs</code>, the five base
 directories with their env vars and <code>~/</code> fallbacks, and the
@@ -5241,7 +5447,7 @@ the generic <strong>engine hub</strong> between engine and interfaces, the
 <strong>ephemeral auth token</strong>, <strong>systemd <code>sd_notify</code></strong>, <strong>tracing</strong> init and
 the <strong>shutdown-signal</strong> wait. <code>std</code> core — everything I/O-bound lives
 behind feature gates.</p>
-<h2 id="whats-inside-9"><a class="header" href="#whats-inside-9">What’s inside</a></h2>
+<h2 id="whats-inside-10"><a class="header" href="#whats-inside-10">What’s inside</a></h2>
 <ul>
 <li><a href="#runtime-hub">Runtime Hub</a> — <code>RuntimeHub</code>/<code>RuntimeHandle&lt;E, S, C&gt;</code>:
 broadcast domain events, watch snapshots, mpsc control commands,
