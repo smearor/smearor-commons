@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["Fbm","Gain","Lacunarity","Octaves","Seed","Simplex2D","Simplex2DFractal","Simplex3D","Simplex3DFractal"],"trait":["Field","Hash"]};
+window.SIDEBAR_ITEMS = {"enum":["MetricKind"],"struct":["Chebyshev","Euclidean","EuclideanSquared","Exponent","Fbm","Gain","Hybrid","Lacunarity","Manhattan","Minkowski","Octaves","Seed","Simplex2D","Simplex2DFractal","Simplex3D","Simplex3DFractal","Splitmix64","Worley2D","Worley3D"],"trait":["Field","Hash","Metric","Scalar"]};

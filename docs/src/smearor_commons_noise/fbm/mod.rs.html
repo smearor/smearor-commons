@@ -37,14 +37,14 @@
 <a href=#37 id=37 data-nosnippet>37</a>
 <a href=#38 id=38 data-nosnippet>38</a>    <span class="doccomment">/// Sums `field.at(p * frequency) * amplitude` over the octaves.
 <a href=#39 id=39 data-nosnippet>39</a>    /// `Octaves(0)` behaves as one octave - the field is always sampled.
-<a href=#40 id=40 data-nosnippet>40</a>    </span><span class="kw">pub fn </span>at&lt;P: Copy + Mul&lt;f64, Output = P&gt;&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, field: <span class="kw-2">&amp;</span><span class="kw">impl </span>Field&lt;P&gt;, p: P) -&gt; f64 {
-<a href=#41 id=41 data-nosnippet>41</a>        <span class="kw">let </span><span class="kw-2">mut </span>sum = <span class="number">0.0</span>;
-<a href=#42 id=42 data-nosnippet>42</a>        <span class="kw">let </span><span class="kw-2">mut </span>amplitude = <span class="number">1.0</span>;
-<a href=#43 id=43 data-nosnippet>43</a>        <span class="kw">let </span><span class="kw-2">mut </span>frequency = <span class="number">1.0</span>;
+<a href=#40 id=40 data-nosnippet>40</a>    </span><span class="kw">pub fn </span>at&lt;P: Copy + Mul&lt;T, Output = P&gt;, T: <span class="kw">crate</span>::Scalar&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, field: <span class="kw-2">&amp;</span><span class="kw">impl </span>Field&lt;P, T&gt;, p: P) -&gt; T {
+<a href=#41 id=41 data-nosnippet>41</a>        <span class="kw">let </span><span class="kw-2">mut </span>sum = T::ZERO;
+<a href=#42 id=42 data-nosnippet>42</a>        <span class="kw">let </span><span class="kw-2">mut </span>amplitude = T::ONE;
+<a href=#43 id=43 data-nosnippet>43</a>        <span class="kw">let </span><span class="kw-2">mut </span>frequency = T::ONE;
 <a href=#44 id=44 data-nosnippet>44</a>        <span class="kw">for _ in </span><span class="number">0</span>..<span class="self">self</span>.octaves.<span class="number">0</span>.max(<span class="number">1</span>) {
-<a href=#45 id=45 data-nosnippet>45</a>            sum += field.at(p * frequency) * amplitude;
-<a href=#46 id=46 data-nosnippet>46</a>            amplitude <span class="kw-2">*</span>= <span class="self">self</span>.gain.<span class="number">0</span>;
-<a href=#47 id=47 data-nosnippet>47</a>            frequency <span class="kw-2">*</span>= <span class="self">self</span>.lacunarity.<span class="number">0</span>;
+<a href=#45 id=45 data-nosnippet>45</a>            sum = sum + field.at(p * frequency) * amplitude;
+<a href=#46 id=46 data-nosnippet>46</a>            amplitude = amplitude * T::from_f64(<span class="self">self</span>.gain.<span class="number">0</span>);
+<a href=#47 id=47 data-nosnippet>47</a>            frequency = frequency * T::from_f64(<span class="self">self</span>.lacunarity.<span class="number">0</span>);
 <a href=#48 id=48 data-nosnippet>48</a>        }
 <a href=#49 id=49 data-nosnippet>49</a>        sum
 <a href=#50 id=50 data-nosnippet>50</a>    }
