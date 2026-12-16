@@ -5,10 +5,10 @@ use smearor_commons_geometry::QuarterTurn;
 use smearor_commons_geometry::Rect;
 use smearor_commons_geometry::RotationRad;
 use smearor_commons_geometry::Vec2;
-use std::fmt;
-use std::str::FromStr;
 #[cfg(feature = "i18n")]
 use smearor_commons_i18n::HasL10nKey;
+use std::fmt;
+use std::str::FromStr;
 
 /// One of the four edges of a rectangular surface - the technical
 /// seat vocabulary of tabletop layouts.

@@ -1,9 +1,9 @@
 use crate::ParseLayerError;
 use serde::Deserialize;
 use serde::Serialize;
-use std::str::FromStr;
 #[cfg(feature = "i18n")]
 use smearor_commons_i18n::HasL10nKey;
+use std::str::FromStr;
 
 /// The four layer-shell layers - the stacked order of surfaces from
 /// desktop background to overlay.
