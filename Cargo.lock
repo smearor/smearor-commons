@@ -3054,6 +3054,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "smearor-commons-input"
+version = "0.1.0"
+dependencies = [
+ "gtk4",
+ "smearor-commons-geometry",
+]
+
+[[package]]
 name = "smearor-commons-layer"
 version = "0.1.0"
 dependencies = [
