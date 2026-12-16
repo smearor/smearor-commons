@@ -10,12 +10,15 @@
 //! embedded-font extraction plus app-local fontconfig registration.
 
 mod glyph;
+mod group;
 #[cfg(feature = "fontconfig")]
 mod install;
 mod text;
 
 pub use glyph::centered_glyph;
 pub use glyph::glyph_fit_scale;
+pub use group::FontFamilyGroup;
+pub use group::group_families;
 #[cfg(feature = "fontconfig")]
 pub use install::install;
 #[cfg(feature = "fontconfig")]

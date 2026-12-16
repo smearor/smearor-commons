@@ -13,13 +13,19 @@ mod l10n;
 mod l10n_key;
 mod loader;
 
+#[cfg(feature = "gtk4")]
+pub use gtk::LabelI18nExt;
+#[cfg(feature = "gtk4")]
+pub use gtk::SetLabelI18nExt;
+#[cfg(feature = "gtk4")]
+pub use gtk::WidgetI18nExt;
+#[cfg(feature = "gtk4")]
+pub use gtk::WithLabelI18nExt;
 pub use l10n::L10n;
-pub use l10n_key::HasL10nKey;
 #[doc(hidden)]
 pub use l10n_key::__fl_key;
+pub use l10n_key::HasL10nKey;
 pub use loader::L10nLoader;
-#[cfg(feature = "gtk4")]
-pub use gtk::{LabelI18nExt, SetLabelI18nExt, WidgetI18nExt, WithLabelI18nExt};
 
 pub use fluent_bundle::FluentArgs;
 pub use unic_langid::LanguageIdentifier;
