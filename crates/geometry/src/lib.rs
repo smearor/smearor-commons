@@ -109,6 +109,7 @@ pub use sphere::Sphere;
 #[cfg(feature = "gtk4")]
 pub use transforms::CenteredTransform;
 pub use transforms::FitTransform;
+pub use transforms::QuarterTurnView;
 pub use transforms::RigidTransform;
 pub use transforms::SimilarityTransform;
 pub use triangle::Triangle;

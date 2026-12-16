@@ -306,12 +306,10 @@ mod tests {
         let frame = Rect::new(Vec2::<()>::new(0.0, 0.0), Vec2::new(200.0, 100.0));
         let cells = Grid::new(4, 2).partition(frame, 8);
         assert_eq!(cells.len(), 8);
-        assert_eq!(cells[0].0, vec![
-            Vec2::<()>::new(0.0, 0.0),
-            Vec2::new(50.0, 0.0),
-            Vec2::new(50.0, 50.0),
-            Vec2::new(0.0, 50.0),
-        ]);
+        assert_eq!(
+            cells[0].0,
+            vec![Vec2::<()>::new(0.0, 0.0), Vec2::new(50.0, 0.0), Vec2::new(50.0, 50.0), Vec2::new(0.0, 50.0),]
+        );
         assert_eq!(cells[4][0], Vec2::new(0.0, 50.0), "second row starts on the left");
     }
 
