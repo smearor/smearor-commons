@@ -14,7 +14,7 @@ description = "Tabletop layout primitives for the Smearor ecosystem: table sides
 noise = ["dep:smearor-commons-noise"]
 # transport / schema
 async-graphql = ["dep:async-graphql", "smearor-commons-geometry/async-graphql"]
-schemars = ["dep:schemars", "smearor-commons-geometry/schemars"]
+schemars = ["dep:schemars", "smearor-commons-geometry/schemars", "smearor-commons-noise?/schemars"]
 zbus = ["dep:zbus", "smearor-commons-geometry/zbus"]
 
 [dependencies]

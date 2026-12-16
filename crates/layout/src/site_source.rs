@@ -29,6 +29,7 @@ const GOLDEN_ANGLE: Degrees = Degrees(137.50776405003785);
 /// `Morph`) and seeded sampling requiring the `noise` feature
 /// (`JitteredGrid`, `BestCandidate`, `Weighted`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 pub enum SiteSource<U = ()> {
     /// An explicit site list - `items[i]` lands in `sites[i]`'s
     /// cell; at most `items.len()` sites are used per `arrange`.
@@ -36,6 +37,7 @@ pub enum SiteSource<U = ()> {
         /// The sites, index-mapped onto items. Serializes
         /// compactly as `[[x, y], ...]`.
         #[serde(with = "smearor_commons_geometry::serde_points")]
+        #[cfg_attr(feature = "schemars", schemars(with = "Vec<[f64; 2]>"))]
         sites: Vec<Vec2<U>>,
     },
     /// A `cols` × `rows` grid of sites materialized inside
@@ -559,5 +561,18 @@ mod tests {
             let mean = |sites: &[Vec2]| sites.iter().map(|s| s.distance_f64(&center)).sum::<f64>() / sites.len() as f64;
             assert!(mean(&radial.resolve(bounds(), 10)) < mean(&uniform.resolve(bounds(), 10)));
         }
+    }
+
+    #[cfg(feature = "schemars")]
+    #[test]
+    fn json_schema_matches_the_serde_shape() {
+        let schema = serde_json::to_value(schemars::schema_for!(SiteSource::<()>)).unwrap();
+        let text = schema.to_string();
+        for variant in ["Explicit", "HexGrid", "Halton", "FibonacciSpiral", "Ring", "Morph"] {
+            assert!(text.contains(variant), "missing variant {variant} in {text}");
+        }
+        // `sites` reports the compact `[[x, y], ...]` array shape,
+        // not Vec2's object shape.
+        assert!(text.contains("\"type\":\"array\""));
     }
 }

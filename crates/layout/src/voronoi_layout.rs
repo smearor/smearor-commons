@@ -33,6 +33,7 @@ use smearor_commons_noise::Seed;
 /// boundary cell (its side of the bisector reaches inside), which is
 /// fine.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 pub struct VoronoiLayout<U = ()> {
     /// Where the generating sites come from - an explicit list, a
     /// deterministic construction ([`SiteSource::HexGrid`],

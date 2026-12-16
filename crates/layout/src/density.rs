@@ -14,6 +14,7 @@ use crate::TableSide;
 /// All shapes are resolved against `bounds` at evaluation time, so a
 /// `Density` config is resolution- and unit-agnostic.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 pub enum Density {
     /// Flat `1.0` everywhere - equivalent to unweighted sampling.
     Uniform,
