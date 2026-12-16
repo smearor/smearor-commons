@@ -7,11 +7,11 @@
 
 use fontconfig_sys as fc;
 use std::ffi::CString;
-use std::path::Path;
-use tracing::warn;
 use std::fs::create_dir_all;
 use std::fs::metadata;
 use std::fs::write;
+use std::path::Path;
+use tracing::warn;
 
 /// Extracts the `(name, bytes)` fonts into `dir` and registers
 /// each file with fontconfig - the family then resolves for
