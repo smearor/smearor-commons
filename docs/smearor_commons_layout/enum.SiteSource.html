@@ -5,7 +5,7 @@
     JitteredGrid {
         cols: <a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.usize.html">usize</a>,
         rows: <a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.usize.html">usize</a>,
-        seed: <a class="struct" href="../smearor_commons_noise/seed/struct.Seed.html" title="struct smearor_commons_noise::seed::Seed">Seed</a>,
+        seed: Seed,
         jitter: <a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.f64.html">f64</a>,
     },
     HexGrid {
@@ -17,7 +17,7 @@
     BestCandidate {
         count: <a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.usize.html">usize</a>,
         attempts: <a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.usize.html">usize</a>,
-        seed: <a class="struct" href="../smearor_commons_noise/seed/struct.Seed.html" title="struct smearor_commons_noise::seed::Seed">Seed</a>,
+        seed: Seed,
     },
     FibonacciSpiral {
         count: <a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.usize.html">usize</a>,
@@ -31,7 +31,7 @@
     Weighted {
         count: <a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.usize.html">usize</a>,
         attempts: <a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.usize.html">usize</a>,
-        seed: <a class="struct" href="../smearor_commons_noise/seed/struct.Seed.html" title="struct smearor_commons_noise::seed::Seed">Seed</a>,
+        seed: Seed,
         density: <a class="enum" href="enum.Density.html" title="enum smearor_commons_layout::Density">Density</a>,
     },
     Morph {
@@ -59,7 +59,7 @@ by at most <code>jitter</code> × half a cell, deterministic for a given
 organic offset. Requires the <code>noise</code> feature.</p>
 </div><div class="sub-variant" id="variant.JitteredGrid.fields"><h4>Fields</h4><div class="sub-variant-field"><span id="variant.JitteredGrid.field.cols" class="section-header"><a href="#variant.JitteredGrid.field.cols" class="anchor field">§</a><code>cols: <a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.usize.html">usize</a></code></span><div class="docblock"><p>Grid columns.</p>
 </div></div><div class="sub-variant-field"><span id="variant.JitteredGrid.field.rows" class="section-header"><a href="#variant.JitteredGrid.field.rows" class="anchor field">§</a><code>rows: <a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.usize.html">usize</a></code></span><div class="docblock"><p>Grid rows.</p>
-</div></div><div class="sub-variant-field"><span id="variant.JitteredGrid.field.seed" class="section-header"><a href="#variant.JitteredGrid.field.seed" class="anchor field">§</a><code>seed: <a class="struct" href="../smearor_commons_noise/seed/struct.Seed.html" title="struct smearor_commons_noise::seed::Seed">Seed</a></code></span><div class="docblock"><p>Seed for the deterministic jitter.</p>
+</div></div><div class="sub-variant-field"><span id="variant.JitteredGrid.field.seed" class="section-header"><a href="#variant.JitteredGrid.field.seed" class="anchor field">§</a><code>seed: Seed</code></span><div class="docblock"><p>Seed for the deterministic jitter.</p>
 </div></div><div class="sub-variant-field"><span id="variant.JitteredGrid.field.jitter" class="section-header"><a href="#variant.JitteredGrid.field.jitter" class="anchor field">§</a><code>jitter: <a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.f64.html">f64</a></code></span><div class="docblock"><p>Jitter amplitude in half-cells (<code>0.0</code> = rigid grid,
 <code>1.0</code> = up to half a cell per axis, beyond that sites
 may cross into neighboring cells).</p>
@@ -86,7 +86,7 @@ Requires the <code>noise</code> feature.</p>
 </div><div class="sub-variant" id="variant.BestCandidate.fields"><h4>Fields</h4><div class="sub-variant-field"><span id="variant.BestCandidate.field.count" class="section-header"><a href="#variant.BestCandidate.field.count" class="anchor field">§</a><code>count: <a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.usize.html">usize</a></code></span><div class="docblock"><p>How many sites to place.</p>
 </div></div><div class="sub-variant-field"><span id="variant.BestCandidate.field.attempts" class="section-header"><a href="#variant.BestCandidate.field.attempts" class="anchor field">§</a><code>attempts: <a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.usize.html">usize</a></code></span><div class="docblock"><p>Candidates drawn per site - more attempts mean a more
 even, more disc-like distribution.</p>
-</div></div><div class="sub-variant-field"><span id="variant.BestCandidate.field.seed" class="section-header"><a href="#variant.BestCandidate.field.seed" class="anchor field">§</a><code>seed: <a class="struct" href="../smearor_commons_noise/seed/struct.Seed.html" title="struct smearor_commons_noise::seed::Seed">Seed</a></code></span><div class="docblock"><p>Seed for the deterministic candidate stream.</p>
+</div></div><div class="sub-variant-field"><span id="variant.BestCandidate.field.seed" class="section-header"><a href="#variant.BestCandidate.field.seed" class="anchor field">§</a><code>seed: Seed</code></span><div class="docblock"><p>Seed for the deterministic candidate stream.</p>
 </div></div></div><section id="variant.FibonacciSpiral" class="variant"><a href="#variant.FibonacciSpiral" class="anchor">§</a><h3 class="code-header">FibonacciSpiral</h3></section><div class="docblock"><p>A phyllotaxis (sunflower) spiral centered in <code>bounds</code>: site
 <code>i</code> sits at radius ∝ √i at angle <code>i × golden_angle</code>. Dense,
 organic, rotationally symmetric - e.g. photo-collage and
@@ -108,7 +108,7 @@ sites cluster where the density is high. Requires the
 <code>noise</code> feature.</p>
 </div><div class="sub-variant" id="variant.Weighted.fields"><h4>Fields</h4><div class="sub-variant-field"><span id="variant.Weighted.field.count" class="section-header"><a href="#variant.Weighted.field.count" class="anchor field">§</a><code>count: <a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.usize.html">usize</a></code></span><div class="docblock"><p>How many sites to place.</p>
 </div></div><div class="sub-variant-field"><span id="variant.Weighted.field.attempts" class="section-header"><a href="#variant.Weighted.field.attempts" class="anchor field">§</a><code>attempts: <a class="primitive" href="https://doc.rust-lang.org/1.100.1/std/primitive.usize.html">usize</a></code></span><div class="docblock"><p>Candidates drawn per site.</p>
-</div></div><div class="sub-variant-field"><span id="variant.Weighted.field.seed" class="section-header"><a href="#variant.Weighted.field.seed" class="anchor field">§</a><code>seed: <a class="struct" href="../smearor_commons_noise/seed/struct.Seed.html" title="struct smearor_commons_noise::seed::Seed">Seed</a></code></span><div class="docblock"><p>Seed for the deterministic candidate stream.</p>
+</div></div><div class="sub-variant-field"><span id="variant.Weighted.field.seed" class="section-header"><a href="#variant.Weighted.field.seed" class="anchor field">§</a><code>seed: Seed</code></span><div class="docblock"><p>Seed for the deterministic candidate stream.</p>
 </div></div><div class="sub-variant-field"><span id="variant.Weighted.field.density" class="section-header"><a href="#variant.Weighted.field.density" class="anchor field">§</a><code>density: <a class="enum" href="enum.Density.html" title="enum smearor_commons_layout::Density">Density</a></code></span><div class="docblock"><p>The density field steering the clustering.</p>
 </div></div></div><section id="variant.Morph" class="variant"><a href="#variant.Morph" class="anchor">§</a><h3 class="code-header">Morph</h3></section><div class="docblock"><p>An index-wise linear morph between two resolved sources:
 site <code>i</code> lerps from <code>from</code>’s <code>i</code>-th site (<code>t = 0</code>) towards
