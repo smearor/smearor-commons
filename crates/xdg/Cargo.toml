@@ -14,8 +14,11 @@ default = []
 # persisted settings files
 serde_json = ["dep:serde_json", "dep:tracing"]
 toml = ["dep:toml", "dep:tracing"]
+# xdg-user-dirs resolution (`AppDirs::pictures_dir`)
+glib = ["dep:glib"]
 
 [dependencies]
+glib = { workspace = true, optional = true }
 serde.workspace = true
 serde_json = { workspace = true, optional = true }
 toml = { workspace = true, optional = true }

@@ -14,13 +14,18 @@ description = "Pixel and graphics buffer types for the Smearor ecosystem: format
 image = ["dep:image", "dep:imagesize"]
 # cairo = ["dep:cairo-rs"]
 gtk4 = ["dep:gtk4"]
+# F12-style widget capture -> ~/Pictures/<app>/*.png on a worker thread
+screenshot = ["gtk4", "image", "dep:async-channel", "dep:smearor-commons-xdg", "smearor-commons-xdg/glib", "dep:tracing"]
 # smithay = ["dep:smithay"]
 
 [dependencies]
+async-channel = { workspace = true, optional = true }
 gtk4 = { workspace = true, optional = true }
 image = { workspace = true, optional = true }
 imagesize = { workspace = true, optional = true }
 smearor-commons-color.workspace = true
 smearor-commons-geometry.workspace = true
+smearor-commons-xdg = { workspace = true, optional = true }
 serde.workspace = true
 thiserror.workspace = true
+tracing = { workspace = true, optional = true }

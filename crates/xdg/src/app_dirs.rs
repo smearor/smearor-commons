@@ -77,6 +77,27 @@ impl AppDirs {
         self.runtime_dir().map(|dir| dir.join(file))
     }
 
+    /// `XDG_PICTURES_DIR/<app>` from the xdg-user-dirs spec
+    /// (`~/.config/user-dirs.dirs`) - where F12 screenshots and image
+    /// exports land. `None` when the platform reports no pictures
+    /// directory; `config_dir()` is the usual caller fallback.
+    #[cfg(feature = "glib")]
+    pub fn pictures_dir(&self) -> Option<PathBuf> {
+        glib::user_special_dir(glib::UserDirectory::Pictures).map(|dir| dir.join(self.app.as_str()))
+    }
+
+    /// `pictures_dir()` with the degradation chain folded in:
+    /// `~/Pictures/<app>` on desktops, `config_dir()` where the
+    /// platform reports no pictures dir, `$TMPDIR/<app>` as the last
+    /// resort. The canonical "where user-visible files land" answer -
+    /// callers that want to distinguish the cases use `pictures_dir()`.
+    #[cfg(feature = "glib")]
+    pub fn pictures_dir_or_default(&self) -> PathBuf {
+        self.pictures_dir()
+            .or_else(|| self.config_dir())
+            .unwrap_or_else(|| std::env::temp_dir().join(self.app.as_str()))
+    }
+
     /// `$XDG_CONFIG_HOME`, falling back to `~/.config` - the root shared
     /// by all apps, e.g. for `systemd/user` unit files.
     pub fn config_root() -> Option<PathBuf> {

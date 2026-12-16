@@ -21,6 +21,8 @@ mod metadata;
 mod pixel_buffer;
 mod recycled_pixels;
 mod sampling;
+#[cfg(feature = "screenshot")]
+pub mod screenshot;
 mod spare_entry;
 mod spare_pool;
 mod stride;

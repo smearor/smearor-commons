@@ -39,6 +39,7 @@ fluent-langneg = "0.13"
 toml = "1.2"
 unic-langid = "0.9"
 tracing = "0.1"
+async-channel = "2"
 yeslogic-fontconfig-sys = "6"
 # daemon support (optional, feature-gated)
 tokio = { version = "1", default-features = false }
