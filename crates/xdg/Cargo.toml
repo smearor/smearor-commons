@@ -11,7 +11,13 @@ description = "XDG base-directory resolution for the Smearor ecosystem: per-app 
 
 [features]
 default = []
+# persisted settings files
+serde_json = ["dep:serde_json", "dep:tracing"]
+toml = ["dep:toml", "dep:tracing"]
 
 [dependencies]
 serde.workspace = true
+serde_json = { workspace = true, optional = true }
+toml = { workspace = true, optional = true }
+tracing = { workspace = true, optional = true }
 
