@@ -1,2 +1,2 @@
-window.ALL_CRATES = ["smearor_commons_animation","smearor_commons_buffer","smearor_commons_color","smearor_commons_daemon","smearor_commons_drawing","smearor_commons_font","smearor_commons_fx","smearor_commons_geometry","smearor_commons_input","smearor_commons_layer","smearor_commons_layout","smearor_commons_noise","smearor_commons_physics","smearor_commons_timing","smearor_commons_xdg"];
-//{"start":21,"fragment_lengths":[27,25,24,25,26,23,21,27,24,24,25,24,26,25,22]}
+window.ALL_CRATES = ["smearor_commons_animation","smearor_commons_buffer","smearor_commons_color","smearor_commons_daemon","smearor_commons_drawing","smearor_commons_font","smearor_commons_fx","smearor_commons_geometry","smearor_commons_i18n","smearor_commons_input","smearor_commons_layer","smearor_commons_layout","smearor_commons_noise","smearor_commons_physics","smearor_commons_timing","smearor_commons_xdg"];
+//{"start":21,"fragment_lengths":[27,25,24,25,26,23,21,27,23,24,24,25,24,26,25,22]}

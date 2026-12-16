@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"macro":[["fl",1],["l10n_catalog",1],["l10n_keys",1]],"struct":["FluentArgs","L10n","LanguageIdentifier"],"trait":["HasL10nKey","L10nLoader","LabelI18nExt","SetLabelI18nExt","WidgetI18nExt","WithLabelI18nExt"]};
