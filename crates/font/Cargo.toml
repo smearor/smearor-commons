@@ -9,8 +9,15 @@ repository.workspace = true
 homepage.workspace = true
 description = "Font metric utilities for the Smearor ecosystem: glyph scale fitting, bounds centering and text truncation on ab_glyph fonts."
 
+[features]
+default = []
+# ui / backend bridges
+fontconfig = ["dep:yeslogic-fontconfig-sys", "dep:tracing"]
+
 [dependencies]
 ab_glyph.workspace = true
 serde.workspace = true
 smearor-commons-geometry = { workspace = true, features = ["ab_glyph"] }
 thiserror.workspace = true
+tracing = { workspace = true, optional = true }
+yeslogic-fontconfig-sys = { workspace = true, optional = true }

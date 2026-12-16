@@ -5,10 +5,19 @@
 //! expressed in `smearor_commons_geometry` units ([`Pixels`], [`Vec2`],
 //! [`Rect`]). These are the pure computations — font loading and caching
 //! policy stay with the consumer.
+//!
+//! The `fontconfig` feature adds [`install`]/[`install_dir`]:
+//! embedded-font extraction plus app-local fontconfig registration.
 
 mod glyph;
+#[cfg(feature = "fontconfig")]
+mod install;
 mod text;
 
 pub use glyph::centered_glyph;
 pub use glyph::glyph_fit_scale;
+#[cfg(feature = "fontconfig")]
+pub use install::install;
+#[cfg(feature = "fontconfig")]
+pub use install::install_dir;
 pub use text::truncate_text_to_width;
