@@ -2,6 +2,8 @@ use crate::ParseLayerError;
 use serde::Deserialize;
 use serde::Serialize;
 use std::str::FromStr;
+#[cfg(feature = "i18n")]
+use smearor_commons_i18n::HasL10nKey;
 
 /// The four layer-shell layers - the stacked order of surfaces from
 /// desktop background to overlay.
@@ -51,6 +53,18 @@ impl From<&str> for SmearorLayer {
     /// feeds a CLI argument and must not fail.
     fn from(s: &str) -> Self {
         s.parse().unwrap_or_default()
+    }
+}
+
+#[cfg(feature = "i18n")]
+impl HasL10nKey for SmearorLayer {
+    fn l10n_key(&self) -> &str {
+        match self {
+            Self::Overlay => "layer-overlay",
+            Self::Top => "layer-top",
+            Self::Bottom => "layer-bottom",
+            Self::Background => "layer-background",
+        }
     }
 }
 

@@ -12,6 +12,8 @@ description = "Tabletop layout primitives for the Smearor ecosystem: table sides
 [features]
 # deterministic site generation
 noise = ["dep:smearor-commons-noise"]
+# i18n keys on table-side vocabulary
+i18n = ["dep:smearor-commons-i18n"]
 # transport / schema
 async-graphql = ["dep:async-graphql", "smearor-commons-geometry/async-graphql"]
 schemars = ["dep:schemars", "smearor-commons-geometry/schemars", "smearor-commons-noise?/schemars"]
@@ -21,6 +23,7 @@ zbus = ["dep:zbus", "smearor-commons-geometry/zbus"]
 serde.workspace = true
 smearor-commons-animation.workspace = true
 smearor-commons-geometry.workspace = true
+smearor-commons-i18n = { workspace = true, optional = true }
 thiserror.workspace = true
 async-graphql = { workspace = true, optional = true }
 schemars = { workspace = true, optional = true }

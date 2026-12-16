@@ -7,6 +7,8 @@ use smearor_commons_geometry::RotationRad;
 use smearor_commons_geometry::Vec2;
 use std::fmt;
 use std::str::FromStr;
+#[cfg(feature = "i18n")]
+use smearor_commons_i18n::HasL10nKey;
 
 /// One of the four edges of a rectangular surface - the technical
 /// seat vocabulary of tabletop layouts.
@@ -189,6 +191,18 @@ impl FromStr for TableSide {
             "top" => Ok(Self::Top),
             "right" => Ok(Self::Right),
             _ => Err(format!("invalid table side '{s}' - use bottom, left, top or right")),
+        }
+    }
+}
+
+#[cfg(feature = "i18n")]
+impl HasL10nKey for TableSide {
+    fn l10n_key(&self) -> &str {
+        match self {
+            Self::Bottom => "side-bottom",
+            Self::Left => "side-left",
+            Self::Top => "side-top",
+            Self::Right => "side-right",
         }
     }
 }
