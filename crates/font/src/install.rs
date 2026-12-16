@@ -6,6 +6,8 @@
 //! falls back to the theme font.
 
 use fontconfig_sys as fc;
+use smearor_commons_xdg::AppDirs;
+use smearor_commons_xdg::AppName;
 use std::ffi::CString;
 use std::fs::create_dir_all;
 use std::fs::metadata;
@@ -37,6 +39,14 @@ pub fn install(dir: &Path, fonts: &[(&str, &[u8])]) {
             warn!(%name, "fontconfig refused the font");
         }
     }
+}
+
+/// Extracts the `(name, bytes)` fonts into the app's font cache
+/// (`~/.cache/<app>/fonts`, see [`AppDirs::cache_dir_or_default`])
+/// and registers each file with fontconfig - the usual entry point;
+/// [`install`] takes an explicit `dir` for nonstandard layouts.
+pub fn install_app(app: impl Into<AppName>, fonts: &[(&str, &[u8])]) {
+    install(&AppDirs::new(app.into()).cache_dir_or_default().join("fonts"), fonts);
 }
 
 /// Registers an on-disk font `dir` with fontconfig - the bundled-

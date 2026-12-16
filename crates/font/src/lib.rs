@@ -21,6 +21,7 @@ pub use group::FontFamilyGroup;
 pub use group::group_families;
 #[cfg(feature = "fontconfig")]
 pub use install::install;
+pub use install::install_app;
 #[cfg(feature = "fontconfig")]
 pub use install::install_dir;
 pub use text::truncate_text_to_width;

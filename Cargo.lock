@@ -3141,6 +3141,7 @@ dependencies = [
  "ab_glyph",
  "serde",
  "smearor-commons-geometry",
+ "smearor-commons-xdg",
  "thiserror 2.0.21",
  "tracing",
  "yeslogic-fontconfig-sys",

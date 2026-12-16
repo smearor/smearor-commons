@@ -12,12 +12,13 @@ description = "Font metric utilities for the Smearor ecosystem: glyph scale fitt
 [features]
 default = []
 # ui / backend bridges
-fontconfig = ["dep:yeslogic-fontconfig-sys", "dep:tracing"]
+fontconfig = ["dep:yeslogic-fontconfig-sys", "dep:smearor-commons-xdg", "dep:tracing"]
 
 [dependencies]
 ab_glyph.workspace = true
 serde.workspace = true
 smearor-commons-geometry = { workspace = true, features = ["ab_glyph"] }
+smearor-commons-xdg = { workspace = true, optional = true }
 thiserror.workspace = true
 tracing = { workspace = true, optional = true }
 yeslogic-fontconfig-sys = { workspace = true, optional = true }
