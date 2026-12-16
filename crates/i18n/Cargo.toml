@@ -1,0 +1,19 @@
+[package]
+name = "smearor-commons-i18n"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Fluent localization for the Smearor ecosystem: `L10n` negotiates the process locale, loads an embedded `(code, ftl)` catalog with first-entry fallback and serves id lookups — the shape every app's `l10n.rs`/`i18n.rs` copied."
+
+[features]
+gtk4 = ["dep:gtk4"]
+
+[dependencies]
+fluent-bundle.workspace = true
+fluent-langneg.workspace = true
+unic-langid.workspace = true
+gtk4 = { workspace = true, optional = true }
