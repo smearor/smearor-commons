@@ -58,7 +58,7 @@ impl<M: Metric> Worley2D<M> {
     /// `f2 - f1`, `f1`-normalized - near zero exactly on the cell
     /// borders: the crack and caustic-edge pattern.
     pub fn f2_minus_f1<T: Scalar>(&self, p: Vec2<(), T>) -> T {
-        let (f1, f2, _) = self.search(p);
+        let (f1, f2, ..) = self.search(p);
         (f2 - f1) / self.metric.max_f1_2d()
     }
 
@@ -69,13 +69,23 @@ impl<M: Metric> Worley2D<M> {
         self.search(p).2
     }
 
+    /// The winning cell's lattice coordinates (pre-jitter) - the
+    /// identity behind [`Self::cell`]'s id: `p` lies in this cell's
+    /// Voronoi region. Consumers hashing the winner into their own
+    /// channel semantics (shard ids, layer ids) start here.
+    pub fn winner<T: Scalar>(&self, p: Vec2<(), T>) -> Vec2<(), T> {
+        self.search(p).3
+    }
+
     /// One scan of the 3x3 cell neighborhood around `p`: nearest
-    /// distance, second-nearest distance and the winning cell's id.
-    fn search<T: Scalar>(&self, p: Vec2<(), T>) -> (T, T, T) {
+    /// distance, second-nearest distance, the winning cell's id and
+    /// the winning cell's lattice coordinates.
+    fn search<T: Scalar>(&self, p: Vec2<(), T>) -> (T, T, T, Vec2<(), T>) {
         let base = Vec2::<(), T>::new(p.x.floor(), p.y.floor());
         let mut f1 = T::MAX;
         let mut f2 = T::MAX;
         let mut cell = T::ZERO;
+        let mut winner = Vec2::<(), T>::new(T::ZERO, T::ZERO);
         for y in [-1.0, 0.0, 1.0] {
             for x in [-1.0, 0.0, 1.0] {
                 let neighbor = base + Vec2::<(), T>::new(T::from_f64(x), T::from_f64(y));
@@ -85,12 +95,13 @@ impl<M: Metric> Worley2D<M> {
                     f2 = f1;
                     f1 = distance;
                     cell = neighbor.hash();
+                    winner = neighbor;
                 } else if distance < f2 {
                     f2 = distance;
                 }
             }
         }
-        (f1, f2, cell)
+        (f1, f2, cell, winner)
     }
 }
 
@@ -184,6 +195,20 @@ mod tests {
             }
         }
         assert!(ids.len() > 1, "cells should not all share one id");
+    }
+
+    #[test]
+    fn winner_is_the_lattice_cell_behind_the_id() {
+        let worley = Worley2D::new(Euclidean);
+        for i in -10..10 {
+            for j in -10..10 {
+                let p = Vec2::<()>::new(i as f64 + 0.37, j as f64 + 0.73);
+                let winner = worley.winner(p);
+                assert_eq!(winner.x, winner.x.floor(), "lattice coordinates are integral");
+                assert_eq!(winner.y, winner.y.floor());
+                assert_eq!(worley.cell(p), Hash::<f64>::hash(&winner), "cell id hashes the winning cell");
+            }
+        }
     }
 
     #[test]

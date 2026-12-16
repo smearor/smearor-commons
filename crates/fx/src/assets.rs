@@ -9,9 +9,11 @@
 use smearor_commons_buffer::BufferView;
 use smearor_commons_buffer::Rgba;
 use smearor_commons_geometry::Vec2;
+use smearor_commons_noise::EuclideanSquared;
 use smearor_commons_noise::Field;
 use smearor_commons_noise::Hash;
 use smearor_commons_noise::Simplex2DFractal;
+use smearor_commons_noise::Worley2D;
 
 /// Optional auxiliary textures an effect may sample - BMW's image
 /// resources as a typed channel. `None` selects the effect's
@@ -39,25 +41,13 @@ pub(crate) mod procedural {
 
     /// Voronoi F1 helper: nearest jittered site wins, `r`/`g` are two
     /// independent site hashes - the shared base of BMW's `dust.png`
-    /// and `shards.png`.
+    /// and `shards.png`. The 3x3 nearest-site scan is exactly
+    /// [`Worley2D<EuclideanSquared>`]'s, so this delegates to it and
+    /// only keeps the effect-specific two-channel hashing of the
+    /// winning lattice cell.
     fn voronoi_rg(uv: Vec2<()>, cells: f64) -> (f64, f64) {
         let p = Vec2::<()>::new(uv.x * cells, uv.y * cells);
-        let base = Vec2::<()>::new(p.x.floor(), p.y.floor());
-        let mut best = f64::INFINITY;
-        let mut best_id = Vec2::<()>::new(0.0, 0.0);
-        for j in -1..=1 {
-            for i in -1..=1 {
-                let cell = Vec2::<()>::new(base.x + i as f64, base.y + j as f64);
-                let site = cell + Hash::<Vec2<()>>::hash(&cell);
-                let dx = p.x - site.x;
-                let dy = p.y - site.y;
-                let d = dx * dx + dy * dy;
-                if d < best {
-                    best = d;
-                    best_id = cell;
-                }
-            }
-        }
+        let best_id = Worley2D::<EuclideanSquared>::default().winner(p);
         (Hash::<f64>::hash(&best_id), Hash::<f64>::hash(&(best_id + Vec2::<()>::new(19.19, 47.47))))
     }
 

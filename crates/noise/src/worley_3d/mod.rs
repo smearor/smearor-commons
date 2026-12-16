@@ -55,7 +55,7 @@ impl<M: Metric> Worley3D<M> {
     /// `f2 - f1`, `f1`-normalized - near zero exactly on the cell
     /// borders: the crack and caustic-edge pattern.
     pub fn f2_minus_f1<T: Scalar>(&self, p: Vec3<(), T>) -> T {
-        let (f1, f2, _) = self.search(p);
+        let (f1, f2, ..) = self.search(p);
         (f2 - f1) / self.metric.max_f1_3d()
     }
 
@@ -66,13 +66,22 @@ impl<M: Metric> Worley3D<M> {
         self.search(p).2
     }
 
+    /// The winning cell's lattice coordinates (pre-jitter) - the
+    /// identity behind [`Self::cell`]'s id: `p` lies in this cell's
+    /// Voronoi region.
+    pub fn winner<T: Scalar>(&self, p: Vec3<(), T>) -> Vec3<(), T> {
+        self.search(p).3
+    }
+
     /// One scan of the 3x3x3 cell neighborhood around `p`: nearest
-    /// distance, second-nearest distance and the winning cell's id.
-    fn search<T: Scalar>(&self, p: Vec3<(), T>) -> (T, T, T) {
+    /// distance, second-nearest distance, the winning cell's id and
+    /// the winning cell's lattice coordinates.
+    fn search<T: Scalar>(&self, p: Vec3<(), T>) -> (T, T, T, Vec3<(), T>) {
         let base = Vec3::<(), T>::new(p.x.floor(), p.y.floor(), p.z.floor());
         let mut f1 = T::MAX;
         let mut f2 = T::MAX;
         let mut cell = T::ZERO;
+        let mut winner = Vec3::<(), T>::new(T::ZERO, T::ZERO, T::ZERO);
         for z in [-1.0, 0.0, 1.0] {
             for y in [-1.0, 0.0, 1.0] {
                 for x in [-1.0, 0.0, 1.0] {
@@ -83,13 +92,14 @@ impl<M: Metric> Worley3D<M> {
                         f2 = f1;
                         f1 = distance;
                         cell = neighbor.hash();
+                        winner = neighbor;
                     } else if distance < f2 {
                         f2 = distance;
                     }
                 }
             }
         }
-        (f1, f2, cell)
+        (f1, f2, cell, winner)
     }
 }
 

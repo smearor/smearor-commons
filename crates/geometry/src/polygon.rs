@@ -177,6 +177,46 @@ impl<U: Copy> Polygon<U> {
         }
         Some(Polygon::new(clipped))
     }
+
+    /// The ring without redundant vertices: every vertex sitting on
+    /// the straight line through its two neighbors (within a
+    /// `1e-9`-relative tolerance), or duplicated at one, is removed
+    /// - `a---b---c` with `b` on segment `ac` collapses to `a---c`.
+    ///
+    /// Clipping pipelines produce such vertices: `clip` inserts
+    /// bisector crossings in the middle of an edge, so a Voronoi
+    /// cell carries collinear runs where its boundary follows a
+    /// bounds edge. The shape is unchanged - only redundant ring
+    /// points go. Strict consumers (a convex collider requiring
+    /// every turn non-zero) call this before validating.
+    ///
+    /// Runs to a fixpoint: removing one vertex can align the next
+    /// turn, so the scan repeats until nothing more drops. A ring
+    /// below four vertices is returned untouched.
+    pub fn without_collinear(&self) -> Polygon<U> {
+        if self.0.len() < 4 {
+            return self.clone();
+        }
+        let mut ring = self.0.clone();
+        let mut removed = true;
+        while removed && ring.len() > 3 {
+            removed = false;
+            for i in 0..ring.len() {
+                let previous = ring[(i + ring.len() - 1) % ring.len()];
+                let next = ring[(i + 1) % ring.len()];
+                let first = ring[i] - previous;
+                let second = next - ring[i];
+                let scale = first.magnitude_f64() * second.magnitude_f64();
+                let straight = scale < f64::EPSILON || (first.cross::<f64>(&second).abs() <= 1e-9 * scale && first.dot::<f64>(&second) > 0.0);
+                if straight {
+                    ring.remove(i);
+                    removed = true;
+                    break;
+                }
+            }
+        }
+        Polygon::new(ring)
+    }
 }
 
 impl<U> Polygon<U>
@@ -479,6 +519,35 @@ mod tests {
         let point = square().deepest_point_avoiding(&avoid).unwrap_or_else(|| panic!("room remains"));
         assert!(square().contains(&point));
         assert!(!avoid[0].contains(&point), "the caption dodges the park");
+    }
+
+    #[test]
+    fn without_collinear_drops_mid_edge_points() {
+        // A square with redundant midpoints on two edges.
+        let polygon = Polygon::new(vec![
+            Vec2::<()>::new(0.0, 0.0),
+            Vec2::new(4.0, 0.0),
+            Vec2::new(8.0, 0.0),
+            Vec2::new(8.0, 8.0),
+            Vec2::new(4.0, 8.0),
+            Vec2::new(0.0, 8.0),
+        ]);
+        let clean = polygon.without_collinear();
+        assert_eq!(clean.0, vec![Vec2::new(0.0, 0.0), Vec2::new(8.0, 0.0), Vec2::new(8.0, 8.0), Vec2::new(0.0, 8.0)]);
+    }
+
+    #[test]
+    fn without_collinear_keeps_concave_turns() {
+        // An L-shape stays six-vertexed - only straight runs drop.
+        let polygon = Polygon::new(vec![
+            Vec2::<()>::new(0.0, 0.0),
+            Vec2::new(4.0, 0.0),
+            Vec2::new(4.0, 2.0),
+            Vec2::new(2.0, 2.0),
+            Vec2::new(2.0, 4.0),
+            Vec2::new(0.0, 4.0),
+        ]);
+        assert_eq!(polygon.without_collinear().len(), 6);
     }
 
     #[test]

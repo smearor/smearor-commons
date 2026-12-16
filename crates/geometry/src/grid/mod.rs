@@ -8,10 +8,11 @@
 
 mod cell;
 mod col;
-mod partition;
+#[allow(clippy::module_inception)]
+mod grid;
 mod row;
 
 pub use cell::Cell;
 pub use col::Col;
-pub use partition::Grid;
+pub use grid::Grid;
 pub use row::Row;

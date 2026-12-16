@@ -5,6 +5,8 @@ use crate::Placement;
 use crate::SiteSource;
 use serde::Deserialize;
 use serde::Serialize;
+use smearor_commons_geometry::Partition;
+use smearor_commons_geometry::Polygon;
 use smearor_commons_geometry::Rect;
 use smearor_commons_geometry::Site;
 use smearor_commons_geometry::VoronoiDiagram;
@@ -83,6 +85,15 @@ impl<U: Copy> VoronoiLayout<U> {
     /// draw it to show the partition behind the placed items.
     pub fn diagram(&self, bounds: Rect<U>, count: usize) -> VoronoiDiagram<U> {
         VoronoiDiagram::new(self.source.resolve(bounds, count), bounds).relaxed(self.relax_iterations)
+    }
+}
+
+impl<U: Copy> Partition<U> for VoronoiLayout<U> {
+    /// The (relaxed) diagram's cell polygons - the partition borders
+    /// behind the placed items, shared with `Grid` and other
+    /// [`Partition`] implementations for drawing or hit-testing.
+    fn partition(&self, bounds: Rect<U>, count: usize) -> Vec<Polygon<U>> {
+        self.diagram(bounds, count).cells.iter().map(|cell| cell.polygon.clone()).collect()
     }
 }
 
@@ -264,6 +275,19 @@ mod tests {
             let json = serde_json::to_string(&layout).unwrap_or_else(|_| panic!("serializes"));
             let parsed: VoronoiLayout<Pixels> = serde_json::from_str(&json).unwrap_or_else(|_| panic!("deserializes"));
             assert_eq!(parsed, layout);
+        }
+    }
+
+    #[test]
+    fn partition_returns_the_cell_polygons() {
+        // The Partition trait exposes the same cells `diagram`
+        // carries - uniform with `Grid::partition` for consumers
+        // drawing or hit-testing the tiling.
+        let layout = layout(&[(100.0, 150.0), (300.0, 150.0), (200.0, 250.0)]);
+        let cells = layout.partition(bounds(), 3);
+        assert_eq!(cells.len(), 3);
+        for (i, polygon) in cells.iter().enumerate() {
+            assert_eq!(*polygon, layout.diagram(bounds(), 3).cells[i].polygon);
         }
     }
 }

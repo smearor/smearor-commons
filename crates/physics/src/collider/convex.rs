@@ -7,6 +7,7 @@ use serde::Deserialize;
 use serde::Serialize;
 use smearor_commons_geometry::Polygon;
 use smearor_commons_geometry::RotationRad;
+use smearor_commons_geometry::Triangle;
 use smearor_commons_geometry::Vec2;
 
 /// A strictly convex polygon collider centered on the body pose —
@@ -77,5 +78,66 @@ impl<U> Clone for Convex<U> {
 impl<U> PartialEq for Convex<U> {
     fn eq(&self, other: &Self) -> bool {
         self.vertices == other.vertices
+    }
+}
+
+impl<U: Copy> TryFrom<Polygon<U>> for Convex<U> {
+    type Error = PhysicsError;
+
+    /// A collider adopting a polygon's ring — redundant collinear
+    /// vertices are dropped first ([`Polygon::without_collinear`]:
+    /// clipping pipelines leave them mid-edge), then the strict
+    /// [`Convex::new`] validation applies. A Voronoi cell (convex by
+    /// construction) passes; a concave ring reports
+    /// [`PhysicsError::NonConvexCollider`].
+    fn try_from(vertices: Polygon<U>) -> Result<Self, Self::Error> {
+        Self::new(vertices.without_collinear().0)
+    }
+}
+
+impl<U: Copy> TryFrom<Triangle<U>> for Convex<U> {
+    type Error = PhysicsError;
+
+    /// A collider for a Delaunay shard triangle — degenerate
+    /// (collinear) triangles report [`PhysicsError::DegenerateCollider`].
+    fn try_from(triangle: Triangle<U>) -> Result<Self, Self::Error> {
+        Self::try_from(triangle.to_polygon())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use smearor_commons_geometry::Rect;
+    use smearor_commons_geometry::VoronoiDiagram;
+
+    #[test]
+    fn voronoi_cells_convert_into_convex_colliders() {
+        // A 2x2 site grid partitions the rect into four convex
+        // cells - every cell converts.
+        let bounds = Rect::<()>::new(Vec2::new(0.0, 0.0), Vec2::new(100.0, 100.0));
+        let sites = vec![Vec2::new(25.0, 25.0), Vec2::new(75.0, 25.0), Vec2::new(25.0, 75.0), Vec2::new(75.0, 75.0)];
+        for cell in &VoronoiDiagram::new(sites, bounds).cells {
+            Convex::try_from(cell.polygon.clone()).expect("voronoi cells are convex");
+        }
+    }
+
+    #[test]
+    fn concave_polygon_is_rejected() {
+        let concave = Polygon::new(vec![
+            Vec2::<()>::new(0.0, 0.0),
+            Vec2::new(4.0, 0.0),
+            Vec2::new(4.0, 4.0),
+            Vec2::new(2.0, 2.0),
+            Vec2::new(0.0, 4.0),
+        ]);
+        assert!(matches!(Convex::try_from(concave), Err(PhysicsError::NonConvexCollider)));
+    }
+
+    #[test]
+    fn triangle_converts_into_a_three_vertex_collider() {
+        let triangle = Triangle::new(Vec2::<()>::new(0.0, 0.0), Vec2::new(4.0, 0.0), Vec2::new(0.0, 4.0));
+        let convex = Convex::try_from(triangle).expect("non-degenerate triangle");
+        assert_eq!(convex.vertices.len(), 3);
     }
 }

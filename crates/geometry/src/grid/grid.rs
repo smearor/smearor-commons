@@ -13,6 +13,8 @@
 
 use crate::Cell;
 use crate::Col;
+use crate::Partition;
+use crate::Polygon;
 use crate::QuarterTurn;
 use crate::Rect;
 use crate::Row;
@@ -163,11 +165,24 @@ impl Grid {
     }
 }
 
+impl<U: Copy> Partition<U> for Grid {
+    /// The first `count` row-major cells as corner rings - adjacent
+    /// cells share bit-identical boundaries ([`Grid::rect_within`]
+    /// anchors both edges at `bounds.min`).
+    fn partition(&self, bounds: Rect<U>, count: usize) -> Vec<Polygon<U>> {
+        (0..count.min(u32::MAX as usize) as u32)
+            .filter_map(|index| self.cell(index))
+            .map(|cell| Polygon::new(self.rect_within(cell, bounds).corners().into_iter().collect()))
+            .collect()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::Grid;
     use crate::Cell;
     use crate::Col;
+    use crate::Partition;
     use crate::QuarterTurn;
     use crate::Rect;
     use crate::Row;
@@ -284,5 +299,36 @@ mod tests {
         assert_eq!(grid.rotated(QuarterTurn::Deg270), Grid::new(3, 4));
         assert_eq!(grid.rotated(QuarterTurn::Deg180), grid);
         assert_eq!(grid.rotated(QuarterTurn::Deg0), grid);
+    }
+
+    #[test]
+    fn partition_row_major_into_rect_rings() {
+        let frame = Rect::new(Vec2::<()>::new(0.0, 0.0), Vec2::new(200.0, 100.0));
+        let cells = Grid::new(4, 2).partition(frame, 8);
+        assert_eq!(cells.len(), 8);
+        assert_eq!(cells[0].0, vec![
+            Vec2::<()>::new(0.0, 0.0),
+            Vec2::new(50.0, 0.0),
+            Vec2::new(50.0, 50.0),
+            Vec2::new(0.0, 50.0),
+        ]);
+        assert_eq!(cells[4][0], Vec2::new(0.0, 50.0), "second row starts on the left");
+    }
+
+    #[test]
+    fn partition_truncates_count_and_capacity_caps() {
+        let frame = Rect::new(Vec2::<()>::new(0.0, 0.0), Vec2::new(200.0, 100.0));
+        let grid = Grid::new(2, 2);
+        assert_eq!(grid.partition(frame, 3).len(), 3, "truncates");
+        assert_eq!(grid.partition(frame, 99).len(), 4, "grid capacity caps");
+    }
+
+    #[test]
+    fn partition_adjacent_cells_share_identical_boundaries() {
+        let frame = Rect::new(Vec2::<()>::new(0.0, 0.0), Vec2::new(200.0, 100.0));
+        let cells = Grid::new(2, 1).partition(frame, 2);
+        // Cell 0's right edge equals cell 1's left edge bit-for-bit.
+        assert_eq!(cells[0][1].x, cells[1][0].x);
+        assert_eq!(cells[0][2].x, cells[1][3].x);
     }
 }
