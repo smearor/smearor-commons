@@ -52,6 +52,35 @@ impl<U> Polygon<U> {
 }
 
 impl<U: Copy> Polygon<U> {
+    /// Andrew's monotone chain: the counterclockwise convex hull of
+    /// the unordered point set `points` - fewer than 3 points or a
+    /// collinear set returns them unclosed, duplicates drop out.
+    pub fn convex_hull(points: &[Vec2<U>]) -> Self {
+        let mut sorted = points.to_vec();
+        sorted.sort_by(|a, b| a.x.total_cmp(&b.x).then(a.y.total_cmp(&b.y)));
+        sorted.dedup();
+        if sorted.len() < 3 {
+            return Self::new(sorted);
+        }
+        let cross = |o: Vec2<U>, a: Vec2<U>, b: Vec2<U>| (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+        let mut hull: Vec<Vec2<U>> = Vec::with_capacity(sorted.len() * 2);
+        for &point in &sorted {
+            while hull.len() >= 2 && cross(hull[hull.len() - 2], hull[hull.len() - 1], point) <= 0.0 {
+                hull.pop();
+            }
+            hull.push(point);
+        }
+        let lower_len = hull.len();
+        for &point in sorted.iter().rev().skip(1) {
+            while hull.len() > lower_len && cross(hull[hull.len() - 2], hull[hull.len() - 1], point) <= 0.0 {
+                hull.pop();
+            }
+            hull.push(point);
+        }
+        hull.pop();
+        Self::new(hull)
+    }
+
     /// The ring's edge segments - the last vertex connects back
     /// to the first.
     pub fn segments(&self) -> impl Iterator<Item = Segment<U>> + '_ {
@@ -579,5 +608,36 @@ mod tests {
         let chord = square().chord(&Vec2::new(5.0, 5.0), &Vec2::new(1.0, 0.0));
         assert_eq!(chord, Some(Segment::new(Vec2::new(0.0, 5.0), Vec2::new(10.0, 5.0))));
         assert_eq!(square().chord(&Vec2::new(20.0, 5.0), &Vec2::new(1.0, 0.0)), None);
+    }
+
+    #[test]
+    fn convex_hull_wraps_unordered_points() {
+        // Interior and edge points drop; the four corners form a
+        // counterclockwise ring regardless of input order.
+        let points = [
+            Vec2::<()>::new(10.0, 10.0),
+            Vec2::new(5.0, 5.0),
+            Vec2::new(0.0, 0.0),
+            Vec2::new(5.0, 0.0),
+            Vec2::new(10.0, 0.0),
+            Vec2::new(0.0, 10.0),
+        ];
+        let hull = Polygon::convex_hull(&points);
+        assert_eq!(hull.0, vec![Vec2::new(0.0, 0.0), Vec2::new(10.0, 0.0), Vec2::new(10.0, 10.0), Vec2::new(0.0, 10.0)]);
+        assert!(hull.is_simple());
+    }
+
+    #[test]
+    fn convex_hull_dedups_points() {
+        let points = [Vec2::<()>::new(0.0, 0.0), Vec2::new(1.0, 0.0), Vec2::new(0.0, 0.0), Vec2::new(0.5, 1.0)];
+        assert_eq!(Polygon::convex_hull(&points).len(), 3);
+    }
+
+    #[test]
+    fn convex_hull_returns_degenerate_sets_unclosed() {
+        let pair = [Vec2::<()>::new(0.0, 0.0), Vec2::new(1.0, 0.0)];
+        assert_eq!(Polygon::convex_hull(&pair).len(), 2);
+        let collinear = [Vec2::<()>::new(0.0, 0.0), Vec2::new(1.0, 0.0), Vec2::new(2.0, 0.0), Vec2::new(3.0, 0.0)];
+        assert_eq!(Polygon::convex_hull(&collinear).len(), 2);
     }
 }
