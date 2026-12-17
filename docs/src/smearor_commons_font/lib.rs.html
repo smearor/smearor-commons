@@ -6,26 +6,24 @@
 <a href=#6 id=6 data-nosnippet>6</a>//! [`Rect`]). These are the pure computations — font loading and caching
 <a href=#7 id=7 data-nosnippet>7</a>//! policy stay with the consumer.
 <a href=#8 id=8 data-nosnippet>8</a>//!
-<a href=#9 id=9 data-nosnippet>9</a>//! The `fontconfig` feature adds [`install`]/[`install_dir`]:
-<a href=#10 id=10 data-nosnippet>10</a>//! embedded-font extraction plus app-local fontconfig registration.
-<a href=#11 id=11 data-nosnippet>11</a>
-<a href=#12 id=12 data-nosnippet>12</a></span><span class="kw">mod </span>embedded_font;
-<a href=#13 id=13 data-nosnippet>13</a><span class="kw">mod </span>glyph;
-<a href=#14 id=14 data-nosnippet>14</a><span class="kw">mod </span>group;
-<a href=#15 id=15 data-nosnippet>15</a><span class="attr">#[cfg(feature = <span class="string">"fontconfig"</span>)]
-<a href=#16 id=16 data-nosnippet>16</a></span><span class="kw">mod </span>install;
-<a href=#17 id=17 data-nosnippet>17</a><span class="kw">mod </span>text;
-<a href=#18 id=18 data-nosnippet>18</a>
-<a href=#19 id=19 data-nosnippet>19</a><span class="kw">pub use </span>embedded_font::EmbeddedFont;
-<a href=#20 id=20 data-nosnippet>20</a><span class="kw">pub use </span>glyph::centered_glyph;
-<a href=#21 id=21 data-nosnippet>21</a><span class="kw">pub use </span>glyph::glyph_fit_scale;
-<a href=#22 id=22 data-nosnippet>22</a><span class="kw">pub use </span>group::FontFamilyGroup;
-<a href=#23 id=23 data-nosnippet>23</a><span class="kw">pub use </span>group::group_families;
-<a href=#24 id=24 data-nosnippet>24</a><span class="attr">#[cfg(feature = <span class="string">"fontconfig"</span>)]
-<a href=#25 id=25 data-nosnippet>25</a></span><span class="kw">pub use </span>install::install;
+<a href=#9 id=9 data-nosnippet>9</a>//! The `fontconfig` feature adds [`EmbeddedFonts::install`]/
+<a href=#10 id=10 data-nosnippet>10</a>//! [`EmbeddedFonts::install_app`]/[`install_dir`]: embedded-font
+<a href=#11 id=11 data-nosnippet>11</a>//! extraction plus app-local fontconfig registration.
+<a href=#12 id=12 data-nosnippet>12</a>
+<a href=#13 id=13 data-nosnippet>13</a></span><span class="kw">mod </span>embedded_font;
+<a href=#14 id=14 data-nosnippet>14</a><span class="kw">mod </span>glyph;
+<a href=#15 id=15 data-nosnippet>15</a><span class="kw">mod </span>group;
+<a href=#16 id=16 data-nosnippet>16</a><span class="attr">#[cfg(feature = <span class="string">"fontconfig"</span>)]
+<a href=#17 id=17 data-nosnippet>17</a></span><span class="kw">mod </span>install;
+<a href=#18 id=18 data-nosnippet>18</a><span class="kw">mod </span>text;
+<a href=#19 id=19 data-nosnippet>19</a>
+<a href=#20 id=20 data-nosnippet>20</a><span class="kw">pub use </span>embedded_font::EmbeddedFont;
+<a href=#21 id=21 data-nosnippet>21</a><span class="kw">pub use </span>embedded_font::EmbeddedFonts;
+<a href=#22 id=22 data-nosnippet>22</a><span class="kw">pub use </span>glyph::centered_glyph;
+<a href=#23 id=23 data-nosnippet>23</a><span class="kw">pub use </span>glyph::glyph_fit_scale;
+<a href=#24 id=24 data-nosnippet>24</a><span class="kw">pub use </span>group::FontFamilyGroup;
+<a href=#25 id=25 data-nosnippet>25</a><span class="kw">pub use </span>group::group_families;
 <a href=#26 id=26 data-nosnippet>26</a><span class="attr">#[cfg(feature = <span class="string">"fontconfig"</span>)]
-<a href=#27 id=27 data-nosnippet>27</a></span><span class="kw">pub use </span>install::install_app;
-<a href=#28 id=28 data-nosnippet>28</a><span class="attr">#[cfg(feature = <span class="string">"fontconfig"</span>)]
-<a href=#29 id=29 data-nosnippet>29</a></span><span class="kw">pub use </span>install::install_dir;
-<a href=#30 id=30 data-nosnippet>30</a><span class="kw">pub use </span>text::truncate_text_to_width;
+<a href=#27 id=27 data-nosnippet>27</a></span><span class="kw">pub use </span>install::install_dir;
+<a href=#28 id=28 data-nosnippet>28</a><span class="kw">pub use </span>text::truncate_text_to_width;
 </code></pre></div></section></main></body></html>
