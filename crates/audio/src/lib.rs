@@ -21,6 +21,8 @@
 #[cfg(any(feature = "rodio", feature = "xmrs"))]
 pub(crate) const SAMPLE_RATE: u32 = 44_100;
 
+#[cfg(feature = "toml")]
+mod chord;
 #[cfg(feature = "rodio")]
 mod cue;
 #[cfg(feature = "rodio")]
@@ -31,13 +33,25 @@ mod hum;
 mod mod_source;
 #[cfg(feature = "xmrs")]
 mod module;
+#[cfg(feature = "toml")]
+mod note;
+#[cfg(feature = "toml")]
+mod param;
+#[cfg(feature = "toml")]
+mod score;
 #[cfg(feature = "rodio")]
 mod sink;
+#[cfg(feature = "toml")]
+mod sound;
 #[cfg(feature = "rodio")]
 mod tone;
+#[cfg(feature = "toml")]
+mod voice;
 #[cfg(feature = "rodio")]
 mod wave;
 
+#[cfg(feature = "toml")]
+pub use chord::Chord;
 #[cfg(feature = "rodio")]
 pub use cue::Cue;
 #[cfg(feature = "rodio")]
@@ -48,10 +62,20 @@ pub use hum::Hum;
 pub use mod_source::ModSource;
 #[cfg(feature = "xmrs")]
 pub use module::decode_module;
+#[cfg(feature = "toml")]
+pub use note::Note;
+#[cfg(feature = "toml")]
+pub use param::Param;
+#[cfg(feature = "toml")]
+pub use score::Score;
 #[cfg(feature = "rodio")]
 pub use sink::AudioSink;
+#[cfg(feature = "toml")]
+pub use sound::Sound;
 #[cfg(feature = "rodio")]
 pub use tone::Tone;
+#[cfg(feature = "toml")]
+pub use voice::Voice;
 #[cfg(feature = "rodio")]
 pub use wave::Wave;
 #[cfg(feature = "xmrs")]

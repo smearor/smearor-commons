@@ -15,9 +15,14 @@ default = []
 rodio = ["dep:rodio", "dep:tracing"]
 # tracker-module playback via xmrsplayer (implies `rodio`)
 xmrs = ["rodio", "dep:xmrs", "dep:xmrsplayer"]
+# declarative sound specs (`*.toml` scores, `Param` variation, `Sound`/`Voice` loader; implies `rodio`)
+toml = ["rodio", "dep:serde", "dep:toml", "dep:smearor-commons-noise"]
 
 [dependencies]
 rodio = { workspace = true, optional = true }
 tracing = { workspace = true, optional = true }
+serde = { workspace = true, optional = true }
+toml = { workspace = true, optional = true }
+smearor-commons-noise = { workspace = true, optional = true }
 xmrs = { workspace = true, optional = true }
 xmrsplayer = { workspace = true, optional = true }

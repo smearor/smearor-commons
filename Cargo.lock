@@ -3499,6 +3499,9 @@ name = "smearor-commons-audio"
 version = "0.1.0"
 dependencies = [
  "rodio",
+ "serde",
+ "smearor-commons-noise",
+ "toml",
  "tracing",
  "xmrs",
  "xmrsplayer",

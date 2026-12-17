@@ -17,6 +17,12 @@ use tracing::warn;
 pub struct Cue(Buffered<Decoder<Box<dyn ReadSeek>>>);
 
 impl Cue {
+    /// Wraps an already-buffered decoder - `Sound`'s lookup shares
+    /// the same decode path.
+    pub(crate) fn from_buffered(buffered: Buffered<Decoder<Box<dyn ReadSeek>>>) -> Self {
+        Self(buffered)
+    }
+
     /// Decodes `assets/name` - the file wins over the `embedded`
     /// sample of the same name; missing files yield `None`, so
     /// the caller falls back to a synthesized voice.
