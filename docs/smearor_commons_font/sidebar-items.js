@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["centered_glyph","glyph_fit_scale","group_families","install","install_app","install_dir","truncate_text_to_width"],"struct":["FontFamilyGroup"]};
+window.SIDEBAR_ITEMS = {"fn":["centered_glyph","glyph_fit_scale","group_families","install","install_app","install_dir","truncate_text_to_width"],"struct":["EmbeddedFont","FontFamilyGroup"]};
