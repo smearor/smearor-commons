@@ -5,6 +5,7 @@
 //! config. Every step fails soft - without the family the text
 //! falls back to the theme font.
 
+use crate::EmbeddedFont;
 use fontconfig_sys as fc;
 use smearor_commons_xdg::AppDirs;
 use smearor_commons_xdg::AppName;
@@ -15,37 +16,37 @@ use std::fs::write;
 use std::path::Path;
 use tracing::warn;
 
-/// Extracts the `(name, bytes)` fonts into `dir` and registers
+/// Extracts the `fonts` into `dir` and registers
 /// each file with fontconfig - the family then resolves for
 /// cairo's toy text API and for Pango widgets.
 ///
 /// `dir` is the app's font cache (e.g. `AppDirs::cache_dir` joined
 /// with `fonts`); it is created when missing. Files already on
 /// disk are only rewritten when their size no longer matches.
-pub fn install(dir: &Path, fonts: &[(&str, &[u8])]) {
+pub fn install(dir: &Path, fonts: &[EmbeddedFont]) {
     if let Err(error) = create_dir_all(dir) {
         warn!(%error, dir = %dir.display(), "font cache dir unavailable - text falls back to the theme font");
         return;
     }
     let Some(config) = current_config() else { return };
-    for (name, bytes) in fonts {
-        let path = dir.join(name);
-        let stale = metadata(&path).map(|meta| meta.len() != bytes.len() as u64).unwrap_or(true);
-        if stale && let Err(error) = write(&path, bytes) {
-            warn!(%error, %name, "font extraction failed");
+    for font in fonts {
+        let path = dir.join(font.name);
+        let stale = metadata(&path).map(|meta| meta.len() != font.bytes.len() as u64).unwrap_or(true);
+        if stale && let Err(error) = write(&path, font.bytes) {
+            warn!(%error, name = %font.name, "font extraction failed");
             continue;
         }
         if !add_file(config, &path) {
-            warn!(%name, "fontconfig refused the font");
+            warn!(name = %font.name, "fontconfig refused the font");
         }
     }
 }
 
-/// Extracts the `(name, bytes)` fonts into the app's font cache
+/// Extracts the `fonts` into the app's font cache
 /// (`~/.cache/<app>/fonts`, see [`AppDirs::cache_dir_or_default`])
 /// and registers each file with fontconfig - the usual entry point;
 /// [`install`] takes an explicit `dir` for nonstandard layouts.
-pub fn install_app(app: impl Into<AppName>, fonts: &[(&str, &[u8])]) {
+pub fn install_app(app: impl Into<AppName>, fonts: &[EmbeddedFont]) {
     install(&AppDirs::new(app.into()).cache_dir_or_default().join("fonts"), fonts);
 }
 
