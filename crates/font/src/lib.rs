@@ -6,8 +6,9 @@
 //! [`Rect`]). These are the pure computations — font loading and caching
 //! policy stay with the consumer.
 //!
-//! The `fontconfig` feature adds [`install`]/[`install_dir`]:
-//! embedded-font extraction plus app-local fontconfig registration.
+//! The `fontconfig` feature adds [`EmbeddedFonts::install`]/
+//! [`EmbeddedFonts::install_app`]/[`install_dir`]: embedded-font
+//! extraction plus app-local fontconfig registration.
 
 mod embedded_font;
 mod glyph;
@@ -17,14 +18,11 @@ mod install;
 mod text;
 
 pub use embedded_font::EmbeddedFont;
+pub use embedded_font::EmbeddedFonts;
 pub use glyph::centered_glyph;
 pub use glyph::glyph_fit_scale;
 pub use group::FontFamilyGroup;
 pub use group::group_families;
-#[cfg(feature = "fontconfig")]
-pub use install::install;
-#[cfg(feature = "fontconfig")]
-pub use install::install_app;
 #[cfg(feature = "fontconfig")]
 pub use install::install_dir;
 pub use text::truncate_text_to_width;

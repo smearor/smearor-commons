@@ -9,3 +9,29 @@ pub struct EmbeddedFont {
     /// The font file contents (`include_bytes!` form).
     pub bytes: &'static [u8],
 }
+
+/// A bundled set of [`EmbeddedFont`]s - the `&'static` table shape
+/// font crates like `metropolis` hand out as constants. Derefs to
+/// the underlying slice.
+#[derive(Debug, Clone, Copy)]
+pub struct EmbeddedFonts(&'static [EmbeddedFont]);
+
+impl EmbeddedFonts {
+    /// Wraps a static font table.
+    pub const fn new(fonts: &'static [EmbeddedFont]) -> Self {
+        Self(fonts)
+    }
+}
+
+impl From<&'static [EmbeddedFont]> for EmbeddedFonts {
+    fn from(fonts: &'static [EmbeddedFont]) -> Self {
+        Self::new(fonts)
+    }
+}
+
+impl std::ops::Deref for EmbeddedFonts {
+    type Target = [EmbeddedFont];
+    fn deref(&self) -> &Self::Target {
+        self.0
+    }
+}
