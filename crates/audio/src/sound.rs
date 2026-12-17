@@ -1,5 +1,6 @@
 use crate::AudioSink;
 use crate::Cue;
+use crate::Gain;
 use crate::Score;
 use crate::Voice;
 use crate::cue::ReadSeek;
@@ -78,10 +79,10 @@ impl Sound {
 
     /// Plays the voice on `sink`'s stream at `gain` - samples get
     /// the gain straight, scores get it post-mix.
-    pub fn play(&self, sink: &AudioSink, gain: f32) {
+    pub fn play(&self, sink: &AudioSink, gain: Gain) {
         match &self.voice {
-            Voice::Sample(cue) => sink.mixer().add(cue.clone().amplify(gain)),
-            Voice::Score(score) => sink.mixer().add(score.chord(&mut self.rng.borrow_mut()).amplify(gain)),
+            Voice::Sample(cue) => sink.mixer().add(cue.clone().amplify(gain.get())),
+            Voice::Score(score) => sink.mixer().add(score.chord(&mut self.rng.borrow_mut()).amplify(gain.get())),
         }
     }
 

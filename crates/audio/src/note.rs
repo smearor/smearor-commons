@@ -1,5 +1,7 @@
+use crate::Gain;
 use crate::Hertz;
 use crate::Param;
+use crate::PitchFactor;
 use crate::Tone;
 use crate::Wave;
 use serde::Deserialize;
@@ -28,27 +30,29 @@ pub struct Note {
     /// Silence before the note, in milliseconds - default `0`.
     #[serde(default)]
     pub delay_ms: f64,
-    /// The pitch-slide rate (square voice only) - default `0`.
+    /// The pitch-slide rate (`exp(-slide*t)` over the burst) -
+    /// default `0`.
     #[serde(default)]
     pub slide: Param,
     /// The note's level inside the mix - default `1.0`.
     #[serde(default = "full_gain")]
-    pub gain: f32,
+    pub gain: Gain,
 }
 
 impl Note {
     /// The synthesized voice for this play - `Param` ranges are
-    /// sampled now.
-    pub fn tone(&self, rng: &mut Splitmix64) -> Tone {
-        let frequency = Hertz::new(self.freq.sample(rng));
+    /// sampled now and `transpose` scales the pitch (a game
+    /// pitch-ladder like a ghost chain's `1.25^step`).
+    pub fn tone(&self, rng: &mut Splitmix64, transpose: PitchFactor) -> Tone {
+        let frequency = Hertz::new(self.freq.sample(rng) * transpose.get());
         let tone = match self.wave {
             Wave::Sine => Tone::new(frequency, ms(self.length_ms), ms(self.decay_ms)),
-            Wave::Square => Tone::chip(frequency, ms(self.length_ms), ms(self.decay_ms), self.slide.sample(rng)),
+            Wave::Square => Tone::chip(frequency, ms(self.length_ms), ms(self.decay_ms), 0.0),
         };
-        tone.delayed(ms(self.delay_ms))
+        tone.sliding(self.slide.sample(rng)).delayed(ms(self.delay_ms))
     }
 }
 
-fn full_gain() -> f32 {
-    1.0
+fn full_gain() -> Gain {
+    Gain::ONE
 }

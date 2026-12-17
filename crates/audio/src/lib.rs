@@ -25,6 +25,8 @@ pub(crate) const SAMPLE_RATE: u32 = 44_100;
 mod chord;
 #[cfg(feature = "rodio")]
 mod cue;
+#[cfg(feature = "toml")]
+mod gain;
 #[cfg(feature = "rodio")]
 mod hertz;
 #[cfg(feature = "rodio")]
@@ -37,6 +39,8 @@ mod module;
 mod note;
 #[cfg(feature = "toml")]
 mod param;
+#[cfg(feature = "toml")]
+mod pitch_factor;
 #[cfg(feature = "toml")]
 mod score;
 #[cfg(feature = "rodio")]
@@ -54,6 +58,8 @@ mod wave;
 pub use chord::Chord;
 #[cfg(feature = "rodio")]
 pub use cue::Cue;
+#[cfg(feature = "toml")]
+pub use gain::Gain;
 #[cfg(feature = "rodio")]
 pub use hertz::Hertz;
 #[cfg(feature = "rodio")]
@@ -66,6 +72,8 @@ pub use module::decode_module;
 pub use note::Note;
 #[cfg(feature = "toml")]
 pub use param::Param;
+#[cfg(feature = "toml")]
+pub use pitch_factor::PitchFactor;
 #[cfg(feature = "toml")]
 pub use score::Score;
 #[cfg(feature = "rodio")]

@@ -58,6 +58,14 @@ impl Tone {
         }
     }
 
+    /// Sets the pitch-slide rate - the frequency decays
+    /// `exp(-slide*t)` over the burst, `0.0` holds the pitch.
+    /// Works on both waves: sine slides are the deflate voice.
+    pub fn sliding(mut self, slide: f32) -> Self {
+        self.slide = slide;
+        self
+    }
+
     /// The same tone starting `delay` later - chime notes chain
     /// through this.
     pub fn delayed(mut self, delay: Duration) -> Self {

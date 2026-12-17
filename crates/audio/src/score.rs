@@ -1,8 +1,12 @@
 use crate::Chord;
+use crate::Gain;
 use crate::Note;
+use crate::PitchFactor;
 use rodio::Source;
 use serde::Deserialize;
 use smearor_commons_noise::Splitmix64;
+use std::path::Path;
+use std::str::from_utf8;
 
 /// A synthesized sound score - the `*.toml` spec twin of a
 /// `Tone`-mix chain: a list of [`Note`]s rendered in parallel,
@@ -33,7 +37,7 @@ pub struct Score {
     pub description: Option<String>,
     /// The whole score's level - default `1.0`.
     #[serde(default = "full_gain")]
-    pub gain: f32,
+    pub gain: Gain,
     /// The notes played in parallel.
     pub notes: Vec<Note>,
 }
@@ -50,15 +54,40 @@ impl Score {
         }
     }
 
+    /// Loads `name.toml` - the assets-dir file wins over the
+    /// `embedded` variant; an unreadable or malformed file falls
+    /// back to embedded, malformed embedded spec yields `None`.
+    pub fn load(assets: Option<&Path>, name: &str, embedded: &[(&'static str, &'static [u8])]) -> Option<Self> {
+        let file = format!("{name}.toml");
+        if let Some(path) = assets.map(|dir| dir.join(&file))
+            && path.exists()
+            && let Ok(source) = std::fs::read_to_string(&path)
+            && let Some(score) = Self::from_toml(&source, &path.display().to_string())
+        {
+            return Some(score);
+        }
+        embedded
+            .iter()
+            .find(|(n, _)| *n == file)
+            .and_then(|&(_, bytes)| from_utf8(bytes).ok().and_then(|source| Self::from_toml(source, &file)))
+    }
+
     /// The playable source for this play - notes rendered with
     /// freshly sampled `Param`s, each carrying its folded gain.
     pub fn chord(&self, rng: &mut Splitmix64) -> Chord {
-        Chord::new(self.notes.iter().map(|note| note.tone(rng).amplify(note.gain * self.gain)).collect())
+        self.chord_transposed(rng, PitchFactor::ONE)
     }
-}
 
-fn full_gain() -> f32 {
-    1.0
+    /// [`Score::chord`] with every note's pitch multiplied by
+    /// `transpose` - the runtime hook for game pitch ladders.
+    pub fn chord_transposed(&self, rng: &mut Splitmix64, transpose: PitchFactor) -> Chord {
+        Chord::new(
+            self.notes
+                .iter()
+                .map(|note| note.tone(rng, transpose).amplify(note.gain.get() * self.gain.get()))
+                .collect(),
+        )
+    }
 }
 
 #[cfg(test)]
@@ -105,4 +134,8 @@ mod tests {
         chord.by_ref().count();
         assert!(chord.next().is_none(), "score terminates after the last delayed note");
     }
+}
+
+fn full_gain() -> Gain {
+    Gain::ONE
 }
