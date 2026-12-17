@@ -115,7 +115,7 @@ mod tests {
     fn spec_parses_metadata_and_notes() {
         let score = Score::from_toml(SPEC, "test").expect("valid spec parses");
         assert_eq!(score.name.as_deref(), Some("check"));
-        assert_eq!(score.gain, 0.5);
+        assert_eq!(score.gain.get(), 0.5);
         assert_eq!(score.notes.len(), 2);
         assert_eq!(score.notes[1].delay_ms, 110.0);
     }
