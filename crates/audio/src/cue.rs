@@ -1,7 +1,8 @@
+use rodio::ChannelCount;
 use rodio::Decoder;
+use rodio::SampleRate;
 use rodio::Source;
 use rodio::source::Buffered;
-use rodio::{ChannelCount, SampleRate};
 use std::fs::File;
 use std::io::BufReader;
 use std::io::Cursor;
