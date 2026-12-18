@@ -12,7 +12,7 @@ description = "Shared rendering vocabulary for the Smearor ecosystem: icons, tex
 [features]
 cairo = ["dep:cairo-rs", "smearor-commons-color/cairo"]
 png = ["dep:png"]
-gtk4 = ["cairo", "dep:gtk4", "smearor-commons-buffer/gtk4", "smearor-commons-geometry/gtk4"]
+gtk4 = ["cairo", "dep:gtk4", "smearor-commons-buffer/gtk4", "smearor-commons-color/gtk4", "smearor-commons-geometry/gtk4"]
 rayon = ["dep:rayon"]
 
 [dependencies]
