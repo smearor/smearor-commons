@@ -103,9 +103,9 @@ fn gamut_points() -> Vec<GamutPoint> {
 fn cube_corners() -> [Vec3; 8] {
     [
         lab_to_vec(Lab::from(Color::<u8>::new(0, 0, 0))),
-        lab_to_vec(Lab::from(Color::<u8>::new(255, 0, 0))),
-        lab_to_vec(Lab::from(Color::<u8>::new(0, 255, 0))),
-        lab_to_vec(Lab::from(Color::<u8>::new(0, 0, 255))),
+        lab_to_vec(Lab::from(Color::<u8>::RED)),
+        lab_to_vec(Lab::from(Color::<u8>::GREEN)),
+        lab_to_vec(Lab::from(Color::<u8>::BLUE)),
         lab_to_vec(Lab::from(Color::<u8>::new(255, 255, 0))),
         lab_to_vec(Lab::from(Color::<u8>::new(255, 0, 255))),
         lab_to_vec(Lab::from(Color::<u8>::new(0, 255, 255))),
