@@ -72,16 +72,16 @@ mod tests {
     /// The spline anchors exactly at the end points.
     #[test]
     fn the_spline_passes_through_its_endpoints() {
-        let spline = CatmullRom::new([Vec2::<()>::new(0.0, 0.0), Vec2::<()>::new(1.0, 1.0), Vec2::<()>::new(2.0, 0.0)]);
+        let spline = CatmullRom::new([Vec2::<()>::new(0.0, 0.0), Vec2::<()>::new(1.0, 1.0), Vec2::<()>::x_axis(2.0)]);
         assert_eq!(spline.value_at(Fraction::ZERO), Vec2::<()>::new(0.0, 0.0));
-        assert_eq!(spline.value_at(Fraction::ONE), Vec2::<()>::new(2.0, 0.0));
+        assert_eq!(spline.value_at(Fraction::ONE), Vec2::<()>::x_axis(2.0));
     }
 
     /// Interior control points lie on the curve - that is what
     /// sets Catmull-Rom apart from bezier paths.
     #[test]
     fn interior_points_lie_on_the_curve() {
-        let spline = CatmullRom::new([Vec2::<()>::new(0.0, 0.0), Vec2::<()>::new(1.0, 1.0), Vec2::<()>::new(2.0, 0.0)]);
+        let spline = CatmullRom::new([Vec2::<()>::new(0.0, 0.0), Vec2::<()>::new(1.0, 1.0), Vec2::<()>::x_axis(2.0)]);
         assert_eq!(spline.value_at(Fraction::HALF), Vec2::<()>::new(1.0, 1.0));
     }
 }
