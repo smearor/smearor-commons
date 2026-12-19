@@ -475,7 +475,7 @@ mod tests {
 
     fn bounds() -> Rect<Pixels> {
         Rect {
-            min: Vec2::new(0.0, 0.0),
+            min: Vec2::ZERO,
             size: Vec2::new(400.0, 300.0),
         }
     }
@@ -845,7 +845,7 @@ mod tests {
     #[test]
     fn from_position_handles_degenerate_bounds() {
         let flat: Rect<Pixels> = Rect {
-            min: Vec2::new(0.0, 0.0),
+            min: Vec2::ZERO,
             size: Vec2::new(0.0, 300.0),
         };
         assert_eq!(Seat::from_position(Vec2::new(0.0, 150.0), flat), Seat::at(TableSide::Left, Fraction::HALF));
