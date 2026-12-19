@@ -66,7 +66,7 @@ mod tests {
         {
             let mut target = CairoTarget::new(&ctx, Size::new(8, 8));
             target
-                .push_clip(Rect::<Pixels>::new(Vec2::<Pixels>::new(0.0, 0.0), Vec2::<Pixels>::new(4.0, 8.0)))
+                .push_clip(Rect::<Pixels>::new(Vec2::<Pixels>::ZERO, Vec2::<Pixels>::new(4.0, 8.0)))
                 .unwrap();
             target.fill_background(Color::<f64>::new(1.0, 1.0, 1.0)).unwrap();
             target.pop_clip().unwrap();
@@ -87,7 +87,7 @@ mod tests {
         {
             let mut target = CairoTarget::new(&ctx, Size::new(8, 8));
             target
-                .push_rounded_clip(Rect::<Pixels>::new(Vec2::<Pixels>::new(0.0, 0.0), Vec2::<Pixels>::new(8.0, 8.0)), Pixels::new(3.0))
+                .push_rounded_clip(Rect::<Pixels>::new(Vec2::<Pixels>::ZERO, Vec2::<Pixels>::new(8.0, 8.0)), Pixels::new(3.0))
                 .unwrap();
             target.fill_background(Color::<f64>::new(1.0, 1.0, 1.0)).unwrap();
             target.pop_clip().unwrap();
