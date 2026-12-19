@@ -26,7 +26,7 @@ mod tests {
     #[test]
     fn draw_buffer_copies_pixels_one_to_one() {
         let mut source = PixelBuffer::<Rgba>::new(Size::new(4, 4));
-        source.fill_background(Color::<f64>::new(1.0, 0.0, 0.0)).unwrap();
+        source.fill_background(Color::<f64>::RED).unwrap();
         let mut target = PixelBuffer::<Rgba>::new(Size::new(8, 8));
         target
             .draw_buffer(&source, Rect::new(Vec2::<Pixels>::new(2.0, 2.0), Vec2::<Pixels>::new(4.0, 4.0)))
@@ -41,10 +41,10 @@ mod tests {
     #[test]
     fn draw_buffer_scales_up() {
         let mut source = PixelBuffer::<Rgba>::new(Size::new(2, 2));
-        source.fill_background(Color::<f64>::new(0.0, 1.0, 0.0)).unwrap();
+        source.fill_background(Color::<f64>::GREEN).unwrap();
         let mut target = PixelBuffer::<Rgba>::new(Size::new(8, 8));
         target
-            .draw_buffer(&source, Rect::new(Vec2::<Pixels>::new(0.0, 0.0), Vec2::<Pixels>::new(8.0, 8.0)))
+            .draw_buffer(&source, Rect::new(Vec2::<Pixels>::ZERO, Vec2::<Pixels>::new(8.0, 8.0)))
             .unwrap();
         // Nearest-neighbor 4x — every pixel green.
         assert!(target.pixels().as_chunks::<4>().0.iter().all(|px| px[1] == 255));
@@ -53,11 +53,11 @@ mod tests {
     #[test]
     fn draw_buffer_respects_clip() {
         let mut source = PixelBuffer::<Rgba>::new(Size::new(4, 4));
-        source.fill_background(Color::<f64>::new(0.0, 0.0, 1.0)).unwrap();
+        source.fill_background(Color::<f64>::BLUE).unwrap();
         let mut target = PixelBuffer::<Rgba>::new(Size::new(8, 8));
-        target.push_clip(Rect::<Pixels>::new(Vec2::<Pixels>::new(0.0, 0.0), Vec2::<Pixels>::new(4.0, 8.0)).to_i32_ceil());
+        target.push_clip(Rect::<Pixels>::new(Vec2::<Pixels>::ZERO, Vec2::<Pixels>::new(4.0, 8.0)).to_i32_ceil());
         target
-            .draw_buffer(&source, Rect::new(Vec2::<Pixels>::new(0.0, 0.0), Vec2::<Pixels>::new(8.0, 8.0)))
+            .draw_buffer(&source, Rect::new(Vec2::<Pixels>::ZERO, Vec2::<Pixels>::new(8.0, 8.0)))
             .unwrap();
         let blue_at = |x: usize, y: usize| target.pixels()[(y * 8 + x) * 4 + 2] == 255;
         assert!(blue_at(2, 4));
