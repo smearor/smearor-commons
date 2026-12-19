@@ -6,7 +6,6 @@
 //! cleanly at any surface size.
 
 use crate::cairo::CairoTarget;
-use crate::cairo::glyph::path::fill_glyph;
 use crate::ops::Codepoint;
 use crate::ops::DrawIconOps;
 use crate::ops::DrawTarget;
@@ -61,7 +60,7 @@ impl DrawIconOps for CairoTarget {
         let size_f = size.to_f32();
         let target = Vec2::<Pixels, f32>::new(size_f.half().x, size_f.y * 0.4);
         let glyph = centered_glyph(font, glyph_id, scale, target);
-        fill_glyph(&self.ctx, font, &glyph)
+        self.fill_glyph(font, &glyph)
     }
 
     /// The circular placeholder as a cairo `arc` + `fill` — identical
@@ -95,7 +94,7 @@ impl DrawIconOps for CairoTarget {
         let em_scale = glyph_fit_scale(font, glyph_id, icon_size);
         let scale = PxScale::from(em_scale.as_raw());
         let glyph = centered_glyph(font, glyph_id, scale, center);
-        fill_glyph(&self.ctx, font, &glyph)
+        self.fill_glyph(font, &glyph)
     }
 
     /// The same grid layout as the raster backend; unknown icon names
@@ -130,7 +129,7 @@ impl DrawIconOps for CairoTarget {
             let scale = PxScale::from(em_scale.as_raw());
 
             let glyph = centered_glyph(font, glyph_id, scale, cell.center().to_f32().with_unit());
-            fill_glyph(&self.ctx, font, &glyph)?;
+            self.fill_glyph(font, &glyph)?;
         }
         Ok(())
     }

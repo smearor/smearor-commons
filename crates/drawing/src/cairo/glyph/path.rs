@@ -8,6 +8,7 @@
 //! `position + (x·horizontal, −y·vertical)` — the negated vertical
 //! factor converts font y-up coordinates into cairo's y-down space.
 
+use crate::cairo::CairoTarget;
 use ab_glyph::Font;
 use ab_glyph::FontVec;
 use ab_glyph::Glyph;
@@ -19,20 +20,22 @@ use ab_glyph::ScaleFont;
 use cairo::Context;
 use tracing::debug;
 
-/// Outlines `glyph` (id + scale + pen position) into the current path
-/// and fills it. Glyphs without outlines (spaces, missing codepoints)
-/// are skipped with a `debug!` note — matching the raster backend,
-/// which simply renders no coverage for them.
-pub(crate) fn fill_glyph(ctx: &Context, font: &FontVec, glyph: &Glyph) -> Result<(), cairo::Error> {
-    let Some(outline) = font.outline(glyph.id) else {
-        debug!("glyph {:?} has no outline, skipping", glyph.id);
-        return Ok(());
-    };
-    let scale_factor = font.as_scaled(glyph.scale).scale_factor();
-    // `fill` preserves the path — drop stale subpaths from earlier ops.
-    ctx.new_path();
-    glyph_outline_path(ctx, &outline, scale_factor, glyph.position);
-    ctx.fill()
+impl CairoTarget {
+    /// Outlines `glyph` (id + scale + pen position) into the current path
+    /// and fills it. Glyphs without outlines (spaces, missing codepoints)
+    /// are skipped with a `debug!` note — matching the raster backend,
+    /// which simply renders no coverage for them.
+    pub(crate) fn fill_glyph(&self, font: &FontVec, glyph: &Glyph) -> Result<(), cairo::Error> {
+        let Some(outline) = font.outline(glyph.id) else {
+            debug!("glyph {:?} has no outline, skipping", glyph.id);
+            return Ok(());
+        };
+        let scale_factor = font.as_scaled(glyph.scale).scale_factor();
+        // `fill` preserves the path — drop stale subpaths from earlier ops.
+        self.ctx.new_path();
+        glyph_outline_path(&self.ctx, &outline, scale_factor, glyph.position);
+        self.ctx.fill()
+    }
 }
 
 /// Appends `outline`'s curves to the current cairo path, scaled by

@@ -23,7 +23,6 @@ use crate::cairo::Text;
 use crate::cairo::TextRing;
 use crate::cairo::ToyFont;
 use crate::cairo::centered_text_path;
-use crate::cairo::glyph::path::fill_glyph;
 use crate::ops::DrawTarget;
 use crate::ops::DrawTextOps;
 use ab_glyph::Font;
@@ -78,7 +77,7 @@ impl DrawTextOps for CairoTarget {
         for ch in truncated.chars() {
             let glyph_id = font.glyph_id(ch);
             let glyph: Glyph = glyph_id.with_scale_and_position(scale, pen);
-            fill_glyph(&self.ctx, font, &glyph)?;
+            self.fill_glyph(font, &glyph)?;
             pen.x += scaled_font.h_advance(glyph_id);
         }
         Ok(())
@@ -121,7 +120,7 @@ impl DrawTextOps for CairoTarget {
         for ch in truncated.chars() {
             let glyph_id = font.glyph_id(ch);
             let glyph: Glyph = glyph_id.with_scale_and_position(scale, pen);
-            fill_glyph(&self.ctx, font, &glyph)?;
+            self.fill_glyph(font, &glyph)?;
             pen.x += scaled_font.h_advance(glyph_id);
         }
         Ok(())
@@ -160,7 +159,7 @@ impl DrawTextOps for CairoTarget {
         for ch in text.chars() {
             let glyph_id = font.glyph_id(ch);
             let glyph: Glyph = glyph_id.with_scale_and_position(scale, pen);
-            fill_glyph(&self.ctx, font, &glyph)?;
+            self.fill_glyph(font, &glyph)?;
             pen.x += scaled_font.h_advance(glyph_id);
         }
         Ok(())
