@@ -71,13 +71,13 @@ mod tests {
     use super::*;
 
     fn bounds() -> Rect {
-        Rect::new(Vec2::new(0.0, 0.0), Vec2::new(200.0, 100.0))
+        Rect::new(Vec2::ZERO, Vec2::new(200.0, 100.0))
     }
 
     #[test]
     fn uniform_is_flat() {
         let density = Density::Uniform;
-        assert_eq!(density.at(bounds(), Vec2::new(0.0, 0.0)), 1.0);
+        assert_eq!(density.at(bounds(), Vec2::ZERO), 1.0);
         assert_eq!(density.at(bounds(), Vec2::new(200.0, 100.0)), 1.0);
     }
 
@@ -89,7 +89,7 @@ mod tests {
         };
         let at_center = density.at(bounds(), Vec2::new(100.0, 50.0));
         let at_edge = density.at(bounds(), Vec2::new(100.0, 0.0));
-        let outside = density.at(bounds(), Vec2::new(0.0, 0.0));
+        let outside = density.at(bounds(), Vec2::ZERO);
         assert!(at_center > at_edge);
         assert!(at_edge > outside);
         assert_eq!(at_center, 1.0);
