@@ -77,7 +77,7 @@ mod tests {
     fn apply_alpha_sets_rgba_source() {
         let surface = cairo::ImageSurface::create(cairo::Format::ARgb32, 1, 1).unwrap();
         let ctx = Context::new(&surface).unwrap();
-        Color::<u8>::new(255, 0, 0).apply_alpha(&ctx, 128u8);
+        Color::<u8>::RED.apply_alpha(&ctx, 128u8);
         ctx.paint().unwrap();
     }
 }
