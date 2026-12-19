@@ -149,7 +149,7 @@ mod tests {
 
     fn bounds() -> Rect<Pixels> {
         Rect {
-            min: Vec2::new(0.0, 0.0),
+            min: Vec2::ZERO,
             size: Vec2::new(400.0, 300.0),
         }
     }
