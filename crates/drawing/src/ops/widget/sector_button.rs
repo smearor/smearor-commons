@@ -6,6 +6,7 @@ use ab_glyph::FontVec;
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Annulus;
 use smearor_commons_geometry::Arc;
+use smearor_commons_geometry::Fraction;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::RotationRad;
 use smearor_commons_geometry::Vec2;
@@ -51,7 +52,7 @@ impl<'a> SectorButton<'a> {
     /// The label anchor — the point on the arc bisector at the
     /// annulus' mid radius.
     pub fn label_anchor(&self) -> Vec2<Pixels> {
-        let direction = self.arc.start + RotationRad::new(self.arc.width.as_f64() / 2.0);
+        let direction = self.arc.start + self.arc.width * Fraction::HALF;
         let radius = self.annulus.mid_radius_f64();
         Vec2::<Pixels>::new(
             self.annulus.center.x + radius * direction.as_f64().cos(),
