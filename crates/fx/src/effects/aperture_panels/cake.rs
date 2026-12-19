@@ -35,14 +35,14 @@ pub(crate) fn draw_cake(p: Vec2<()>, aa: f64, t: f64) -> Color<f64> {
     let icing = (0.17, 0.08, 0.04);
     let cream = (0.98, 0.95, 0.90);
     layer(
-        sd_round_box(p - Vec2::<()>::new(0.0, -0.58), Vec2::<()>::new(0.78, 0.04), 0.04),
+        sd_round_box(p - Vec2::<()>::y_axis(-0.58), Vec2::<()>::new(0.78, 0.04), 0.04),
         (0.78, 0.80, 0.82),
         &mut col,
         &mut a,
     );
-    layer(sd_round_box(p - Vec2::<()>::new(0.0, -0.26), Vec2::<()>::new(0.56, 0.29), 0.06), sponge, &mut col, &mut a);
-    layer(sd_round_box(p - Vec2::<()>::new(0.0, -0.26), Vec2::<()>::new(0.56, 0.03), 0.02), filling, &mut col, &mut a);
-    layer(sd_round_box(p - Vec2::<()>::new(0.0, 0.06), Vec2::<()>::new(0.58, 0.07), 0.07), icing, &mut col, &mut a);
+    layer(sd_round_box(p - Vec2::<()>::y_axis(-0.26), Vec2::<()>::new(0.56, 0.29), 0.06), sponge, &mut col, &mut a);
+    layer(sd_round_box(p - Vec2::<()>::y_axis(-0.26), Vec2::<()>::new(0.56, 0.03), 0.02), filling, &mut col, &mut a);
+    layer(sd_round_box(p - Vec2::<()>::y_axis(0.06), Vec2::<()>::new(0.58, 0.07), 0.07), icing, &mut col, &mut a);
     for i in 0..6 {
         let fi = i as f64;
         let x = -0.45 + fi * 0.18;
@@ -70,7 +70,7 @@ pub(crate) fn draw_cake(p: Vec2<()>, aa: f64, t: f64) -> Color<f64> {
     } else {
         (1.0, 1.0, 1.0)
     };
-    layer(sd_round_box(p - Vec2::<()>::new(0.0, 0.30), Vec2::<()>::new(0.03, 0.17), 0.01), stripe_k, &mut col, &mut a);
+    layer(sd_round_box(p - Vec2::<()>::y_axis(0.30), Vec2::<()>::new(0.03, 0.17), 0.01), stripe_k, &mut col, &mut a);
     let fp = p - Vec2::<()>::new(0.01 * (t * 31.0).sin(), 0.56);
     let stretch = if fp.y > 0.0 { 0.70 } else { 0.55 };
     let flame = (fp.x * fp.x + fp.y * fp.y * stretch * stretch).sqrt() - 0.045;
