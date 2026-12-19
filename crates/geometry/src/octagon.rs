@@ -252,7 +252,7 @@ impl<U> Octagon<U, f64> {
     ///
     /// ```
     /// use smearor_commons_geometry::{Fraction, Octagon, PolygonOrientation, Vec2};
-    /// let octagon = Octagon::<()>::flat_top(Vec2::new(0.0, 0.0), 100.0);
+    /// let octagon = Octagon::<()>::flat_top(Vec2::ZERO, 100.0);
     /// let wedges: Vec<_> = octagon.wedges(Fraction::new(0.97), Fraction::new(0.66), Fraction::new(0.7)).collect();
     /// assert_eq!(wedges.len(), 8);
     /// ```
@@ -318,9 +318,9 @@ mod tests {
     /// `67.5°`, ... and `PointyTop` vertices on `0°`, `45°`, ...
     #[test]
     fn vertices_follow_the_orientation() {
-        let flat = Octagon::flat_top(Vec2::<()>::new(0.0, 0.0), 100.0).vertices();
+        let flat = Octagon::flat_top(Vec2::<()>::ZERO, 100.0).vertices();
         assert!((flat[0].x - 100.0 * COS_22_5).abs() < 1e-9 && (flat[0].y - 100.0 * SIN_22_5).abs() < 1e-9);
-        let pointy = Octagon::pointy_top(Vec2::<()>::new(0.0, 0.0), 100.0).vertices();
+        let pointy = Octagon::pointy_top(Vec2::<()>::ZERO, 100.0).vertices();
         assert!((pointy[0].x - 100.0).abs() < 1e-9 && pointy[0].y.abs() < 1e-9);
         assert_eq!(flat.len(), 8);
     }
@@ -328,7 +328,7 @@ mod tests {
     /// The flat-top bounding box is the square `2*inradius` wide.
     #[test]
     fn flat_top_bounding_box_is_a_square() {
-        let octagon = Octagon::flat_top(Vec2::<()>::new(0.0, 0.0), 100.0);
+        let octagon = Octagon::flat_top(Vec2::<()>::ZERO, 100.0);
         let bbox = octagon.bounding_box();
         assert!((bbox.size.x - bbox.size.y).abs() < 1e-9);
         assert!((bbox.size.x - 2.0 * octagon.inradius()).abs() < 1e-9);
@@ -337,7 +337,7 @@ mod tests {
     /// The four strips cut the flat-top octagon's corners.
     #[test]
     fn contains_the_strips() {
-        let octagon = Octagon::flat_top(Vec2::<()>::new(0.0, 0.0), 100.0);
+        let octagon = Octagon::flat_top(Vec2::<()>::ZERO, 100.0);
         let apothem = octagon.inradius();
         // The bbox corner (apothem, apothem) lies outside - the
         // diagonal edge cuts it.
@@ -350,14 +350,14 @@ mod tests {
         // the top-right vertex centers at 45°.
         assert!(octagon.contains(&Vec2::new(apothem / SQRT_2, apothem / SQRT_2)));
         // The center is inside, a point past the vertex is outside.
-        assert!(octagon.contains(&Vec2::new(0.0, 0.0)));
+        assert!(octagon.contains(&Vec2::ZERO));
         assert!(!octagon.contains(&Vec2::new(0.0, 101.0)));
     }
 
     /// `support` matches the largest vertex projection.
     #[test]
     fn support_reaches_the_outline() {
-        let octagon = Octagon::flat_top(Vec2::<()>::new(0.0, 0.0), 100.0);
+        let octagon = Octagon::flat_top(Vec2::<()>::ZERO, 100.0);
         // Along 0° and 45° an edge is perpendicular to the ray - the
         // support is the apothem; along 22.5° a vertex sits on the
         // ray - the support is the circumradius.
@@ -380,9 +380,9 @@ mod tests {
     #[test]
     fn inscribed_square_roundtrips() {
         for orientation in [PolygonOrientation::FlatTop, PolygonOrientation::PointyTop] {
-            let octagon = Octagon::with_inradius(Vec2::<()>::new(0.0, 0.0), 50.0, orientation);
+            let octagon = Octagon::with_inradius(Vec2::<()>::ZERO, 50.0, orientation);
             let side = octagon.inscribed_square_side();
-            let back = Octagon::with_inscribed_square(Vec2::<()>::new(0.0, 0.0), side, orientation);
+            let back = Octagon::with_inscribed_square(Vec2::<()>::ZERO, side, orientation);
             assert!((back.inradius() - 50.0).abs() < 1e-9, "{orientation:?}");
             let half = side / 2.0;
             assert!(octagon.contains(&Vec2::new(half - 1e-9, half - 1e-9)), "{orientation:?}");
