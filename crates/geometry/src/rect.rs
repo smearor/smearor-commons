@@ -859,7 +859,7 @@ mod tests {
     #[test]
     fn from_points_is_the_bounding_box() {
         let rect =
-            Rect::<Pixels>::from_points([Vec2::<Pixels>::new(1.0, 2.0), Vec2::<Pixels>::new(5.0, 3.0), Vec2::<Pixels>::new(-1.0, 0.0)]).unwrap_or_default();
+            Rect::<Pixels>::from_points([Vec2::<Pixels>::new(1.0, 2.0), Vec2::<Pixels>::new(5.0, 3.0), Vec2::<Pixels>::x_axis(-1.0)]).unwrap_or_default();
         assert_eq!(rect, Rect::<Pixels>::from_xywh(-1.0, 0.0, 6.0, 3.0));
         assert!(Rect::<Pixels>::from_points([]).is_none());
     }
