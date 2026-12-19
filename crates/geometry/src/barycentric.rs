@@ -75,7 +75,7 @@ mod tests {
     use super::*;
 
     fn triangle() -> [Vec2; 3] {
-        [Vec2::new(0.0, 0.0), Vec2::new(4.0, 0.0), Vec2::new(0.0, 4.0)]
+        [Vec2::ZERO, Vec2::new(4.0, 0.0), Vec2::new(0.0, 4.0)]
     }
 
     #[test]
