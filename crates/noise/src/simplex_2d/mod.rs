@@ -69,7 +69,7 @@ mod tests {
     #[test]
     fn field_is_continuous_between_cells() {
         // A fine walk must not jump - no hash popping at cell borders.
-        let mut prev = Simplex2D.at(Vec2::<()>::new(0.0, 0.25));
+        let mut prev = Simplex2D.at(Vec2::<()>::y_axis(0.25));
         for i in 1..2000 {
             let v = Simplex2D.at(Vec2::<()>::new(i as f64 * 0.005, 0.25));
             assert!((v - prev).abs() < 0.15, "discontinuity at step {i}: {prev} -> {v}");
