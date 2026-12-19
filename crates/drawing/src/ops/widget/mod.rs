@@ -403,7 +403,7 @@ fn default_callout<T: DrawControlOps + DrawPrimitiveOps + DrawTextOps + ?Sized>(
         return Ok(());
     }
     let colors = callout.state.derive(callout.accent);
-    target.fill_polygon(FillPolygon::new(callout.stem_polygon(), colors.fill, 1.0))?;
+    target.fill_polygon(FillPolygon::new(callout.stem_polygon(), colors.fill, Alpha::OPAQUE))?;
     target.draw_panel(
         Panel::new(callout.bounds, colors.fill)
             .with_border(colors.stroke, Pixels::new(1.5))
@@ -422,9 +422,9 @@ fn default_scrollbar<T: DrawControlOps + DrawPrimitiveOps + ?Sized>(target: &mut
         return Ok(());
     }
     let colors = scrollbar.state.derive(scrollbar.accent);
-    target.fill_rect(FillRect::new(scrollbar.bounds, scrollbar.track, 1.0))?;
+    target.fill_rect(FillRect::new(scrollbar.bounds, scrollbar.track, Alpha::OPAQUE))?;
     let thumb = scrollbar.thumb_bounds();
-    target.fill_rect(FillRect::new(thumb, colors.stroke, 1.0))
+    target.fill_rect(FillRect::new(thumb, colors.stroke, Alpha::OPAQUE))
 }
 
 fn default_icon_button<T: DrawControlOps + DrawPrimitiveOps + DrawIconOps + ?Sized>(target: &mut T, button: IconButton<'_>) -> Result<(), T::Error> {
@@ -434,7 +434,7 @@ fn default_icon_button<T: DrawControlOps + DrawPrimitiveOps + DrawIconOps + ?Siz
     let colors = button.state.derive(button.accent);
     match button.shape {
         ButtonShape::Circle => {
-            target.fill_circle(FillCircle::new(button.circle(), colors.fill, 1.0))?;
+            target.fill_circle(FillCircle::new(button.circle(), colors.fill, Alpha::OPAQUE))?;
         }
         ButtonShape::Rect => {
             target.draw_panel(
