@@ -32,6 +32,17 @@ impl<T> Pixels<T> {
     pub fn as_raw(self) -> T {
         self.0
     }
+
+    /// Whether the value is non-positive - the scalar-level
+    /// counterpart of `Rect`/`Vec2::is_degenerate`: an extent that
+    /// holds nothing (a zero/negative stroke width or radius draws
+    /// nothing).
+    pub fn is_degenerate(&self) -> bool
+    where
+        T: PartialOrd + Default,
+    {
+        self.0 <= T::default()
+    }
 }
 
 impl Pixels<u32> {
