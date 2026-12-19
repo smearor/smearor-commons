@@ -194,7 +194,7 @@ mod tests {
     /// The arrowhead triangle points along the segment direction.
     #[test]
     fn arrow_head_spans_shaft_direction() {
-        let shaft = Segment::new(Vec2::<()>::new(0.0, 0.0), Vec2::<()>::new(10.0, 0.0));
+        let shaft = Segment::new(Vec2::<()>::ZERO, Vec2::<()>::x_axis(10.0));
         let head = shaft.arrow_head(4.0, RotationRad::from(0.5));
         let [tip, wing_a, wing_b] = head.0[..] else {
             panic!("triangle");
@@ -211,7 +211,7 @@ mod tests {
     /// atan2 of the from→to vector.
     #[test]
     fn midpoint_and_direction() {
-        let segment = Segment::<Millimeters>::new(Vec2::new(0.0, 0.0), Vec2::new(10.0, 0.0));
+        let segment = Segment::<Millimeters>::new(Vec2::ZERO, Vec2::new(10.0, 0.0));
         assert_eq!(segment.midpoint(), Vec2::new(5.0, 0.0));
         assert_eq!(segment.direction().as_f64(), 0.0);
     }
@@ -220,7 +220,7 @@ mod tests {
     /// endpoints do not.
     #[test]
     fn crosses_interior_only() {
-        let horizontal = Segment::<Millimeters>::new(Vec2::new(0.0, 0.0), Vec2::new(10.0, 0.0));
+        let horizontal = Segment::<Millimeters>::new(Vec2::ZERO, Vec2::new(10.0, 0.0));
         let crossing = Segment::<Millimeters>::new(Vec2::new(5.0, -5.0), Vec2::new(5.0, 5.0));
         let touching = Segment::<Millimeters>::new(Vec2::new(10.0, 0.0), Vec2::new(10.0, 5.0));
         assert!(horizontal.crosses(&crossing));
@@ -233,7 +233,7 @@ mod tests {
     /// back to the nearer endpoint.
     #[test]
     fn nearest_clamps_to_endpoints() {
-        let segment = Segment::<Millimeters>::new(Vec2::new(0.0, 0.0), Vec2::new(10.0, 0.0));
+        let segment = Segment::<Millimeters>::new(Vec2::ZERO, Vec2::new(10.0, 0.0));
         let nearest = segment.nearest(&Vec2::new(15.0, 3.0));
         assert!(nearest.is_some());
         if let Some(nearest) = nearest {
@@ -249,7 +249,7 @@ mod tests {
     /// segments.
     #[test]
     fn interior_projection_excludes_endpoints() {
-        let segment = Segment::<Millimeters>::new(Vec2::new(0.0, 0.0), Vec2::new(10.0, 0.0));
+        let segment = Segment::<Millimeters>::new(Vec2::ZERO, Vec2::new(10.0, 0.0));
         assert!(segment.interior_projection(&Vec2::new(5.0, 3.0)).is_some());
         assert!(segment.interior_projection(&Vec2::new(0.0, 3.0)).is_none());
         let degenerate = Segment::<Millimeters>::new(Vec2::new(1.0, 1.0), Vec2::new(1.0, 1.0));
@@ -261,7 +261,7 @@ mod tests {
     /// segments, `None` for parallel or off-segment meetings.
     #[test]
     fn intersection_inside_both() {
-        let horizontal = Segment::<Millimeters>::new(Vec2::new(0.0, 0.0), Vec2::new(10.0, 0.0));
+        let horizontal = Segment::<Millimeters>::new(Vec2::ZERO, Vec2::new(10.0, 0.0));
         let crossing = Segment::<Millimeters>::new(Vec2::new(5.0, -5.0), Vec2::new(5.0, 5.0));
         let parallel = Segment::<Millimeters>::new(Vec2::new(0.0, 1.0), Vec2::new(10.0, 1.0));
         assert_eq!(horizontal.intersection(&crossing), Some(Vec2::new(5.0, 0.0)));
