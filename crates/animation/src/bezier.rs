@@ -57,15 +57,15 @@ mod tests {
     /// The endpoints of the path are the endpoints of the value.
     #[test]
     fn the_curve_anchors_at_its_endpoints() {
-        let path = BezierPath::new(Vec2::<()>::new(0.0, 0.0), [Vec2::<()>::new(1.0, 2.0), Vec2::<()>::new(2.0, 0.0)]);
-        assert_eq!(path.value_at(Fraction::ZERO), Vec2::<()>::new(0.0, 0.0));
-        assert_eq!(path.value_at(Fraction::ONE), Vec2::<()>::new(2.0, 0.0));
+        let path = BezierPath::new(Vec2::<()>::ZERO, [Vec2::<()>::new(1.0, 2.0), Vec2::<()>::x_axis(2.0)]);
+        assert_eq!(path.value_at(Fraction::ZERO), Vec2::<()>::ZERO);
+        assert_eq!(path.value_at(Fraction::ONE), Vec2::<()>::x_axis(2.0));
     }
 
     /// The quadratic midpoint lies on the curve, not on the chord.
     #[test]
     fn the_midpoint_follows_the_curve() {
-        let path = BezierPath::new(Vec2::<()>::new(0.0, 0.0), [Vec2::<()>::new(1.0, 2.0), Vec2::<()>::new(2.0, 0.0)]);
+        let path = BezierPath::new(Vec2::<()>::ZERO, [Vec2::<()>::new(1.0, 2.0), Vec2::<()>::x_axis(2.0)]);
         // Quadratic midpoint: 0.25*a + 0.5*c + 0.25*b.
         assert_eq!(path.value_at(Fraction::HALF), Vec2::<()>::new(1.0, 1.0));
     }
