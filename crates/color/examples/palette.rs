@@ -393,7 +393,7 @@ fn swatch_class(color: &Color<u8>) -> String {
 /// The CSS rule for a swatch color: colored background, text color
 /// picked by BT.709 luminance.
 fn swatch_rule(color: &Color<u8>) -> String {
-    let foreground = if color.luminance_709().as_f64() > 0.5 { "#000000" } else { "#ffffff" };
+    let foreground = if color.luminance_709() > Luminance::HALF { "#000000" } else { "#ffffff" };
     format!(".{} {{ background: {}; color: {foreground}; }}", swatch_class(color), HexColor::from(*color))
 }
 
