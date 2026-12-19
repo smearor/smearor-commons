@@ -86,7 +86,7 @@ mod tests {
         let surface = ImageSurface::create(Format::ARgb32, 32, 32).unwrap();
         let target = CairoTarget::new(&Context::new(&surface).unwrap(), size);
         {
-            let mut ctx = RenderContext::new(target).background(Color::<f64>::new(1.0, 0.0, 0.0));
+            let mut ctx = RenderContext::new(target).background(Color::<f64>::RED);
             ctx.fill_background().unwrap();
             ctx.draw_progress_bar(Fraction::new(0.5), Pixels::new(4.0)).unwrap();
         }
