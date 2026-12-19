@@ -77,7 +77,7 @@ mod tests {
     /// Full tilt swings through `z` like a vertical wheel.
     #[test]
     fn full_tilt_swings_through_depth() {
-        let orbit = SphericalOrbit::new(Vec2::<()>::new(0.0, 0.0), 1.0, FRAC_PI_2);
+        let orbit = SphericalOrbit::new(Vec2::<()>::ZERO, 1.0, FRAC_PI_2);
         let point = orbit.value_at(Fraction::new(0.25));
         assert!((point.z - 1.0).abs() < 1e-9);
         assert!(point.y.abs() < 1e-9);
