@@ -36,6 +36,15 @@ pub trait AppendPrimitiveOps {
     /// [`AppendPrimitiveOps::append_disc`].
     fn append_ring(&self, center: Vec2<Pixels>, radius: Distance<Pixels>, width: Distance<Pixels>, color: Color<f64>);
 
+    /// A stroked arc `a0..a1` around `center` - the cached
+    /// [`PathShape::arc`] outline plus a `StrokeNode`. For strokes
+    /// whose angles and radius never move between frames.
+    fn append_arc(&self, center: Vec2<Pixels>, radius: Distance<Pixels>, a0: RotationRad, a1: RotationRad, width: Distance<Pixels>, color: Color<f64>);
+
+    /// The wedge `a0..a1` around `center`, filled - an arc plus
+    /// the lines back to the center, as one closed cached path.
+    fn append_sector(&self, center: Vec2<Pixels>, radius: Distance<Pixels>, a0: RotationRad, a1: RotationRad, color: Color<f64>);
+
     /// A radial marker line at `angle` on a disc of `radius` -
     /// round-capped, from 0.55 to 0.92 radii, 0.12 radii wide.
     fn append_spoke(&self, center: Vec2<Pixels>, angle: RotationRad, radius: Distance<Pixels>, color: Color<f64>);
@@ -62,6 +71,18 @@ impl AppendPrimitiveOps for Snapshot {
         self.transform(Some(&Transform::new().translate(&Point::new(center.x as f32, center.y as f32))));
         self.append_stroke(&path, &stroke, &RGBA::from(color));
         self.restore();
+    }
+
+    fn append_arc(&self, center: Vec2<Pixels>, radius: Distance<Pixels>, a0: RotationRad, a1: RotationRad, width: Distance<Pixels>, color: Color<f64>) {
+        let Some(path) = PathShape::arc(center, radius, a0, a1) else { return };
+        let stroke = Stroke::new(width.as_f64() as f32);
+        self.append_stroke(&path, &stroke, &RGBA::from(color));
+    }
+
+    fn append_sector(&self, center: Vec2<Pixels>, radius: Distance<Pixels>, a0: RotationRad, a1: RotationRad, color: Color<f64>) {
+        if let Some(path) = PathShape::sector(center, radius, a0, a1) {
+            self.append_fill(&path, FillRule::Winding, &RGBA::from(color));
+        }
     }
 
     fn append_spoke(&self, center: Vec2<Pixels>, angle: RotationRad, radius: Distance<Pixels>, color: Color<f64>) {
