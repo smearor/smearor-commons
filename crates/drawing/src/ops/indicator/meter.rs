@@ -65,7 +65,7 @@ mod tests {
 
     fn meter(value: f64) -> Meter {
         Meter::new(
-            Rect::new(Vec2::<Pixels>::new(0.0, 0.0), Vec2::<Pixels>::new(110.0, 10.0)),
+            Rect::new(Vec2::<Pixels>::ZERO, Vec2::<Pixels>::new(110.0, 10.0)),
             Orientation::Horizontal,
             10,
             Pixels::new(1.0),
@@ -94,7 +94,7 @@ mod tests {
 
     #[test]
     fn segment_rects_empty_on_degenerate_input() {
-        let bounds = Rect::new(Vec2::<Pixels>::new(0.0, 0.0), Vec2::<Pixels>::new(110.0, 10.0));
+        let bounds = Rect::new(Vec2::<Pixels>::ZERO, Vec2::<Pixels>::new(110.0, 10.0));
         assert!(segment_rects(bounds, Orientation::Horizontal, 0, Pixels::new(1.0)).is_empty());
         assert!(segment_rects(bounds, Orientation::Horizontal, 200, Pixels::new(1.0)).is_empty());
         let zero = Rect::new(Vec2::<Pixels>::new(0.0, 0.0), Vec2::<Pixels>::new(0.0, 10.0));
