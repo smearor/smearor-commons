@@ -36,6 +36,16 @@ use std::f64::consts::FRAC_PI_2;
 use std::f64::consts::PI;
 use std::f64::consts::TAU;
 
+/// Sine samples per wavelength - 16 chords per period deviate from
+/// the curve by at most `1 - cos(pi/16)` ~ 2% of the amplitude,
+/// below the visible threshold.
+const WAVE_SAMPLES_PER_PERIOD: f64 = 16.0;
+
+/// Absolute floor for `wavy_path`'s sample step in px - keeps tiny
+/// wavelengths from exploding the path (and a zero wavelength from
+/// stalling the arc walk).
+const WAVE_MIN_STEP: f64 = 0.15;
+
 /// Cairo path builders — each appends shaped segments to the
 /// current path; the caller fills or strokes the result.
 pub trait PathOps {
@@ -116,7 +126,7 @@ impl PathOps for Context {
         self.new_path();
         let Some(first) = points.first() else { return };
         self.move_to(first.x, first.y);
-        let step = (wavelength / 16.0).max(0.15);
+        let step = (wavelength / WAVE_SAMPLES_PER_PERIOD).max(WAVE_MIN_STEP);
         let mut sample_arc = step;
         let mut seg_start_arc = 0.0;
         for pair in points.windows(2) {
