@@ -202,7 +202,7 @@ impl Funnel {
             let l = (v.x * v.x + v.y * v.y).sqrt();
             Vec2::<()>::new(v.x / l, v.y / l)
         } else {
-            Vec2::<()>::new(0.0, 0.0)
+            Vec2::<()>::ZERO
         };
         let bright = ((-h * self.fog).exp() * (1.0 + WALL_LIGHT * (dir.x * LIGHT_TO.x + dir.y * LIGHT_TO.y) * slope)).max(0.0);
         (sheet_px, bright)
