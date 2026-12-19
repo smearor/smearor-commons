@@ -350,6 +350,16 @@ impl<U> Vec2<U, f64> {
         Self::new(v, v)
     }
 
+    /// `(v, 0)` - a vector along the x-axis.
+    pub const fn x_axis(v: f64) -> Self {
+        Self::new(v, 0.0)
+    }
+
+    /// `(0, v)` - a vector along the y-axis.
+    pub const fn y_axis(v: f64) -> Self {
+        Self::new(0.0, v)
+    }
+
     /// Creates a vector from polar coordinates: `radius` in the unit `U`
     /// at `angle` (counter-clockwise from the positive x-axis).
     pub fn from_polar(radius: f64, angle: RotationRad) -> Self {
@@ -950,8 +960,8 @@ mod tests {
 
     #[test]
     fn distance_f64_on_unit_erased_vectors() {
-        let a = Vec2::<()>::new(1.0, 0.0);
-        let b = Vec2::<()>::new(0.0, 1.0);
+        let a = Vec2::<()>::x_axis(1.0);
+        let b = Vec2::<()>::y_axis(1.0);
         assert!((a.distance_f64(&b) - 2.0f64.sqrt()).abs() < 1e-9);
         assert!((a.distance_f64(&a)).abs() < 1e-9);
         assert!((a.magnitude_f64() - 1.0).abs() < 1e-9);
@@ -960,11 +970,7 @@ mod tests {
 
     #[test]
     fn centroid_of_triangle() {
-        let points = [
-            Vec2::<Millimeters>::new(0.0, 0.0),
-            Vec2::<Millimeters>::new(6.0, 0.0),
-            Vec2::<Millimeters>::new(0.0, 6.0),
-        ];
+        let points = [Vec2::<Millimeters>::ZERO, Vec2::<Millimeters>::x_axis(6.0), Vec2::<Millimeters>::y_axis(6.0)];
         let c = Vec2::centroid(&points);
         assert!((c.x - 2.0).abs() < 1e-9);
         assert!((c.y - 2.0).abs() < 1e-9);
@@ -972,8 +978,8 @@ mod tests {
 
     #[test]
     fn dot_and_cross_of_perpendiculars() {
-        let right = Vec2::<Millimeters>::new(1.0, 0.0);
-        let up = Vec2::<Millimeters>::new(0.0, 1.0);
+        let right = Vec2::<Millimeters>::x_axis(1.0);
+        let up = Vec2::<Millimeters>::y_axis(1.0);
         let dot: f64 = right.dot(&up);
         assert!(dot.abs() < 1e-9);
         let (cross, reverse): (f64, f64) = (right.cross(&up), up.cross(&right));
@@ -986,7 +992,7 @@ mod tests {
     #[test]
     fn dot_and_cross_of_diagonal() {
         let diagonal = Vec2::<Millimeters>::new(1.0, 1.0);
-        let axis = Vec2::<Millimeters>::new(1.0, 0.0);
+        let axis = Vec2::<Millimeters>::x_axis(1.0);
         let (dot, cross): (f64, f64) = (diagonal.dot(&axis), diagonal.cross(&axis));
         assert!((dot - 1.0).abs() < 1e-9);
         assert!((cross - -1.0).abs() < 1e-9);
@@ -1256,17 +1262,17 @@ mod tests {
     fn signed_aspect_reports_raw_ratio() {
         assert!((Vec2::<Pixels>::new(4.0, 2.0).signed_aspect() - 2.0).abs() < 1e-9);
         assert!(Vec2::<Pixels>::new(4.0, -2.0).signed_aspect() < 0.0);
-        assert!(Vec2::<Pixels>::new(4.0, 0.0).signed_aspect().is_infinite());
+        assert!(Vec2::<Pixels>::x_axis(4.0).signed_aspect().is_infinite());
     }
 
     /// `direction` reads the atan2 angle of each axis and quadrant.
     #[test]
     fn direction_of_axes_and_quadrants() {
         let pi = std::f64::consts::PI;
-        assert_eq!(Vec2::<Millimeters>::new(1.0, 0.0).direction().as_f64(), 0.0);
-        assert_eq!(Vec2::<Millimeters>::new(0.0, 1.0).direction().as_f64(), pi / 2.0);
-        assert_eq!(Vec2::<Millimeters>::new(-1.0, 0.0).direction().as_f64(), pi);
-        assert_eq!(Vec2::<Millimeters>::new(0.0, -1.0).direction().as_f64(), -pi / 2.0);
+        assert_eq!(Vec2::<Millimeters>::x_axis(1.0).direction().as_f64(), 0.0);
+        assert_eq!(Vec2::<Millimeters>::y_axis(1.0).direction().as_f64(), pi / 2.0);
+        assert_eq!(Vec2::<Millimeters>::x_axis(-1.0).direction().as_f64(), pi);
+        assert_eq!(Vec2::<Millimeters>::y_axis(-1.0).direction().as_f64(), -pi / 2.0);
         assert_eq!(Vec2::<Millimeters>::new(1.0, 1.0).direction().as_f64(), pi / 4.0);
         assert_eq!(Vec2::<Millimeters>::new(-1.0, 1.0).direction().as_f64(), 3.0 * pi / 4.0);
         // the degenerate case has no direction - atan2(0, 0) yields 0
@@ -1290,10 +1296,10 @@ mod tests {
     #[test]
     fn normalized_keeps_degenerate_vectors() {
         assert_eq!(Vec2::<Millimeters>::ZERO.normalized(), Vec2::ZERO);
-        let tiny = Vec2::<Millimeters>::new(1e-12, 0.0);
+        let tiny = Vec2::<Millimeters>::x_axis(1e-12);
         assert_eq!(tiny.normalized(), tiny);
         // just above the threshold still normalizes to unit length
-        let small = Vec2::<Millimeters>::new(1e-6, 0.0);
+        let small = Vec2::<Millimeters>::x_axis(1e-6);
         assert_eq!(small.normalized(), Vec2::new(1.0, 0.0));
     }
 
