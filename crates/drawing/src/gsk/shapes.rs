@@ -53,24 +53,36 @@ pub trait AppendPrimitiveOps {
     /// rotated by `angle` around `center` - the translate-rotate-
     /// translate idiom as `TransformNode` + `TextureNode`.
     fn append_sprite(&self, texture: &Texture, center: Vec2<Pixels>, diameter: Distance<Pixels>, angle: RotationRad);
+
+    /// A stroked polyline through `points` - `cap` at the ends,
+    /// `width` on the stroke. Nothing is cached: for dynamic
+    /// geometry that changes every frame.
+    fn append_polyline(&self, points: &[Vec2<Pixels>], width: Distance<Pixels>, cap: LineCap, color: Color<f64>);
+
+    /// A closed polygon through `vertices` - filled with `fill`
+    /// and/or stroked with (`width`, `color`) when given. Nothing
+    /// is cached: for dynamic geometry that changes every frame.
+    fn append_polygon(&self, vertices: &[Vec2<Pixels>], fill: Option<Color<f64>>, stroke: Option<(Distance<Pixels>, Color<f64>)>);
+
+    /// `paint` running under `transform` - the save/transform/
+    /// restore idiom as one scoped call.
+    fn with_transform(&self, transform: &Transform, paint: impl FnOnce(&Snapshot));
 }
 
 impl AppendPrimitiveOps for Snapshot {
     fn append_disc(&self, center: Vec2<Pixels>, radius: Distance<Pixels>, color: Color<f64>) {
         let Some(path) = PathShape::circle(radius) else { return };
-        self.save();
-        self.transform(Some(&Transform::new().translate(&Point::new(center.x as f32, center.y as f32))));
-        self.append_fill(&path, FillRule::Winding, &RGBA::from(color));
-        self.restore();
+        self.with_transform(&Transform::new().translate(&Point::new(center.x as f32, center.y as f32)), |snapshot| {
+            snapshot.append_fill(&path, FillRule::Winding, &RGBA::from(color));
+        });
     }
 
     fn append_ring(&self, center: Vec2<Pixels>, radius: Distance<Pixels>, width: Distance<Pixels>, color: Color<f64>) {
         let Some(path) = PathShape::circle(radius) else { return };
         let stroke = Stroke::new(width.as_f64() as f32);
-        self.save();
-        self.transform(Some(&Transform::new().translate(&Point::new(center.x as f32, center.y as f32))));
-        self.append_stroke(&path, &stroke, &RGBA::from(color));
-        self.restore();
+        self.with_transform(&Transform::new().translate(&Point::new(center.x as f32, center.y as f32)), |snapshot| {
+            snapshot.append_stroke(&path, &stroke, &RGBA::from(color));
+        });
     }
 
     fn append_arc(&self, center: Vec2<Pixels>, radius: Distance<Pixels>, a0: RotationRad, a1: RotationRad, width: Distance<Pixels>, color: Color<f64>) {
@@ -100,14 +112,56 @@ impl AppendPrimitiveOps for Snapshot {
     }
 
     fn append_sprite(&self, texture: &Texture, center: Vec2<Pixels>, diameter: Distance<Pixels>, angle: RotationRad) {
-        self.save();
         let transform = Transform::new()
             .translate(&Point::new(center.x as f32, center.y as f32))
             .rotate(angle.to_degrees_f32());
         let diameter = diameter.as_f64();
-        self.transform(Some(&transform));
-        let half = (diameter / 2.0) as f32;
-        self.append_texture(texture, &Rect::new(-half, -half, diameter as f32, diameter as f32));
+        self.with_transform(&transform, |snapshot| {
+            let half = (diameter / 2.0) as f32;
+            snapshot.append_texture(texture, &Rect::new(-half, -half, diameter as f32, diameter as f32));
+        });
+    }
+
+    fn append_polyline(&self, points: &[Vec2<Pixels>], width: Distance<Pixels>, cap: LineCap, color: Color<f64>) {
+        let Some((first, rest)) = points.split_first() else { return };
+        if rest.is_empty() {
+            return;
+        }
+        let builder = PathBuilder::new();
+        builder.move_to(first.x as f32, first.y as f32);
+        for point in rest {
+            builder.line_to(point.x as f32, point.y as f32);
+        }
+        let stroke = Stroke::new(width.as_f64() as f32);
+        stroke.set_line_cap(cap);
+        self.append_stroke(&builder.to_path(), &stroke, &RGBA::from(color));
+    }
+
+    fn append_polygon(&self, vertices: &[Vec2<Pixels>], fill: Option<Color<f64>>, stroke: Option<(Distance<Pixels>, Color<f64>)>) {
+        let Some((first, rest)) = vertices.split_first() else { return };
+        if rest.is_empty() {
+            return;
+        }
+        let builder = PathBuilder::new();
+        builder.move_to(first.x as f32, first.y as f32);
+        for vertex in rest {
+            builder.line_to(vertex.x as f32, vertex.y as f32);
+        }
+        builder.close();
+        let path = builder.to_path();
+        if let Some(fill) = fill {
+            self.append_fill(&path, FillRule::Winding, &RGBA::from(fill));
+        }
+        if let Some((width, color)) = stroke {
+            let stroke = Stroke::new(width.as_f64() as f32);
+            self.append_stroke(&path, &stroke, &RGBA::from(color));
+        }
+    }
+
+    fn with_transform(&self, transform: &Transform, paint: impl FnOnce(&Snapshot)) {
+        self.save();
+        self.transform(Some(transform));
+        paint(self);
         self.restore();
     }
 }
