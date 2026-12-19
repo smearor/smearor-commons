@@ -120,6 +120,38 @@ impl<U, T: Copy + Add<Output = T>> Rect<U, T> {
     {
         self.min + self.size / T::from(2u8)
     }
+
+    /// The midpoint of the left edge.
+    pub fn mid_left(&self) -> Vec2<U, T>
+    where
+        T: Div<Output = T> + From<u8>,
+    {
+        Vec2::<U, T>::new(self.min.x, self.center().y)
+    }
+
+    /// The midpoint of the right edge.
+    pub fn mid_right(&self) -> Vec2<U, T>
+    where
+        T: Div<Output = T> + From<u8>,
+    {
+        Vec2::<U, T>::new(self.right(), self.center().y)
+    }
+
+    /// The midpoint of the top edge.
+    pub fn mid_top(&self) -> Vec2<U, T>
+    where
+        T: Div<Output = T> + From<u8>,
+    {
+        Vec2::<U, T>::new(self.center().x, self.min.y)
+    }
+
+    /// The midpoint of the bottom edge.
+    pub fn mid_bottom(&self) -> Vec2<U, T>
+    where
+        T: Div<Output = T> + From<u8>,
+    {
+        Vec2::<U, T>::new(self.center().x, self.bottom())
+    }
 }
 
 impl<U, T: Copy + PartialOrd + Add<Output = T>> Rect<U, T> {
@@ -402,7 +434,7 @@ impl<U> Rect<U, f64> {
     {
         let margin = margin.into();
         let min = Vec2::<U>::new(self.min.x + margin, self.min.y + margin);
-        let size = Vec2::<U>::new(self.size.x - 2.0 * margin, self.size.y - 2.0 * margin);
+        let size = Vec2::<U>::new((self.size.x - 2.0 * margin).max(0.0), (self.size.y - 2.0 * margin).max(0.0));
         Self::new(min, size)
     }
 
@@ -416,7 +448,7 @@ impl<U> Rect<U, f64> {
         let horizontal = horizontal.into();
         let vertical = vertical.into();
         let min = Vec2::<U>::new(self.min.x + horizontal, self.min.y + vertical);
-        let size = Vec2::<U>::new(self.size.x - 2.0 * horizontal, self.size.y - 2.0 * vertical);
+        let size = Vec2::<U>::new((self.size.x - 2.0 * horizontal).max(0.0), (self.size.y - 2.0 * vertical).max(0.0));
         Self::new(min, size)
     }
 
