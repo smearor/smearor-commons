@@ -78,14 +78,14 @@ mod tests {
     fn the_step_skips_vertices() {
         let pentagram = StarPath::new([
             Vec2::<()>::new(0.0, 0.0),
-            Vec2::<()>::new(1.0, 0.0),
-            Vec2::<()>::new(2.0, 0.0),
-            Vec2::<()>::new(3.0, 0.0),
-            Vec2::<()>::new(4.0, 0.0),
+            Vec2::<()>::x_axis(1.0),
+            Vec2::<()>::x_axis(2.0),
+            Vec2::<()>::x_axis(3.0),
+            Vec2::<()>::x_axis(4.0),
         ])
         .with_step(2);
         // fifth of the run: first star edge ends at vertex 2
-        assert_eq!(pentagram.value_at(Fraction::new(0.2)), Vec2::<()>::new(2.0, 0.0));
+        assert_eq!(pentagram.value_at(Fraction::new(0.2)), Vec2::<()>::x_axis(2.0));
     }
 
     /// A regular pentagon's first vertex sits on the +x axis.
