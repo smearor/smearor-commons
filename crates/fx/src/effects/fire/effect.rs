@@ -86,7 +86,7 @@ impl Fire {
     /// fixed alphas - BMW's `offsetHue` chain `red -> +0.1 -> +0.1`.
     fn random_colors(&self, ctx: &FxContext<'_>) -> [Color<f64>; 5] {
         let hue: f64 = ctx.seed.as_f64().hash();
-        let base0 = crate::offset_hue(Color::<f64>::new(1.0, 0.0, 0.0), hue);
+        let base0 = crate::offset_hue(Color::<f64>::RED, hue);
         let base1 = crate::offset_hue(base0, 0.1);
         let base2 = crate::offset_hue(base1, 0.1);
         [
