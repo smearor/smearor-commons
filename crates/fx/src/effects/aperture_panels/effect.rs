@@ -11,6 +11,7 @@ use serde::Serialize;
 use smearor_commons_buffer::BufferViewMut;
 use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Color;
+use smearor_commons_geometry::Interval;
 use smearor_commons_geometry::Vec2;
 use smearor_commons_noise::Hash;
 
@@ -132,22 +133,34 @@ const PARAMS: &[ParamSpec] = &[
     ParamSpec {
         key: "panel_size",
         label: "Panel Size",
-        kind: ParamKind::Int { min: 8, max: 512, default: 88 },
+        kind: ParamKind::Int {
+            range: Interval::new(8, 512),
+            default: 88,
+        },
     },
     ParamSpec {
         key: "wave_shape",
         label: "Wave Shape",
-        kind: ParamKind::Int { min: 0, max: 5, default: 4 },
+        kind: ParamKind::Int {
+            range: Interval::new(0, 5),
+            default: 4,
+        },
     },
     ParamSpec {
         key: "flip_axis",
         label: "Flip Axis",
-        kind: ParamKind::Int { min: 0, max: 2, default: 0 },
+        kind: ParamKind::Int {
+            range: Interval::new(0, 2),
+            default: 0,
+        },
     },
     ParamSpec {
         key: "border_style",
         label: "Border Style",
-        kind: ParamKind::Int { min: 0, max: 4, default: 4 },
+        kind: ParamKind::Int {
+            range: Interval::new(0, 4),
+            default: 4,
+        },
     },
     ParamSpec {
         key: "border_color",

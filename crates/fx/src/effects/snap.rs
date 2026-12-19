@@ -10,6 +10,7 @@ use smearor_commons_buffer::BufferViewMut;
 use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Factor;
+use smearor_commons_geometry::Interval;
 use smearor_commons_geometry::Vec2;
 use smearor_commons_noise::Field;
 use smearor_commons_noise::Hash;
@@ -63,8 +64,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "scale",
         label: "Scale",
         kind: ParamKind::Float {
-            min: 0.5,
-            max: 10.0,
+            range: Interval::new(0.5, 10.0),
             step: 0.5,
             default: 3.0,
         },

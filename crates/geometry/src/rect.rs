@@ -1,5 +1,6 @@
 use crate::Corners;
 use crate::Fraction;
+use crate::Interval;
 use crate::Polygon;
 use crate::RotationRad;
 use crate::Scanline;
@@ -579,8 +580,8 @@ impl<U> Rect<U, f64> {
                 (r.x, r.y)
             })
             .collect();
-        let min_y = transformed.iter().map(|(_, y)| *y).fold(f64::INFINITY, f64::min).floor() as i32;
-        let max_y = transformed.iter().map(|(_, y)| *y).fold(f64::NEG_INFINITY, f64::max).ceil() as i32;
+        let y_range = Interval::of(transformed.iter().map(|(_, y)| *y)).unwrap_or(Interval::UNIT);
+        let (min_y, max_y) = (y_range.min.floor() as i32, y_range.max.ceil() as i32);
         let mut strips = Vec::with_capacity((max_y - min_y).max(0) as usize);
         for y in min_y..max_y {
             let current_y = y as f64 + 0.5;
@@ -596,8 +597,7 @@ impl<U> Rect<U, f64> {
                 intersections.sort_by(f64::total_cmp);
                 strips.push(Scanline {
                     y,
-                    x_start: intersections[0].round() as i32,
-                    x_end: intersections[intersections.len() - 1].round() as i32,
+                    x: Interval::new(intersections[0].round() as i32, intersections[intersections.len() - 1].round() as i32),
                 });
             }
         }
@@ -622,7 +622,7 @@ impl<U> Rect<U, f64> {
         let center = self.center();
         for strip in self.rotated_region_scanlines(rotation) {
             region.union_rectangle(&cairo::RectangleInt::new(
-                (center.x + f64::from(strip.x_start)).round() as i32,
+                (center.x + f64::from(strip.x.min)).round() as i32,
                 (center.y + f64::from(strip.y)).round() as i32,
                 strip.width(),
                 1,
@@ -989,7 +989,7 @@ mod tests {
         let strips = Rect::<Pixels>::from_xywh(0.0, 0.0, 10.0, 6.0).rotated_region_scanlines(RotationRad::from_degrees(0.0));
         assert_eq!(strips.len(), 6);
         for strip in &strips {
-            assert_eq!((strip.x_start, strip.x_end), (-5, 5), "y={}", strip.y);
+            assert_eq!(strip.x, Interval::new(-5, 5), "y={}", strip.y);
         }
     }
 

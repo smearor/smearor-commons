@@ -4,6 +4,7 @@ use crate::ParamKind;
 use crate::ParamSpec;
 use crate::gl::Palette;
 use crate::gl::palette::PALETTE_OPTIONS;
+use smearor_commons_geometry::Interval;
 use smearor_commons_timing::FrameRate;
 
 /// The `params()` spec table - keys, labels, widget bounds and
@@ -13,14 +14,16 @@ pub static PARAMS: &[ParamSpec] = &[
     ParamSpec {
         key: "count",
         label: "Count",
-        kind: ParamKind::Int { min: 1, max: 32, default: 8 },
+        kind: ParamKind::Int {
+            range: Interval::new(1, 32),
+            default: 8,
+        },
     },
     ParamSpec {
         key: "size",
         label: "Blob Size",
         kind: ParamKind::Float {
-            min: 0.001,
-            max: 0.1,
+            range: Interval::new(0.001, 0.1),
             step: 0.005,
             default: 0.015,
         },
@@ -29,8 +32,7 @@ pub static PARAMS: &[ParamSpec] = &[
         key: "speed",
         label: "Drift Speed",
         kind: ParamKind::Float {
-            min: 0.0,
-            max: 2.0,
+            range: Interval::new(0.0, 2.0),
             step: 0.05,
             default: 0.15,
         },
@@ -47,8 +49,7 @@ pub static PARAMS: &[ParamSpec] = &[
         key: "max_fps",
         label: "Max FPS",
         kind: ParamKind::Float {
-            min: 1.0,
-            max: 240.0,
+            range: Interval::new(1.0, 240.0),
             step: 5.0,
             default: 30.0,
         },
@@ -57,8 +58,7 @@ pub static PARAMS: &[ParamSpec] = &[
         key: "seed",
         label: "Seed",
         kind: ParamKind::Int {
-            min: 0,
-            max: 65536,
+            range: Interval::new(0, 65536),
             default: 1,
         },
     },

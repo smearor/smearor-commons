@@ -36,6 +36,7 @@ use smearor_commons_buffer::BufferView;
 use smearor_commons_buffer::BufferViewMut;
 use smearor_commons_buffer::Rgba;
 use smearor_commons_geometry::Fraction;
+use smearor_commons_geometry::Interval;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Vec2;
 
@@ -80,12 +81,18 @@ const PARAMS: &[ParamSpec] = &[
     ParamSpec {
         key: "blur_amount",
         label: "Blur Amount",
-        kind: ParamKind::Int { min: 0, max: 100, default: 50 },
+        kind: ParamKind::Int {
+            range: Interval::new(0, 100),
+            default: 50,
+        },
     },
     ParamSpec {
         key: "blur_quality",
         label: "Blur Quality",
-        kind: ParamKind::Int { min: 1, max: 10, default: 3 },
+        kind: ParamKind::Int {
+            range: Interval::new(1, 10),
+            default: 3,
+        },
     },
 ];
 

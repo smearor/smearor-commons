@@ -13,6 +13,7 @@ use smearor_commons_buffer::BufferViewMut;
 use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Fraction;
+use smearor_commons_geometry::Interval;
 use smearor_commons_geometry::Vec2;
 
 /// Horizontal slats turn shut like a venetian blind - or fold up to
@@ -132,14 +133,16 @@ const PARAMS: &[ParamSpec] = &[
     ParamSpec {
         key: "slats",
         label: "Slats",
-        kind: ParamKind::Int { min: 1, max: 15, default: 9 },
+        kind: ParamKind::Int {
+            range: Interval::new(1, 15),
+            default: 9,
+        },
     },
     ParamSpec {
         key: "delay",
         label: "Delay",
         kind: ParamKind::Float {
-            min: 0.0,
-            max: 1.0,
+            range: Interval::new(0.0, 1.0),
             step: 0.05,
             default: 0.4,
         },

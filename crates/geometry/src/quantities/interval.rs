@@ -5,7 +5,9 @@ use crate::Fraction;
 use serde::Deserialize;
 use serde::Serialize;
 
+use std::ops::Bound;
 use std::ops::Range;
+use std::ops::RangeBounds;
 use std::ops::RangeInclusive;
 use std::ops::Sub;
 
@@ -15,27 +17,36 @@ use std::ops::Sub;
 /// pixel box (`T = f64`) or a polygon's projection span on a SAT
 /// axis (`T = Distance<U>`).
 ///
-/// `new` swaps inverted bounds, so `min <= max` always holds and
-/// [`Self::span`] is never negative. Unlike [`std::ops::Range`] the
-/// interval is a measure, not an iterator: both ends are inclusive
-/// and inversion normalizes instead of silently emptying. (Callers
-/// needing a deliberately inverted sentinel — e.g. an
-/// "always-separated" projection — can still write the `pub` fields
-/// directly.)
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+/// `new` stores the bounds verbatim — `const`-callable like
+/// [`std::ops::RangeInclusive::new`], which equally keeps an
+/// inverted `start > end` as the empty range. [`Self::ordered`]
+/// normalizes the order on demand; [`Self::span`] is negative on
+/// inverted intervals (and [`Self::contains`] then holds nothing).
+/// Callers may also write the `pub` fields directly, e.g. for an
+/// "always-separated" sentinel projection.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 pub struct Interval<T = f64> {
     /// Lower bound.
     pub min: T,
-    /// Upper bound — `>= min` for `new`-built intervals.
+    /// Upper bound — `>= min` for `ordered()`-normalized intervals.
     pub max: T,
 }
 
+impl<T> Interval<T> {
+    /// An interval over `min..=max` — `const`-callable because it
+    /// stores the bounds verbatim, like [`std::ops::RangeInclusive::new`].
+    /// Use [`Self::ordered`] where inverted input must normalize.
+    pub const fn new(min: T, max: T) -> Self {
+        Self { min, max }
+    }
+}
+
 impl<T: PartialOrd> Interval<T> {
-    /// An interval over `min..=max` — inverted bounds swap, so the
-    /// `min <= max` invariant always holds.
-    pub fn new(min: T, max: T) -> Self {
-        if min <= max { Self { min, max } } else { Self { min: max, max: min } }
+    /// The interval with `min <= max` — `self` verbatim when
+    /// already ordered, bounds swapped when inverted.
+    pub fn ordered(self) -> Self {
+        if self.min <= self.max { self } else { Self { min: self.max, max: self.min } }
     }
 }
 
@@ -58,8 +69,7 @@ impl<T: PartialOrd + Copy> Interval<T> {
 }
 
 impl<T: PartialOrd + Copy + Sub<Output = T>> Interval<T> {
-    /// The range's width — `>= 0` unless the bounds were written
-    /// inverted through the `pub` fields.
+    /// The range's width — negative on inverted intervals.
     pub fn span(&self) -> T {
         self.max - self.min
     }
@@ -133,7 +143,7 @@ impl Interval<f64> {
 
 impl<T: PartialOrd> From<(T, T)> for Interval<T> {
     fn from((min, max): (T, T)) -> Self {
-        Self::new(min, max)
+        Self::new(min, max).ordered()
     }
 }
 
@@ -146,13 +156,33 @@ impl<T> From<Interval<T>> for (T, T) {
 impl<T: PartialOrd> From<Range<T>> for Interval<T> {
     /// The `start..end` range — its open end closes.
     fn from(range: Range<T>) -> Self {
-        Self::new(range.start, range.end)
+        Self::new(range.start, range.end).ordered()
     }
 }
 
 impl<T: PartialOrd + Clone> From<RangeInclusive<T>> for Interval<T> {
     fn from(range: RangeInclusive<T>) -> Self {
-        Self::new(range.start().clone(), range.end().clone())
+        Self::new(range.start().clone(), range.end().clone()).ordered()
+    }
+}
+
+impl From<Interval<f32>> for Interval<f64> {
+    /// Lossless `f32 → f64` widening of both bounds — mirrors
+    /// `From<Vec2<U, f32>> for Vec2<U, f64>`.
+    fn from(range: Interval<f32>) -> Self {
+        Self::new(f64::from(range.min), f64::from(range.max))
+    }
+}
+
+impl<T> RangeBounds<T> for Interval<T> {
+    /// Both bounds report `Included` — every `RangeBounds` consumer
+    /// (samplers, clamp loops, `..=` in tests) accepts an interval.
+    fn start_bound(&self) -> Bound<&T> {
+        Bound::Included(&self.min)
+    }
+
+    fn end_bound(&self) -> Bound<&T> {
+        Bound::Included(&self.max)
     }
 }
 
@@ -161,10 +191,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn new_swaps_inverted_bounds() {
-        let range = Interval::new(10.0, -10.0);
-        assert_eq!(range.min, -10.0);
-        assert_eq!(range.max, 10.0);
+    fn new_stores_verbatim_ordered_normalizes() {
+        // `new` is const and stores as-given — the
+        // `RangeInclusive::new` precedent.
+        const RANGE: Interval = Interval::new(10.0, -10.0);
+        assert_eq!(RANGE.min, 10.0);
+        // `ordered` restores the invariant on demand.
+        let ordered = RANGE.ordered();
+        assert_eq!((ordered.min, ordered.max), (-10.0, 10.0));
+        assert_eq!(Interval::new(1.0, 3.0).ordered(), Interval::new(1.0, 3.0));
     }
 
     #[test]

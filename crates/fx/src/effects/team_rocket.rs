@@ -12,6 +12,7 @@ use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Factor;
 use smearor_commons_geometry::Fraction;
+use smearor_commons_geometry::Interval;
 use smearor_commons_geometry::Vec2;
 use smearor_commons_geometry::Vec3;
 use smearor_commons_noise::Hash;
@@ -85,8 +86,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "animation_split",
         label: "Animation Split",
         kind: ParamKind::Float {
-            min: 0.0,
-            max: 1.0,
+            range: Interval::new(0.0, 1.0),
             step: 0.05,
             default: 0.5,
         },
@@ -95,8 +95,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "horizontal_sparkle_position",
         label: "Sparkle X",
         kind: ParamKind::Float {
-            min: -1.0,
-            max: 1.0,
+            range: Interval::new(-1.0, 1.0),
             step: 0.05,
             default: 0.0,
         },
@@ -105,8 +104,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "vertical_sparkle_position",
         label: "Sparkle Y",
         kind: ParamKind::Float {
-            min: -1.0,
-            max: 1.0,
+            range: Interval::new(-1.0, 1.0),
             step: 0.05,
             default: 0.5,
         },
@@ -115,8 +113,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "sparkle_rot",
         label: "Sparkle Rotation",
         kind: ParamKind::Float {
-            min: 0.0,
-            max: 1.0,
+            range: Interval::new(0.0, 1.0),
             step: 0.05,
             default: 0.33,
         },
@@ -125,8 +122,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "sparkle_size",
         label: "Sparkle Size",
         kind: ParamKind::Float {
-            min: 0.0,
-            max: 1.0,
+            range: Interval::new(0.0, 1.0),
             step: 0.05,
             default: 0.75,
         },

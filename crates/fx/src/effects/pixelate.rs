@@ -9,6 +9,7 @@ use serde::Serialize;
 use smearor_commons_buffer::BufferViewMut;
 use smearor_commons_buffer::Rgba;
 use smearor_commons_geometry::Factor;
+use smearor_commons_geometry::Interval;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Vec2;
 use smearor_commons_noise::Field;
@@ -58,8 +59,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "noise",
         label: "Noise",
         kind: ParamKind::Float {
-            min: 1.0,
-            max: 100.0,
+            range: Interval::new(1.0, 100.0),
             step: 1.0,
             default: 40.0,
         },
@@ -67,7 +67,10 @@ const PARAMS: &[ParamSpec] = &[
     ParamSpec {
         key: "pixel_size",
         label: "Pixel Size",
-        kind: ParamKind::Int { min: 1, max: 50, default: 10 },
+        kind: ParamKind::Int {
+            range: Interval::new(1, 50),
+            default: 10,
+        },
     },
 ];
 

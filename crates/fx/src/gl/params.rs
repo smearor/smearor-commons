@@ -7,6 +7,7 @@ use crate::ParamKind;
 use crate::ParamSpec;
 use crate::ParamValue;
 use crate::gl::GlError;
+use smearor_commons_geometry::Interval;
 
 /// The reset currency: every spec's declared default, in order.
 /// `set_params` on a missing/`null` `params` object restores
@@ -98,8 +99,7 @@ mod tests {
                 key: "density",
                 label: "Density",
                 kind: ParamKind::Float {
-                    min: 0.0,
-                    max: 1.0,
+                    range: Interval::new(0.0, 1.0),
                     step: 0.05,
                     default: 0.5,
                 },

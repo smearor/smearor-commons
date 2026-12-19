@@ -15,6 +15,7 @@ use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Color;
 use smearor_commons_color::Palette;
 use smearor_commons_geometry::Factor;
+use smearor_commons_geometry::Interval;
 use smearor_commons_geometry::ScaleFactor;
 use smearor_commons_geometry::Vec2;
 use smearor_commons_geometry::Vec3;
@@ -126,8 +127,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "scale",
         label: "Scale",
         kind: ParamKind::Float {
-            min: 0.1,
-            max: 10.0,
+            range: Interval::new(0.1, 10.0),
             step: 0.1,
             default: 1.0,
         },
@@ -136,8 +136,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "movement_speed",
         label: "Movement Speed",
         kind: ParamKind::Float {
-            min: -2.0,
-            max: 2.0,
+            range: Interval::new(-2.0, 2.0),
             step: 0.1,
             default: 0.5,
         },

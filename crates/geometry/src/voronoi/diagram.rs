@@ -190,6 +190,7 @@ fn collect_ridges<U: Copy>(sites: &[Vec2<U>], index: usize, polygon: &Polygon<U>
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::Interval;
     use crate::Millimeters;
     use crate::SquareMillimeters;
 
@@ -319,7 +320,7 @@ mod tests {
         let diagram = diagram(&[(10.0, 10.0), (75.0, 25.0), (75.0, 75.0), (25.0, 75.0)]);
         let spread = |diagram: &VoronoiDiagram<Millimeters>| {
             let areas: Vec<f64> = diagram.cells.iter().map(cell_area).collect();
-            areas.iter().fold(f64::MIN, |a, &b| a.max(b)) - areas.iter().fold(f64::MAX, |a, &b| a.min(b))
+            Interval::of(areas.iter().copied()).map(|range| range.span()).unwrap_or(0.0)
         };
         assert!(spread(&diagram.relaxed(10)) < spread(&diagram), "Lloyd pulls cells toward equal area");
     }

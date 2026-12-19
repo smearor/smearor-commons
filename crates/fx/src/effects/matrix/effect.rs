@@ -13,6 +13,7 @@ use smearor_commons_buffer::BufferViewMut;
 use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Fraction;
+use smearor_commons_geometry::Interval;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Vec2;
 use smearor_commons_noise::Hash;
@@ -143,14 +144,16 @@ const PARAMS: &[ParamSpec] = &[
     ParamSpec {
         key: "scale",
         label: "Scale",
-        kind: ParamKind::Int { min: 8, max: 64, default: 20 },
+        kind: ParamKind::Int {
+            range: Interval::new(8, 64),
+            default: 20,
+        },
     },
     ParamSpec {
         key: "randomness",
         label: "Randomness",
         kind: ParamKind::Float {
-            min: 0.0,
-            max: 1.0,
+            range: Interval::new(0.0, 1.0),
             step: 0.05,
             default: 1.0,
         },
@@ -173,8 +176,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "overshoot",
         label: "Overshoot",
         kind: ParamKind::Float {
-            min: 0.0,
-            max: 1.0,
+            range: Interval::new(0.0, 1.0),
             step: 0.05,
             default: 0.25,
         },

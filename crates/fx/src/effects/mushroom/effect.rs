@@ -11,6 +11,7 @@ use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Color;
 use smearor_commons_color::Palette;
 use smearor_commons_geometry::Factor;
+use smearor_commons_geometry::Interval;
 use smearor_commons_geometry::Vec2;
 
 use super::color::StarColor;
@@ -137,8 +138,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "scale_style",
         label: "8-bit Scale",
         kind: ParamKind::Float {
-            min: 0.0,
-            max: 1.0,
+            range: Interval::new(0.0, 1.0),
             step: 0.05,
             default: 1.0,
         },
@@ -146,7 +146,10 @@ const PARAMS: &[ParamSpec] = &[
     ParamSpec {
         key: "spark_count",
         label: "Spark Count",
-        kind: ParamKind::Int { min: 0, max: 20, default: 4 },
+        kind: ParamKind::Int {
+            range: Interval::new(0, 20),
+            default: 4,
+        },
     },
     ParamSpec {
         key: "spark_color",
@@ -159,8 +162,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "spark_rotation",
         label: "Spark Rotation",
         kind: ParamKind::Float {
-            min: -2.0,
-            max: 2.0,
+            range: Interval::new(-2.0, 2.0),
             step: 0.05,
             default: 0.3,
         },
@@ -175,14 +177,16 @@ const PARAMS: &[ParamSpec] = &[
     ParamSpec {
         key: "ring_count",
         label: "Ring Count",
-        kind: ParamKind::Int { min: 0, max: 10, default: 3 },
+        kind: ParamKind::Int {
+            range: Interval::new(0, 10),
+            default: 3,
+        },
     },
     ParamSpec {
         key: "ring_rotation",
         label: "Ring Rotation",
         kind: ParamKind::Float {
-            min: -5.0,
-            max: 5.0,
+            range: Interval::new(-5.0, 5.0),
             step: 0.05,
             default: 1.33,
         },
@@ -190,7 +194,10 @@ const PARAMS: &[ParamSpec] = &[
     ParamSpec {
         key: "star_count",
         label: "Star Count",
-        kind: ParamKind::Int { min: 0, max: 15, default: 5 },
+        kind: ParamKind::Int {
+            range: Interval::new(0, 15),
+            default: 5,
+        },
     },
     ParamSpec {
         key: "star_colors.star-0",

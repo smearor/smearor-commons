@@ -126,12 +126,9 @@ pub(crate) fn circle_polygon<U: Copy>(center: Vec2<U>, radius: f64, polygon: &Po
 
 /// The projection interval of a polygon on an axis.
 fn project<U>(polygon: &Polygon<U>, axis: Vec2<U>) -> Interval<Distance<U>> {
-    // Inverted sentinel: an empty polygon stays "separated" (`new`
-    // would swap the seeds into an all-covering interval).
-    let mut interval = Interval {
-        min: Distance::new(f64::INFINITY),
-        max: Distance::new(f64::NEG_INFINITY),
-    };
+    // Inverted sentinel: `new` stores verbatim, so an empty
+    // polygon's seeds stay "separated" rather than all-covering.
+    let mut interval = Interval::new(Distance::new(f64::INFINITY), Distance::new(f64::NEG_INFINITY));
     for vertex in polygon.iter() {
         let projection = Distance::new(vertex.dot::<f64>(&axis));
         interval.min = interval.min.min(projection);

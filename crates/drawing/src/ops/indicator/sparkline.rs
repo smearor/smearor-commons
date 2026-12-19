@@ -48,7 +48,7 @@ impl<'a> Sparkline<'a> {
 
     /// Pins the value range instead of deriving it from `samples`.
     pub fn with_range(mut self, range: impl Into<Interval>) -> Self {
-        self.range = Some(range.into());
+        self.range = Some(range.into().ordered());
         self
     }
 

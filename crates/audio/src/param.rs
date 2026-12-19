@@ -1,4 +1,5 @@
 use serde::Deserialize;
+use smearor_commons_geometry::Interval;
 use smearor_commons_noise::Splitmix64;
 
 /// A spec parameter - either a fixed value or a `[min, max]`
@@ -9,13 +10,9 @@ use smearor_commons_noise::Splitmix64;
 pub enum Param {
     /// A single value.
     Fixed(f32),
-    /// A `[min, max]` range sampled uniformly per play.
-    Range {
-        /// The lower bound.
-        min: f32,
-        /// The upper bound.
-        max: f32,
-    },
+    /// A `[min, max]` range sampled uniformly per play - serializes
+    /// flat as `{ min = .., max = .. }` via `Interval`'s fields.
+    Range(Interval<f32>),
 }
 
 impl Param {
@@ -23,7 +20,7 @@ impl Param {
     pub fn sample(&self, rng: &mut Splitmix64) -> f32 {
         match self {
             Self::Fixed(value) => *value,
-            Self::Range { min, max } => rng.next_f64_in(*min as f64..=*max as f64) as f32,
+            Self::Range(range) => rng.next_f64_in(Interval::<f64>::from(*range)) as f32,
         }
     }
 }
@@ -46,10 +43,26 @@ mod tests {
     }
 
     #[test]
+    fn range_deserializes_from_the_flat_min_max_table() {
+        // Wire form of the shipped `*.toml` specs:
+        // `freq = { min = 95.0, max = 102.0 }` - the untagged
+        // `Range(Interval)` variant keeps it verbatim.
+        #[derive(Deserialize)]
+        struct Spec {
+            freq: Param,
+        }
+        let spec: Spec = toml::from_str("freq = { min = 95.0, max = 102.0 }").unwrap();
+        match spec.freq {
+            Param::Range(range) => assert_eq!(range, Interval::new(95.0, 102.0)),
+            Param::Fixed(_) => panic!("expected Range"),
+        }
+    }
+
+    #[test]
     fn range_stays_in_bounds() {
         let mut rng = Splitmix64::new(Seed(42));
         for _ in 0..1000 {
-            let v = Param::Range { min: 100.0, max: 200.0 }.sample(&mut rng);
+            let v = Param::Range(Interval::new(100.0, 200.0)).sample(&mut rng);
             assert!((100.0..=200.0).contains(&v));
         }
     }

@@ -14,6 +14,7 @@ use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Color;
 use smearor_commons_color::Saturation;
 use smearor_commons_geometry::Fraction;
+use smearor_commons_geometry::Interval;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Vec2;
 use smearor_commons_noise::Field;
@@ -106,8 +107,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "speed",
         label: "Speed",
         kind: ParamKind::Float {
-            min: 0.0,
-            max: 10.0,
+            range: Interval::new(0.0, 10.0),
             step: 0.1,
             default: 2.5,
         },
@@ -121,8 +121,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "start_hue",
         label: "Start Hue",
         kind: ParamKind::Float {
-            min: 0.0,
-            max: 1.0,
+            range: Interval::new(0.0, 1.0),
             step: 0.05,
             default: 0.0,
         },
@@ -131,8 +130,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "saturation",
         label: "Saturation",
         kind: ParamKind::Float {
-            min: 0.0,
-            max: 1.0,
+            range: Interval::new(0.0, 1.0),
             step: 0.05,
             default: 0.75,
         },
@@ -141,8 +139,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "edge_size",
         label: "Edge Size",
         kind: ParamKind::Float {
-            min: 0.0,
-            max: 1.0,
+            range: Interval::new(0.0, 1.0),
             step: 0.05,
             default: 0.75,
         },
@@ -151,8 +148,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "edge_hardness",
         label: "Edge Hardness",
         kind: ParamKind::Float {
-            min: 0.0,
-            max: 1.0,
+            range: Interval::new(0.0, 1.0),
             step: 0.05,
             default: 0.25,
         },
@@ -161,8 +157,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "blur",
         label: "Blur",
         kind: ParamKind::Float {
-            min: 0.0,
-            max: 50.0,
+            range: Interval::new(0.0, 50.0),
             step: 1.0,
             default: 15.0,
         },

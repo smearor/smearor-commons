@@ -9,6 +9,7 @@ use serde::Deserialize;
 use serde::Serialize;
 use smearor_commons_buffer::BufferViewMut;
 use smearor_commons_buffer::Rgba;
+use smearor_commons_geometry::Interval;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Vec2;
 use std::f64::consts::PI;
@@ -56,14 +57,16 @@ const PARAMS: &[ParamSpec] = &[
     ParamSpec {
         key: "spoke_count",
         label: "Spoke Count",
-        kind: ParamKind::Int { min: 1, max: 64, default: 12 },
+        kind: ParamKind::Int {
+            range: Interval::new(1, 64),
+            default: 12,
+        },
     },
     ParamSpec {
         key: "pixel_size",
         label: "Pixel Size",
         kind: ParamKind::Float {
-            min: 1.0,
-            max: 64.0,
+            range: Interval::new(1.0, 64.0),
             step: 1.0,
             default: 10.0,
         },

@@ -12,6 +12,7 @@ use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Factor;
 use smearor_commons_geometry::Fraction;
+use smearor_commons_geometry::Interval;
 use smearor_commons_geometry::Vec2;
 use smearor_commons_noise::Field;
 use smearor_commons_noise::Simplex2D;
@@ -109,8 +110,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "rotation_speed",
         label: "Rotation Speed",
         kind: ParamKind::Float {
-            min: -2.0,
-            max: 2.0,
+            range: Interval::new(-2.0, 2.0),
             step: 0.05,
             default: 0.3,
         },
@@ -119,8 +119,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "whirling",
         label: "Whirling",
         kind: ParamKind::Float {
-            min: 0.0,
-            max: 2.0,
+            range: Interval::new(0.0, 2.0),
             step: 0.05,
             default: 1.0,
         },
@@ -129,8 +128,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "details",
         label: "Details",
         kind: ParamKind::Float {
-            min: 1.0,
-            max: 20.0,
+            range: Interval::new(1.0, 20.0),
             step: 0.5,
             default: 15.0,
         },

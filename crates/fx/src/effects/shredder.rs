@@ -11,6 +11,7 @@ use smearor_commons_buffer::BufferViewMut;
 use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Factor;
+use smearor_commons_geometry::Interval;
 use smearor_commons_geometry::Vec2;
 use smearor_commons_noise::Field;
 use smearor_commons_noise::Simplex2D;
@@ -84,14 +85,16 @@ const PARAMS: &[ParamSpec] = &[
     ParamSpec {
         key: "strips",
         label: "Strips",
-        kind: ParamKind::Int { min: 1, max: 100, default: 20 },
+        kind: ParamKind::Int {
+            range: Interval::new(1, 100),
+            default: 20,
+        },
     },
     ParamSpec {
         key: "randomness",
         label: "Randomness",
         kind: ParamKind::Float {
-            min: 0.0,
-            max: 1.0,
+            range: Interval::new(0.0, 1.0),
             step: 0.05,
             default: 0.7,
         },

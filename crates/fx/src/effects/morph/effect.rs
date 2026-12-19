@@ -16,6 +16,7 @@ use smearor_commons_buffer::BufferViewMut;
 use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Factor;
+use smearor_commons_geometry::Interval;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Vec2;
 use smearor_commons_noise::Field;
@@ -179,14 +180,16 @@ const PARAMS: &[ParamSpec] = &[
     ParamSpec {
         key: "style",
         label: "Style",
-        kind: ParamKind::Int { min: 0, max: 2, default: 0 },
+        kind: ParamKind::Int {
+            range: Interval::new(0, 2),
+            default: 0,
+        },
     },
     ParamSpec {
         key: "strength",
         label: "Strength",
         kind: ParamKind::Float {
-            min: 0.0,
-            max: 3.0,
+            range: Interval::new(0.0, 3.0),
             step: 0.05,
             default: 1.0,
         },

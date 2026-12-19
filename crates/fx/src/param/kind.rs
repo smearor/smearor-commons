@@ -1,4 +1,5 @@
 use smearor_commons_color::Color;
+use smearor_commons_geometry::Interval;
 
 /// The widget/kind of a parameter, carrying the schema default.
 #[derive(Debug, Clone, PartialEq)]
@@ -6,10 +7,8 @@ use smearor_commons_color::Color;
 pub enum ParamKind {
     /// Float slider - GSettings schema `d`.
     Float {
-        /// Lower slider bound.
-        min: f64,
-        /// Upper slider bound.
-        max: f64,
+        /// The slider's `[min, max]` value range.
+        range: Interval,
         /// Step granularity (drives slider digits).
         step: f64,
         /// The schema default.
@@ -17,10 +16,8 @@ pub enum ParamKind {
     },
     /// Integer spin - GSettings schema `i`.
     Int {
-        /// Lower bound.
-        min: i64,
-        /// Upper bound.
-        max: i64,
+        /// The spin's `[min, max]` value range.
+        range: Interval<i64>,
         /// The schema default.
         default: i64,
     },

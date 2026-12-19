@@ -4,6 +4,7 @@ use crate::ParamKind;
 use crate::ParamSpec;
 use crate::gl::Palette;
 use crate::gl::palette::PALETTE_OPTIONS;
+use smearor_commons_geometry::Interval;
 use smearor_commons_timing::FrameRate;
 
 /// Which glyph repertoire fills the atlas.
@@ -55,8 +56,7 @@ pub static PARAMS: &[ParamSpec] = &[
         key: "density",
         label: "Column Density",
         kind: ParamKind::Float {
-            min: 0.1,
-            max: 5.0,
+            range: Interval::new(0.1, 5.0),
             step: 0.1,
             default: 1.0,
         },
@@ -65,8 +65,7 @@ pub static PARAMS: &[ParamSpec] = &[
         key: "speed",
         label: "Fall Speed",
         kind: ParamKind::Float {
-            min: 0.0,
-            max: 5.0,
+            range: Interval::new(0.0, 5.0),
             step: 0.05,
             default: 0.25,
         },
@@ -83,8 +82,7 @@ pub static PARAMS: &[ParamSpec] = &[
         key: "max_fps",
         label: "Max FPS",
         kind: ParamKind::Float {
-            min: 1.0,
-            max: 240.0,
+            range: Interval::new(1.0, 240.0),
             step: 5.0,
             default: 30.0,
         },
@@ -98,8 +96,7 @@ pub static PARAMS: &[ParamSpec] = &[
         key: "rows",
         label: "Rows",
         kind: ParamKind::Float {
-            min: 4.0,
-            max: 96.0,
+            range: Interval::new(4.0, 96.0),
             step: 1.0,
             default: 24.0,
         },

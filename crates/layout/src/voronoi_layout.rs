@@ -124,6 +124,7 @@ mod tests {
     use super::*;
     use crate::LayoutItem;
     use crate::LayoutStrategy;
+    use smearor_commons_geometry::Interval;
     use smearor_commons_geometry::Pixels;
     use smearor_commons_geometry::Rotation;
     use smearor_commons_geometry::Vec2;
@@ -212,7 +213,7 @@ mod tests {
         let spread = |layout: &VoronoiLayout<Pixels>| {
             let diagram = layout.diagram(bounds(), 4);
             let areas: Vec<f64> = diagram.cells.iter().map(area).collect();
-            areas.iter().fold(f64::MIN, |a, &b| a.max(b)) - areas.iter().fold(f64::MAX, |a, &b| a.min(b))
+            Interval::of(areas.iter().copied()).map(|range| range.span()).unwrap_or(0.0)
         };
         assert!(spread(&relaxed) < spread(&rough), "Lloyd pulls cells toward equal area");
     }

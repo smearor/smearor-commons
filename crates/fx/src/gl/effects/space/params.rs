@@ -5,6 +5,7 @@ use crate::ParamSpec;
 use crate::gl::Palette;
 use crate::gl::palette::PALETTE_OPTIONS;
 use smearor_commons_geometry::Fraction;
+use smearor_commons_geometry::Interval;
 use smearor_commons_timing::FrameRate;
 
 /// The `params()` spec table - keys, labels, widget bounds and
@@ -15,8 +16,7 @@ pub static PARAMS: &[ParamSpec] = &[
         key: "star_density",
         label: "Star Density",
         kind: ParamKind::Float {
-            min: 0.0,
-            max: 1.0,
+            range: Interval::new(0.0, 1.0),
             step: 0.05,
             default: 0.5,
         },
@@ -25,8 +25,7 @@ pub static PARAMS: &[ParamSpec] = &[
         key: "parallax",
         label: "Parallax",
         kind: ParamKind::Float {
-            min: 0.0,
-            max: 1.0,
+            range: Interval::new(0.0, 1.0),
             step: 0.05,
             default: 0.4,
         },
@@ -34,7 +33,10 @@ pub static PARAMS: &[ParamSpec] = &[
     ParamSpec {
         key: "planets",
         label: "Planets",
-        kind: ParamKind::Int { min: 0, max: 4, default: 2 },
+        kind: ParamKind::Int {
+            range: Interval::new(0, 4),
+            default: 2,
+        },
     },
     ParamSpec {
         key: "palette",
@@ -48,8 +50,7 @@ pub static PARAMS: &[ParamSpec] = &[
         key: "max_fps",
         label: "Max FPS",
         kind: ParamKind::Float {
-            min: 1.0,
-            max: 240.0,
+            range: Interval::new(1.0, 240.0),
             step: 5.0,
             default: 30.0,
         },

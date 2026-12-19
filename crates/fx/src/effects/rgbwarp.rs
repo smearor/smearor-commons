@@ -10,6 +10,7 @@ use smearor_commons_buffer::BufferViewMut;
 use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Factor;
+use smearor_commons_geometry::Interval;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Vec2;
 
@@ -85,8 +86,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "brightness",
         label: "Brightness",
         kind: ParamKind::Float {
-            min: 0.0,
-            max: 5.0,
+            range: Interval::new(0.0, 5.0),
             step: 0.1,
             default: 1.0,
         },
@@ -95,8 +95,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "speed_r",
         label: "Red Speed",
         kind: ParamKind::Float {
-            min: 0.0,
-            max: 2.0,
+            range: Interval::new(0.0, 2.0),
             step: 0.05,
             default: 1.0,
         },
@@ -105,8 +104,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "speed_g",
         label: "Green Speed",
         kind: ParamKind::Float {
-            min: 0.0,
-            max: 2.0,
+            range: Interval::new(0.0, 2.0),
             step: 0.05,
             default: 0.90,
         },
@@ -115,8 +113,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "speed_b",
         label: "Blue Speed",
         kind: ParamKind::Float {
-            min: 0.0,
-            max: 2.0,
+            range: Interval::new(0.0, 2.0),
             step: 0.05,
             default: 0.80,
         },

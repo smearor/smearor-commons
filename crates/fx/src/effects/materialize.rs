@@ -12,6 +12,7 @@ use smearor_commons_buffer::BufferViewMut;
 use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Fraction;
+use smearor_commons_geometry::Interval;
 use smearor_commons_geometry::Vec2;
 
 /// A flat tinted panel grows into the window - like a slow computer
@@ -85,8 +86,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "start_scale",
         label: "Start Scale",
         kind: ParamKind::Float {
-            min: 0.0,
-            max: 1.0,
+            range: Interval::new(0.0, 1.0),
             step: 0.05,
             default: 0.6,
         },
@@ -94,7 +94,10 @@ const PARAMS: &[ParamSpec] = &[
     ParamSpec {
         key: "steps",
         label: "Steps",
-        kind: ParamKind::Int { min: 0, max: 10, default: 4 },
+        kind: ParamKind::Int {
+            range: Interval::new(0, 10),
+            default: 4,
+        },
     },
 ];
 

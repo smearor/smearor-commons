@@ -10,6 +10,7 @@ use serde::Serialize;
 use smearor_commons_buffer::BufferViewMut;
 use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Color;
+use smearor_commons_geometry::Interval;
 use smearor_commons_geometry::Vec2;
 
 /// The window is (un)painted by a brush stroke sweep, with a soft
@@ -47,7 +48,10 @@ impl Default for PaintBrush {
 const PARAMS: &[ParamSpec] = &[ParamSpec {
     key: "size",
     label: "Brush Size",
-    kind: ParamKind::Int { min: 1, max: 4, default: 3 },
+    kind: ParamKind::Int {
+        range: Interval::new(1, 4),
+        default: 3,
+    },
 }];
 
 const SHADOW_WIDTH: f64 = 0.03;

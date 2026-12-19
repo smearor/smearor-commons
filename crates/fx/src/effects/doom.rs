@@ -9,6 +9,7 @@ use serde::Serialize;
 use smearor_commons_buffer::BufferViewMut;
 use smearor_commons_buffer::Rgba;
 use smearor_commons_geometry::Factor;
+use smearor_commons_geometry::Interval;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Vec2;
 use smearor_commons_noise::Field;
@@ -70,8 +71,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "horizontal_scale",
         label: "Horizontal Scale",
         kind: ParamKind::Float {
-            min: 0.1,
-            max: 50.0,
+            range: Interval::new(0.1, 50.0),
             step: 1.0,
             default: 10.0,
         },
@@ -80,8 +80,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "vertical_scale",
         label: "Vertical Scale",
         kind: ParamKind::Float {
-            min: 0.1,
-            max: 50.0,
+            range: Interval::new(0.1, 50.0),
             step: 1.0,
             default: 10.0,
         },
@@ -89,7 +88,10 @@ const PARAMS: &[ParamSpec] = &[
     ParamSpec {
         key: "pixel_size",
         label: "Pixel Size",
-        kind: ParamKind::Int { min: 1, max: 50, default: 10 },
+        kind: ParamKind::Int {
+            range: Interval::new(1, 50),
+            default: 10,
+        },
     },
 ];
 

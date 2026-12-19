@@ -14,6 +14,7 @@ use smearor_commons_buffer::BufferViewMut;
 use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Factor;
+use smearor_commons_geometry::Interval;
 use smearor_commons_geometry::Vec2;
 
 /// The desktop is a rubber sheet that gets sucked into the screen
@@ -223,8 +224,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "void_size",
         label: "Void Size",
         kind: ParamKind::Float {
-            min: 0.05,
-            max: 2.0,
+            range: Interval::new(0.05, 2.0),
             step: 0.05,
             default: 0.65,
         },
@@ -233,8 +233,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "tunnel_depth",
         label: "Tunnel Depth",
         kind: ParamKind::Float {
-            min: 0.05,
-            max: 4.0,
+            range: Interval::new(0.05, 4.0),
             step: 0.05,
             default: 1.0,
         },
@@ -243,8 +242,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "funnel_size",
         label: "Funnel Size",
         kind: ParamKind::Float {
-            min: 0.5,
-            max: 4.0,
+            range: Interval::new(0.5, 4.0),
             step: 0.05,
             default: 1.35,
         },
@@ -253,8 +251,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "bounce",
         label: "Bounce",
         kind: ParamKind::Float {
-            min: 0.0,
-            max: 0.95,
+            range: Interval::new(0.0, 0.95),
             step: 0.05,
             default: 0.5,
         },

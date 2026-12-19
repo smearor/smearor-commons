@@ -5,6 +5,7 @@ use crate::ParamSpec;
 use crate::gl::Palette;
 use crate::gl::palette::PALETTE_OPTIONS;
 use smearor_commons_geometry::Fraction;
+use smearor_commons_geometry::Interval;
 use smearor_commons_timing::FrameRate;
 
 /// The `params()` spec table - keys, labels, widget bounds and
@@ -15,8 +16,7 @@ pub static PARAMS: &[ParamSpec] = &[
         key: "ripple_density",
         label: "Ripple Density",
         kind: ParamKind::Float {
-            min: 0.0,
-            max: 20.0,
+            range: Interval::new(0.0, 20.0),
             step: 0.5,
             default: 2.0,
         },
@@ -25,8 +25,7 @@ pub static PARAMS: &[ParamSpec] = &[
         key: "speed",
         label: "Sim Speed",
         kind: ParamKind::Float {
-            min: 1.0,
-            max: 240.0,
+            range: Interval::new(1.0, 240.0),
             step: 5.0,
             default: 60.0,
         },
@@ -35,8 +34,7 @@ pub static PARAMS: &[ParamSpec] = &[
         key: "grid",
         label: "Sim Grid",
         kind: ParamKind::Int {
-            min: 32,
-            max: 1024,
+            range: Interval::new(32, 1024),
             default: 256,
         },
     },
@@ -44,8 +42,7 @@ pub static PARAMS: &[ParamSpec] = &[
         key: "damping",
         label: "Damping",
         kind: ParamKind::Float {
-            min: 0.0,
-            max: 1.0,
+            range: Interval::new(0.0, 1.0),
             step: 0.005,
             default: 0.985,
         },
@@ -62,8 +59,7 @@ pub static PARAMS: &[ParamSpec] = &[
         key: "max_fps",
         label: "Max FPS",
         kind: ParamKind::Float {
-            min: 1.0,
-            max: 240.0,
+            range: Interval::new(1.0, 240.0),
             step: 5.0,
             default: 30.0,
         },

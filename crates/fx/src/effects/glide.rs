@@ -10,6 +10,7 @@ use smearor_commons_animation::EasingFunction;
 use smearor_commons_buffer::BufferViewMut;
 use smearor_commons_buffer::Rgba;
 use smearor_commons_geometry::Factor;
+use smearor_commons_geometry::Interval;
 use smearor_commons_geometry::ScaleFactor;
 use smearor_commons_geometry::Vec2;
 
@@ -72,8 +73,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "scale",
         label: "Scale",
         kind: ParamKind::Float {
-            min: 0.5,
-            max: 1.5,
+            range: Interval::new(0.5, 1.5),
             step: 0.05,
             default: 0.95,
         },
@@ -82,8 +82,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "squish",
         label: "Squish",
         kind: ParamKind::Float {
-            min: 0.0,
-            max: 1.0,
+            range: Interval::new(0.0, 1.0),
             step: 0.05,
             default: 0.15,
         },
@@ -92,8 +91,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "tilt",
         label: "Tilt",
         kind: ParamKind::Float {
-            min: -2.0,
-            max: 2.0,
+            range: Interval::new(-2.0, 2.0),
             step: 0.1,
             default: -0.3,
         },
@@ -102,8 +100,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "shift",
         label: "Shift",
         kind: ParamKind::Float {
-            min: -1.0,
-            max: 1.0,
+            range: Interval::new(-1.0, 1.0),
             step: 0.05,
             default: -0.05,
         },

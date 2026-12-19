@@ -9,6 +9,7 @@ use serde::Serialize;
 use smearor_commons_buffer::BufferViewMut;
 use smearor_commons_buffer::Rgba;
 use smearor_commons_geometry::Factor;
+use smearor_commons_geometry::Interval;
 use smearor_commons_geometry::Vec2;
 
 /// The window is sucked into a random center point - it shakes,
@@ -77,8 +78,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "shake",
         label: "Shake Intensity",
         kind: ParamKind::Float {
-            min: 0.0,
-            max: 10.0,
+            range: Interval::new(0.0, 10.0),
             step: 0.1,
             default: 3.0,
         },
@@ -87,8 +87,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "twirl",
         label: "Twirl Intensity",
         kind: ParamKind::Float {
-            min: 0.0,
-            max: 10.0,
+            range: Interval::new(0.0, 10.0),
             step: 0.1,
             default: 5.0,
         },
@@ -97,8 +96,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "suction",
         label: "Suction Intensity",
         kind: ParamKind::Float {
-            min: 0.0,
-            max: 5.0,
+            range: Interval::new(0.0, 5.0),
             step: 0.05,
             default: 0.75,
         },
@@ -107,8 +105,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "randomness",
         label: "Randomness",
         kind: ParamKind::Float {
-            min: 0.0,
-            max: 1.0,
+            range: Interval::new(0.0, 1.0),
             step: 0.05,
             default: 0.5,
         },

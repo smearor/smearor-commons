@@ -10,6 +10,7 @@ use smearor_commons_buffer::BufferViewMut;
 use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Factor;
+use smearor_commons_geometry::Interval;
 use smearor_commons_geometry::Vec2;
 use smearor_commons_noise::Hash;
 
@@ -73,8 +74,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "scale",
         label: "Scale",
         kind: ParamKind::Float {
-            min: 0.1,
-            max: 5.0,
+            range: Interval::new(0.1, 5.0),
             step: 0.1,
             default: 1.0,
         },
@@ -83,8 +83,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "gravity",
         label: "Gravity",
         kind: ParamKind::Float {
-            min: -5.0,
-            max: 5.0,
+            range: Interval::new(-5.0, 5.0),
             step: 0.1,
             default: -1.0,
         },
@@ -93,8 +92,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "blow_force",
         label: "Blow Force",
         kind: ParamKind::Float {
-            min: 0.0,
-            max: 2.0,
+            range: Interval::new(0.0, 2.0),
             step: 0.1,
             default: 0.5,
         },

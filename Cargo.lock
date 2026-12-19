@@ -3500,6 +3500,7 @@ version = "0.1.0"
 dependencies = [
  "rodio",
  "serde",
+ "smearor-commons-geometry",
  "smearor-commons-noise",
  "toml",
  "tracing",

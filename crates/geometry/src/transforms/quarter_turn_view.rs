@@ -128,6 +128,7 @@ impl QuarterTurnView {
 #[cfg(test)]
 mod tests {
     use super::QuarterTurnView;
+    use crate::Interval;
     use crate::Pixels;
     use crate::QuarterTurn;
     use crate::Vec2;
@@ -195,11 +196,9 @@ mod tests {
             mapped.max(),
         ]
         .map(|corner| view.to_content(corner));
-        let min_x = back.iter().map(|p| p.x).fold(f64::MAX, f64::min);
-        let max_x = back.iter().map(|p| p.x).fold(f64::MIN, f64::max);
-        let min_y = back.iter().map(|p| p.y).fold(f64::MAX, f64::min);
-        let max_y = back.iter().map(|p| p.y).fold(f64::MIN, f64::max);
-        assert!((min_x - rect.min.x).abs() < 1e-9 && (min_y - rect.min.y).abs() < 1e-9);
-        assert!((max_x - rect.max().x).abs() < 1e-9 && (max_y - rect.max().y).abs() < 1e-9);
+        let x_range = Interval::of(back.iter().map(|p| p.x)).unwrap_or(Interval::UNIT);
+        let y_range = Interval::of(back.iter().map(|p| p.y)).unwrap_or(Interval::UNIT);
+        assert!((x_range.min - rect.min.x).abs() < 1e-9 && (y_range.min - rect.min.y).abs() < 1e-9);
+        assert!((x_range.max - rect.max().x).abs() < 1e-9 && (y_range.max - rect.max().y).abs() < 1e-9);
     }
 }

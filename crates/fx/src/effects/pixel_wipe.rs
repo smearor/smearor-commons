@@ -9,6 +9,7 @@ use serde::Serialize;
 use smearor_commons_animation::EasingFunction;
 use smearor_commons_buffer::BufferViewMut;
 use smearor_commons_buffer::Rgba;
+use smearor_commons_geometry::Interval;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Vec2;
 use smearor_commons_noise::Field;
@@ -55,7 +56,10 @@ const FADE_WIDTH: f64 = 1.0;
 const PARAMS: &[ParamSpec] = &[ParamSpec {
     key: "pixel_size",
     label: "Pixel Size",
-    kind: ParamKind::Int { min: 1, max: 50, default: 10 },
+    kind: ParamKind::Int {
+        range: Interval::new(1, 50),
+        default: 10,
+    },
 }];
 
 impl WindowEffect for PixelWipe {

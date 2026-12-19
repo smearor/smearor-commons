@@ -11,6 +11,7 @@ use smearor_commons_buffer::BufferViewMut;
 use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Factor;
+use smearor_commons_geometry::Interval;
 use smearor_commons_geometry::Vec2;
 use smearor_commons_noise::Field;
 use smearor_commons_noise::Simplex2D;
@@ -79,8 +80,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "scale",
         label: "Scale",
         kind: ParamKind::Float {
-            min: 0.1,
-            max: 10.0,
+            range: Interval::new(0.1, 10.0),
             step: 0.1,
             default: 3.0,
         },
@@ -89,8 +89,7 @@ const PARAMS: &[ParamSpec] = &[
         key: "line_width",
         label: "Line Width",
         kind: ParamKind::Float {
-            min: 0.0,
-            max: 10.0,
+            range: Interval::new(0.0, 10.0),
             step: 0.1,
             default: 2.0,
         },
