@@ -119,9 +119,9 @@ mod tests {
 
     #[test]
     fn primaries_map_to_their_sectors() {
-        assert_eq!(Hsv::from(Color::<u8>::new(255, 0, 0)).h.as_f64(), 0.0);
-        assert_eq!(Hsv::from(Color::<u8>::new(0, 255, 0)).h.as_f64(), 120.0);
-        assert_eq!(Hsv::from(Color::<u8>::new(0, 0, 255)).h.as_f64(), 240.0);
+        assert_eq!(Hsv::from(Color::<u8>::RED).h.as_f64(), 0.0);
+        assert_eq!(Hsv::from(Color::<u8>::GREEN).h.as_f64(), 120.0);
+        assert_eq!(Hsv::from(Color::<u8>::BLUE).h.as_f64(), 240.0);
         assert_eq!(Hsv::from(Color::<u8>::new(255, 255, 0)).h.as_f64(), 60.0);
     }
 
@@ -149,7 +149,7 @@ mod tests {
 
     #[test]
     fn round_trip_keeps_the_color() {
-        for color in [Color::<u8>::new(255, 0, 0), Color::<u8>::new(18, 130, 200), Color::<u8>::new(200, 40, 180)] {
+        for color in [Color::<u8>::RED, Color::<u8>::new(18, 130, 200), Color::<u8>::new(200, 40, 180)] {
             let back = Color::<u8>::from(Hsv::from(color));
             assert!((i32::from(back.r) - i32::from(color.r)).abs() <= 1);
             assert!((i32::from(back.g) - i32::from(color.g)).abs() <= 1);
