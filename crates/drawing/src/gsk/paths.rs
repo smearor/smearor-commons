@@ -16,6 +16,7 @@ use gtk4::gsk::PathBuilder;
 use smearor_commons_geometry::Distance;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::RotationRad;
+use smearor_commons_geometry::Star;
 use smearor_commons_geometry::Vec2;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -37,6 +38,9 @@ pub enum PathShape {
     Arc([Quantized; 5]),
     /// A closed wedge - center, radius, the two angles.
     Sector([Quantized; 5]),
+    /// A regular star's outline at the origin - spike count, both
+    /// radii and the first tip's bearing.
+    Star([Quantized; 4]),
     /// A caller-defined shape - the parameter pack the caller's
     /// geometry depends on (see [`PathShape::custom`]).
     Custom(Box<[Quantized]>),
@@ -97,6 +101,25 @@ impl PathShape {
             cairo_path(move |ctx| {
                 ctx.move_to(center.x, center.y);
                 ctx.arc(center.x, center.y, radius.as_f64(), a0.as_f64(), a1.as_f64());
+                ctx.close_path();
+            })
+        })
+    }
+
+    /// A regular star's outline at the origin - `spikes` tips on
+    /// `outer` alternating with valleys on `inner`, the first tip
+    /// aimed at `angle` (the symmetric [`Star`] silhouette).
+    /// Translate via the snapshot transform, like
+    /// [`PathShape::circle`].
+    pub fn star(star: &Star<Pixels>) -> Option<Path> {
+        Self::Star([star.spikes.into(), star.outer.into(), star.inner.into(), star.angle.into()]).cached(|| {
+            cairo_path(|ctx| {
+                let vertices = star.vertices();
+                let Some(first) = vertices.first() else { return };
+                ctx.move_to(first.x, first.y);
+                for vertex in &vertices[1..] {
+                    ctx.line_to(vertex.x, vertex.y);
+                }
                 ctx.close_path();
             })
         })
