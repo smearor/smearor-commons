@@ -35,8 +35,8 @@ impl<F: AlphaPixels> DrawPrimitiveOps for BufferViewMut<'_, F> {
     /// = 4 bytes = one `u32` in little-endian) and use `slice::fill()` for
     /// SIMD-vectorized writes. Strided views fill each row's pixel bytes
     /// and leave row padding untouched.
-    fn fill_background(&mut self, color: impl Into<Color<u8>>) -> Result<(), Self::Error> {
-        let color: Color<u8> = color.into();
+    fn fill_background(&mut self, color: impl Into<Color<f64>>) -> Result<(), Self::Error> {
+        let color: Color<u8> = color.into().into();
         let mut pixel = [0; 4];
         F::write_pixel(&mut pixel, color.r, color.g, color.b, color.a);
         match self.clip_bounds() {

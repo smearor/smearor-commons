@@ -47,7 +47,7 @@ use smearor_commons_color::Color;
 /// `set_source_rgba` + `fill`.
 pub trait DrawPrimitiveOps: DrawBackend {
     /// Fill the entire view with a solid background color.
-    fn fill_background(&mut self, color: impl Into<Color<u8>>) -> Result<(), Self::Error>;
+    fn fill_background(&mut self, color: impl Into<Color<f64>>) -> Result<(), Self::Error>;
 
     /// Fill `spec`'s rect (chess `fill_highlight` lineage — square
     /// flashes, selection overlays).
@@ -148,7 +148,7 @@ pub trait DrawPrimitiveOps: DrawBackend {
 }
 
 impl<T: DrawPrimitiveOps + ?Sized> DrawPrimitiveOps for &mut T {
-    fn fill_background(&mut self, color: impl Into<Color<u8>>) -> Result<(), Self::Error> {
+    fn fill_background(&mut self, color: impl Into<Color<f64>>) -> Result<(), Self::Error> {
         (**self).fill_background(color)
     }
 

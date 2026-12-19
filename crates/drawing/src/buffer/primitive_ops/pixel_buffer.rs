@@ -17,7 +17,7 @@ use smearor_commons_buffer::PixelBuffer;
 use smearor_commons_color::Color;
 
 impl<F: AlphaPixels> DrawPrimitiveOps for PixelBuffer<F> {
-    fn fill_background(&mut self, color: impl Into<Color<u8>>) -> Result<(), Self::Error> {
+    fn fill_background(&mut self, color: impl Into<Color<f64>>) -> Result<(), Self::Error> {
         self.view_mut().fill_background(color)
     }
 
