@@ -66,7 +66,7 @@ mod tests {
     #[test]
     fn edge_drops_at_borders() {
         // Scan a horizontal line - edge must hit ~0 somewhere.
-        let min_edge = (0..200).map(|i| hex_cell(Vec2::<()>::new(i as f64 / 40.0, 0.0)).edge).fold(1.0_f64, f64::min);
+        let min_edge = (0..200).map(|i| hex_cell(Vec2::<()>::x_axis(i as f64 / 40.0)).edge).fold(1.0_f64, f64::min);
         assert!(min_edge < 0.05, "border never reached: {min_edge}");
     }
 }
