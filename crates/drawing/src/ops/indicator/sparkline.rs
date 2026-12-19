@@ -126,7 +126,7 @@ mod tests {
     use super::*;
 
     fn bounds() -> Rect<Pixels> {
-        Rect::new(Vec2::<Pixels>::new(0.0, 0.0), Vec2::<Pixels>::new(100.0, 40.0))
+        Rect::new(Vec2::<Pixels>::ZERO, Vec2::<Pixels>::new(100.0, 40.0))
     }
 
     #[test]
