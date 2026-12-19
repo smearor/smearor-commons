@@ -181,7 +181,7 @@ mod tests {
     #[test]
     fn fit_degenerate_baseline_yields_translation() {
         let baseline = vec![Vec2::<Pixels>::new(5.0, 5.0); 4];
-        let offset = Vec2::<Pixels>::new(10.0, 0.0);
+        let offset = Vec2::<Pixels>::x_axis(10.0);
         let current: Vec<_> = baseline.iter().map(|point| *point + offset).collect();
         let transform = SimilarityTransform::fit(&baseline, &current).unwrap();
         assert_eq!(transform.rotation, RotationRad::ZERO);
