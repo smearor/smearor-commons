@@ -196,6 +196,12 @@ impl Color<f64> {
     pub fn opaque(&self) -> Self {
         self.with_alpha(Alpha::OPAQUE)
     }
+    /// The color with its alpha forced fully transparent - `self`'s
+    /// channels kept, opacity dropped (the `Alpha::TRANSPARENT`
+    /// counterpart of [`Self::opaque`]).
+    pub fn transparent(&self) -> Self {
+        self.with_alpha(Alpha::TRANSPARENT)
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -337,6 +343,12 @@ impl Color<f32> {
     pub fn opaque(&self) -> Self {
         self.with_alpha(Alpha::OPAQUE)
     }
+    /// The color with its alpha forced fully transparent - `self`'s
+    /// channels kept, opacity dropped (the `Alpha::TRANSPARENT`
+    /// counterpart of [`Self::opaque`]).
+    pub fn transparent(&self) -> Self {
+        self.with_alpha(Alpha::TRANSPARENT)
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -416,6 +428,12 @@ impl Color<u8> {
     /// special case of [`Self::with_alpha`]).
     pub fn opaque(&self) -> Self {
         self.with_alpha(Alpha::OPAQUE)
+    }
+    /// The color with its alpha forced fully transparent - `self`'s
+    /// channels kept, opacity dropped (the `Alpha::TRANSPARENT`
+    /// counterpart of [`Self::opaque`]).
+    pub fn transparent(&self) -> Self {
+        self.with_alpha(Alpha::TRANSPARENT)
     }
 
     /// The perceived luminance with custom `weights` (0.0-1.0).
