@@ -124,10 +124,10 @@ impl<F: AlphaPixels> DrawPrimitiveOps for BufferViewMut<'_, F> {
     /// `rect ± line_width/2` minus the interior — implemented as the
     /// expanded outline minus the shrunken one.
     fn stroke_rect(&mut self, spec: StrokeRect) -> Result<(), Self::Error> {
-        if spec.line_width.as_raw() <= 0.0 {
+        if spec.line_width <= Pixels::ZERO {
             return Ok(());
         }
-        if spec.corner_radius.as_raw() > 0.0 {
+        if spec.corner_radius > Pixels::ZERO {
             // Faceted like `Panel` - the polygon rasterizes uniformly.
             let polygon = rounded_rect_polygon(spec.rect, f64::from(spec.corner_radius.as_raw()));
             return self.stroke_polygon(StrokePolygon::new(polygon, spec.color, spec.line_width, spec.alpha));
@@ -149,8 +149,7 @@ impl<F: AlphaPixels> DrawPrimitiveOps for BufferViewMut<'_, F> {
     /// Stroke centered on the radius like cairo: the stroke region is
     /// every point within `line_width/2` of the circle.
     fn stroke_circle(&mut self, spec: StrokeCircle) -> Result<(), Self::Error> {
-        let half = f64::from(spec.line_width.as_raw()) / 2.0;
-        if half <= 0.0 {
+        if spec.line_width <= Pixels::ZERO {
             return Ok(());
         }
         let bounds = spec.circle.bounding_box().outset(Pixels::new(half)).to_i32_ceil();
@@ -162,8 +161,7 @@ impl<F: AlphaPixels> DrawPrimitiveOps for BufferViewMut<'_, F> {
     /// Stroke centered on each edge like cairo - the polygon's
     /// `segments` closes the ring, so the seam strokes like any edge.
     fn stroke_polygon(&mut self, spec: StrokePolygon) -> Result<(), Self::Error> {
-        let half = f64::from(spec.line_width.as_raw()) / 2.0;
-        if half <= 0.0 {
+        if spec.line_width <= Pixels::ZERO {
             return Ok(());
         }
         for segment in spec.polygon.segments() {
@@ -184,8 +182,7 @@ impl<F: AlphaPixels> DrawPrimitiveOps for BufferViewMut<'_, F> {
     /// Stroke centered on each segment like cairo: a segment's stroke
     /// region is every point within `line_width/2` of it.
     fn stroke_polyline(&mut self, spec: StrokePolyline) -> Result<(), Self::Error> {
-        let half = f64::from(spec.line_width.as_raw()) / 2.0;
-        if half <= 0.0 {
+        if spec.line_width <= Pixels::ZERO {
             return Ok(());
         }
         for segment in spec.polyline.segments() {
@@ -232,8 +229,7 @@ impl<F: AlphaPixels> DrawPrimitiveOps for BufferViewMut<'_, F> {
     /// caps are the same geometry as `stroke_polyline`'s: round ends
     /// scan endpoint circles, square ends scan a tangent extension.
     fn stroke_arc(&mut self, spec: StrokeArc) -> Result<(), Self::Error> {
-        let half = f64::from(spec.line_width.as_raw()) / 2.0;
-        if half <= 0.0 {
+        if spec.line_width <= Pixels::ZERO {
             return Ok(());
         }
         let (center, radius) = (spec.circle.center, spec.circle.radius);
@@ -265,8 +261,7 @@ impl<F: AlphaPixels> DrawPrimitiveOps for BufferViewMut<'_, F> {
     /// The sector boundary = the `w/2` bands on both rims inside
     /// `arc`'s interval, plus the two radial edge segments.
     fn stroke_sector(&mut self, spec: StrokeSector) -> Result<(), Self::Error> {
-        let half = f64::from(spec.line_width.as_raw()) / 2.0;
-        if half <= 0.0 {
+        if spec.line_width <= Pixels::ZERO {
             return Ok(());
         }
         let (center, inner, outer) = (spec.annulus.center, spec.annulus.inner, spec.annulus.outer);
