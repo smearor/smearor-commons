@@ -77,7 +77,7 @@ mod tests {
 
     fn dots() -> PageDots {
         PageDots::new(
-            Rect::new(Vec2::<Pixels>::new(0.0, 0.0), Vec2::<Pixels>::new(120.0, 12.0)),
+            Rect::new(Vec2::<Pixels>::ZERO, Vec2::<Pixels>::new(120.0, 12.0)),
             4,
             2,
             Color::<f64>::new(0.2, 0.5, 0.9),
