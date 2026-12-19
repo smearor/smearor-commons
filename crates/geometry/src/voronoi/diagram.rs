@@ -194,7 +194,7 @@ mod tests {
     use crate::SquareMillimeters;
 
     fn bounds() -> Rect<Millimeters> {
-        Vec2::new(0.0, 0.0).rect(Vec2::new(100.0, 100.0))
+        Vec2::ZERO.rect(Vec2::new(100.0, 100.0))
     }
 
     fn diagram(sites: &[(f64, f64)]) -> VoronoiDiagram<Millimeters> {
