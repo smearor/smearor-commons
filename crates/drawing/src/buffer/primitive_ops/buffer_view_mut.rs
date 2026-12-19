@@ -72,7 +72,7 @@ impl<F: AlphaPixels> DrawPrimitiveOps for BufferViewMut<'_, F> {
     /// Opaque rows take a memcpy fill (like `fill_background`);
     /// translucent ones fall back to per-pixel blending.
     fn fill_rect(&mut self, spec: FillRect) -> Result<(), Self::Error> {
-        if spec.corner_radius.as_raw() > 0.0 {
+        if spec.corner_radius > Pixels::ZERO {
             // Faceted like `Panel` - the polygon rasterizes uniformly.
             let polygon = rounded_rect_polygon(spec.rect, f64::from(spec.corner_radius.as_raw()));
             return self.fill_polygon(FillPolygon::new(polygon, spec.color, spec.alpha));
@@ -211,7 +211,7 @@ impl<F: AlphaPixels> DrawPrimitiveOps for BufferViewMut<'_, F> {
                     .into_iter()
                     .chain(spec.polyline.segments().last().map(|s| (s, true)))
                 {
-                    let axis = Vec2::<Pixels>::new(1.0, 0.0).rotated(segment.direction());
+                    let axis = Vec2::<Pixels>::x_axis(1.0).rotated(segment.direction());
                     let cap = if flip {
                         Segment::new(segment.to, segment.to + axis * half)
                     } else {
@@ -237,7 +237,7 @@ impl<F: AlphaPixels> DrawPrimitiveOps for BufferViewMut<'_, F> {
         let band = Annulus::new(center, (radius - half).max(0.0), radius + half);
         self.blend_sector(bounds, &band, spec.arc, spec.color, spec.alpha);
         for (index, end) in [spec.arc.start, spec.arc.end()].iter().enumerate() {
-            let radial = Vec2::<Pixels>::new(1.0, 0.0).rotated(*end);
+            let radial = Vec2::<Pixels>::x_axis(1.0).rotated(*end);
             let endpoint = center + radial * radius;
             match spec.cap {
                 Cap::Butt => {}
@@ -275,7 +275,7 @@ impl<F: AlphaPixels> DrawPrimitiveOps for BufferViewMut<'_, F> {
             self.blend_sector(bounds, &Annulus::new(center, (inner - half).max(0.0), outer + half), spec.arc, spec.color, spec.alpha);
         }
         for direction in [spec.arc.start, spec.arc.end()] {
-            let radial = Vec2::<Pixels>::new(1.0, 0.0).rotated(direction);
+            let radial = Vec2::<Pixels>::x_axis(1.0).rotated(direction);
             let edge = Segment::new(center + radial * inner, center + radial * outer);
             let edge_bounds = edge.bounding_box().outset(Pixels::new(half)).to_i32_ceil();
             self.blend_band(edge_bounds, &edge, half, true, spec.color, spec.alpha);
