@@ -47,7 +47,7 @@ mod tests {
     #[test]
     fn draw_buffer_paints_source_at_dest() {
         let mut source = PixelBuffer::<Rgba>::new(Size::new(4, 4));
-        source.fill_background(Color::<f64>::new(1.0, 0.0, 0.0)).unwrap();
+        source.fill_background(Color::<f64>::RED).unwrap();
         let surface = ImageSurface::create(Format::ARgb32, 8, 8).unwrap();
         let ctx = Context::new(&surface).unwrap();
         {
