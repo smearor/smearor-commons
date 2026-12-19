@@ -80,7 +80,7 @@ pub fn whirl(coords: Vec2<()>, warping: f64, rotation: f64) -> Vec2<()> {
 /// actor boundaries over `fade` relative units; pure uv math, no
 /// pixel context.
 pub fn relative_edge_mask(uv: Vec2<()>, fade: f64) -> f64 {
-    Rect::new(Vec2::<()>::new(0.0, 0.0), Vec2::<()>::new(1.0, 1.0)).edge_fade(uv, fade)
+    Rect::new(Vec2::<()>::ZERO, Vec2::<()>::new(1.0, 1.0)).edge_fade(uv, fade)
 }
 
 /// BMW `darken` - scales color toward black by `fac`.
@@ -147,6 +147,7 @@ mod tests {
         assert_eq!(absolute_edge_mask(Vec2::<()>::new(50.0, 50.0), size, Pixels::new(10.0), Pixels::new(5.0), 0.5, false), 1.0);
         assert!(absolute_edge_mask(Vec2::<()>::new(0.0, 50.0), size, Pixels::new(10.0), Pixels::new(5.0), 0.5, false) < 0.5);
         assert_eq!(absolute_edge_mask(Vec2::<()>::new(0.0, 0.0), size, Pixels::new(10.0), Pixels::new(5.0), 0.5, true), 1.0);
+        assert_eq!(absolute_edge_mask(Vec2::<()>::ZERO, size, Pixels::new(10.0), Pixels::new(5.0), 0.5, true), 1.0);
         // A bigger offset pushes the fade zone outward: at uv 8 the
         // offset-1.0 mask (fade starts at padding 5) is well inside
         // while offset-0.0 (fade starts at padding 10) is still 0.
