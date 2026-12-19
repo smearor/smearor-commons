@@ -16,6 +16,7 @@ use ab_glyph::Font;
 use ab_glyph::PxScale;
 use smearor_commons_color::Color;
 use smearor_commons_font::centered_glyph;
+use smearor_commons_geometry::Arc;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Vec2;
 use tracing::debug;
@@ -50,7 +51,7 @@ impl DrawIconOps for CairoTarget {
         };
 
         let color: Color<f64> = icon_color.unwrap_or_else(|| self.default_text_color(is_active).into());
-        color.apply_rgba(&self.ctx);
+        self.set_source_rgba(color);
 
         let icon_size = Pixels::new(size.x.min(size.y) as f32 * 0.6);
         let glyph_id = font.glyph_id(codepoint);
@@ -72,9 +73,9 @@ impl DrawIconOps for CairoTarget {
         let cx = size_f.half().x;
         let radius = (size.x.min(size.y) / 3).max(8) as f64;
 
-        color.apply_rgba(&self.ctx);
+        self.set_source_rgba(color);
         self.ctx.new_path();
-        self.ctx.arc(cx, cx - size_f.y / 6.0, radius, 0.0, std::f64::consts::TAU);
+        self.arc(Vec2::<Pixels>::new(cx, cx - size_f.y / 6.0), radius, Arc::FULL);
         self.ctx.fill()
     }
 
@@ -88,7 +89,7 @@ impl DrawIconOps for CairoTarget {
             color,
         } = glyph;
         let color: Color<f64> = color.into();
-        color.apply_rgba(&self.ctx);
+        self.set_source_rgba(color);
 
         let glyph_id = font.glyph_id(codepoint);
         let em_scale = glyph_fit_scale(font, glyph_id, icon_size);
@@ -111,7 +112,7 @@ impl DrawIconOps for CairoTarget {
         let cell_size = grid.cell_size(size);
         let icon_size = Pixels::new(cell_size.x.min(cell_size.y) as f32 * 0.6);
         let color: Color<f64> = self.default_text_color(is_active).into();
-        color.apply_rgba(&self.ctx);
+        self.set_source_rgba(color);
 
         for (i, icon_name) in icons.iter().enumerate() {
             let codepoint = match resolve_codepoint(icon_name) {

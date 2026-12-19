@@ -6,6 +6,7 @@ use smearor_commons_color::Color;
 use smearor_commons_geometry::Fraction;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Rect;
+use smearor_commons_geometry::Segment;
 use smearor_commons_geometry::Vec2;
 
 /// A linear value control: `value` maps to the knob position along
@@ -39,9 +40,9 @@ impl Slider {
         }
     }
 
-    /// The knob radius — a quarter of the cross-axis extent.
-    pub fn knob_radius(&self) -> f64 {
-        (self.cross_axis() / 4.0).max(2.0)
+    /// The knob radius - a quarter of the cross-axis extent.
+    pub fn knob_radius(&self) -> Pixels<f64> {
+        Pixels::new((self.cross_axis() / 4.0).max(2.0))
     }
 
     fn cross_axis(&self) -> f64 {
@@ -51,30 +52,33 @@ impl Slider {
         }
     }
 
+    /// The bounds shrunk by the knob radius along the travel axis -
+    /// the rect the knob center can reach.
+    fn track(&self) -> Rect<Pixels> {
+        let radius = self.knob_radius();
+        match self.orientation {
+            Orientation::Horizontal => self.bounds.inset_xy(radius, Pixels::ZERO),
+            Orientation::Vertical => self.bounds.inset_xy(Pixels::ZERO, radius),
+        }
+    }
+
     /// Center of the knob at `value` — render position and drag
     /// handle, one source of truth.
     pub fn knob_center(&self) -> Vec2<Pixels> {
-        let radius = self.knob_radius();
-        let clamped = self.value.clamped().as_f64();
+        let track = self.track();
         match self.orientation {
-            Orientation::Horizontal => {
-                let travel = (self.bounds.width() - 2.0 * radius).max(0.0);
-                Vec2::<Pixels>::new(self.bounds.min.x + radius + travel * clamped, self.bounds.center().y)
-            }
-            Orientation::Vertical => {
-                let travel = (self.bounds.height() - 2.0 * radius).max(0.0);
-                Vec2::<Pixels>::new(self.bounds.center().x, self.bounds.min.y + radius + travel * clamped)
-            }
+            Orientation::Horizontal => Segment::new(track.mid_left(), track.mid_right()).point_at(self.value.clamped()),
+            Orientation::Vertical => Segment::new(track.mid_top(), track.mid_bottom()).point_at(self.value.clamped()),
         }
     }
 
     /// The value a pointer at `point` maps to — the inverse of
     /// [`knob_center`](Self::knob_center), clamped to `[0, 1]`.
     pub fn fraction_at(&self, point: Vec2<Pixels>) -> Fraction {
-        let radius = self.knob_radius();
+        let track = self.track();
         let fraction = match self.orientation {
-            Orientation::Horizontal => (point.x - self.bounds.min.x - radius) / (self.bounds.width() - 2.0 * radius).max(f64::EPSILON),
-            Orientation::Vertical => (point.y - self.bounds.min.y - radius) / (self.bounds.height() - 2.0 * radius).max(f64::EPSILON),
+            Orientation::Horizontal => (point.x - track.min.x) / track.width().max(f64::EPSILON),
+            Orientation::Vertical => (point.y - track.min.y) / track.height().max(f64::EPSILON),
         };
         Fraction::new(fraction.clamp(0.0, 1.0))
     }
@@ -116,7 +120,7 @@ mod tests {
     #[test]
     fn fraction_at_inverts_knob_center_vertical() {
         let slider = Slider {
-            bounds: Rect::new(Vec2::<Pixels>::new(0.0, 10.0), Vec2::<Pixels>::new(20.0, 200.0)),
+            bounds: Rect::new(Vec2::<Pixels>::y_axis(10.0), Vec2::<Pixels>::new(20.0, 200.0)),
             orientation: Orientation::Vertical,
             value: Fraction::new(0.3),
             ..slider()

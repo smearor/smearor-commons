@@ -197,7 +197,7 @@ fn default_badge<T: DrawIndicatorOps + DrawPrimitiveOps + DrawTextOps + ?Sized>(
     target.fill_circle(FillCircle::new(badge.circle, badge.color, Alpha::OPAQUE))?;
     if !badge.label.is_empty() {
         let font_size = badge.font_size();
-        let pen = centered_pen(badge.circle.center, badge.label, badge.font, font_size.as_raw());
+        let pen = centered_pen(badge.circle.center, badge.label, badge.font, font_size);
         target.draw_text(badge.font, pen, badge.label, font_size, badge.ink)?;
     }
     Ok(())

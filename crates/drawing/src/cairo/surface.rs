@@ -48,7 +48,7 @@ impl<'a> ViewSurface<'a> {
     /// of `BgraPremultiplied` pixels, or cairo refuses the surface.
     pub fn new(mut view: BufferViewMut<'a, BgraPremultiplied>) -> Result<Self, DrawingError> {
         let size = view.size();
-        if size.x == 0 || size.y == 0 {
+        if size.is_degenerate() {
             return Err(DrawingError::InvalidSurface("empty view"));
         }
         // No stride check needed: `BufferViewMut` guarantees
@@ -220,7 +220,7 @@ mod tests {
         {
             let view_surface = ViewSurface::new(buffer.view_mut()).unwrap();
             let mut target = view_surface.target().unwrap();
-            target.fill_background(Color::<f64>::new(1.0, 0.0, 0.0)).unwrap();
+            target.fill_background(Color::<f64>::RED).unwrap();
             target.status().unwrap();
             // Return the view so the pixel bytes are inspectable.
             let _ = view_surface.into_view();

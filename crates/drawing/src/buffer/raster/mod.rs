@@ -54,5 +54,5 @@ pub(super) trait RasterOps {
     /// perpendicular window `interior_distance ≤ half` (square caps).
     /// Per scanline the band is one x interval solved from linear
     /// inequalities; `sqrt` runs once per row on the caps, not per pixel.
-    fn blend_band(&mut self, bounds: Rect<Pixels, i32>, segment: &Segment<Pixels>, half: f64, caps: bool, color: Color<f64>, alpha: impl Into<Alpha>);
+    fn blend_band(&mut self, bounds: Rect<Pixels, i32>, segment: &Segment<Pixels>, half: Pixels<f64>, caps: bool, color: Color<f64>, alpha: impl Into<Alpha>);
 }

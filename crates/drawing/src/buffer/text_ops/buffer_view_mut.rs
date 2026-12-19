@@ -44,11 +44,11 @@ impl<F: AlphaPixels> DrawTextOps for BufferViewMut<'_, F> {
             return Ok(());
         }
 
-        let total_width = Pixels::new(truncated.chars().map(|c| scaled_font.h_advance(font.glyph_id(c))).sum::<f32>());
-        let start_x = Pixels::new(((size.x as f32 - total_width.as_raw()) / 2.0).max(0.0));
-        let baseline = Pixels::new(size.y as f32 * 0.88);
+        let total_width: f32 = truncated.chars().map(|c| scaled_font.h_advance(font.glyph_id(c))).sum();
+        let start_x = ((size.x as f32 - total_width) / 2.0).max(0.0);
+        let baseline = size.y as f32 * 0.88;
 
-        let mut pen = Vec2::<Pixels, f32>::new(start_x.as_raw(), baseline.as_raw());
+        let mut pen = Vec2::<Pixels, f32>::new(start_x, baseline);
         for ch in truncated.chars() {
             let glyph_id = font.glyph_id(ch);
             let glyph: Glyph = glyph_id.with_scale_and_position(scale, pen);
@@ -87,12 +87,12 @@ impl<F: AlphaPixels> DrawTextOps for BufferViewMut<'_, F> {
             return Ok(());
         }
 
-        let total_width = Pixels::new(truncated.chars().map(|c| scaled_font.h_advance(font.glyph_id(c))).sum::<f32>());
-        let start_x = Pixels::new(((size.x as f32 - total_width.as_raw()) / 2.0).max(0.0));
+        let total_width: f32 = truncated.chars().map(|c| scaled_font.h_advance(font.glyph_id(c))).sum();
+        let start_x = ((size.x as f32 - total_width) / 2.0).max(0.0);
 
         let color: Color<u8> = color.into();
 
-        let mut pen = Vec2::<Pixels, f32>::new(start_x.as_raw(), baseline_y.as_raw());
+        let mut pen = Vec2::<Pixels, f32>::new(start_x, baseline_y.as_raw());
         for ch in truncated.chars() {
             let glyph_id = font.glyph_id(ch);
             let glyph: Glyph = glyph_id.with_scale_and_position(scale, pen);

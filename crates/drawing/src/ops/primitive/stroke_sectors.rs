@@ -27,7 +27,7 @@ pub struct StrokeSectors {
     /// The colors cycled over the sectors.
     pub colors: Vec<Color<f64>>,
     /// Stroke width in pixels, centered on each sector boundary.
-    pub line_width: Pixels<f32>,
+    pub line_width: Pixels<f64>,
     /// Alpha composited on top of each color's own alpha channel.
     pub alpha: Alpha,
 }
@@ -40,7 +40,7 @@ impl StrokeSectors {
         count: usize,
         gap: RotationRad,
         colors: &[Color<f64>],
-        line_width: Pixels<f32>,
+        line_width: impl Into<Pixels<f64>>,
         alpha: impl Into<Alpha>,
     ) -> Self {
         Self {
@@ -49,7 +49,7 @@ impl StrokeSectors {
             count,
             gap,
             colors: colors.to_vec(),
-            line_width,
+            line_width: line_width.into(),
             alpha: alpha.into(),
         }
     }

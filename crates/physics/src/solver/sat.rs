@@ -57,7 +57,7 @@ pub(crate) fn sat<U: Copy>(a: &Polygon<U>, b: &Polygon<U>, center_a: Vec2<U>, ce
     let mut best_axis = Vec2::new(1.0, 0.0);
     let mut axis_from_a = true;
     for (polygon, from_a) in [(a, true), (b, false)] {
-        for axis in edge_axes(polygon) {
+        for axis in polygon.edge_normals() {
             let overlap = project(a, axis).overlap(&project(b, axis));
             if overlap < Distance::ZERO {
                 return None;
@@ -74,7 +74,9 @@ pub(crate) fn sat<U: Copy>(a: &Polygon<U>, b: &Polygon<U>, center_a: Vec2<U>, ce
     if toward_b < 0.0 {
         normal = -normal;
     }
-    let (incident_index, incident, count) = incident_edge(if axis_from_a { b } else { a }, normal);
+    let (incident_index, incident, count) = (if axis_from_a { b } else { a })
+        .incident_edge(normal)
+        .map_or((0, [Vec2::ZERO; 2], 0), |(index, segment)| (index as u32, [segment.from, segment.to], 2));
     Some(PolygonContact {
         normal,
         depth: PenetrationDepth::new(min_overlap.as_f64()),
@@ -94,7 +96,7 @@ pub(crate) fn circle_polygon<U: Copy>(center: Vec2<U>, radius: f64, polygon: &Po
     let mut best_distance = f64::NEG_INFINITY;
     let mut best_face = 0u32;
     for (face_index, segment) in polygon.segments().enumerate() {
-        let outward = -(segment.to - segment.from).perpendicular().normalized();
+        let outward = -segment.unit_normal();
         if outward.magnitude_f64() < 1e-9 {
             continue;
         }
@@ -121,7 +123,8 @@ pub(crate) fn circle_polygon<U: Copy>(center: Vec2<U>, radius: f64, polygon: &Po
             count: 1,
         });
     }
-    let (closest, face_index) = closest_point(center, polygon)?;
+    let (face_index, projection) = polygon.nearest(&center)?;
+    let closest = projection.point;
     let delta = closest - center;
     let distance = delta.magnitude_f64();
     if distance >= radius {
@@ -132,15 +135,9 @@ pub(crate) fn circle_polygon<U: Copy>(center: Vec2<U>, radius: f64, polygon: &Po
         normal,
         depth: PenetrationDepth::new(radius - distance),
         points: [closest, closest],
-        features: [face_index, 0],
+        features: [face_index as u32, 0],
         count: 1,
     })
-}
-
-/// The normalized edge axes of a CCW polygon — degenerate edges
-/// produce a sub-ε axis skipped by the `normalized()` ε-guard.
-fn edge_axes<U: Copy>(polygon: &Polygon<U>) -> impl Iterator<Item = Vec2<U>> + '_ {
-    polygon.segments().map(|segment| (segment.to - segment.from).perpendicular().normalized())
 }
 
 /// The projection interval of a polygon on an axis.
@@ -155,33 +152,4 @@ fn project<U>(polygon: &Polygon<U>, axis: Vec2<U>) -> Interval<U> {
         interval.max = interval.max.max(projection);
     }
     interval
-}
-
-/// The 1–2 endpoints of the edge of `polygon` most facing `normal`
-/// (the incident edge, no clipping): edge index, endpoint array and
-/// valid count.
-fn incident_edge<U: Copy>(polygon: &Polygon<U>, normal: Vec2<U>) -> (u32, [Vec2<U>; 2], usize) {
-    let mut incident = None;
-    let mut best_alignment = f64::NEG_INFINITY;
-    for (index, segment) in polygon.segments().enumerate() {
-        // For CCW polygons `edge.perpendicular()` is the inward
-        // normal — the edge facing the reference body aligns with
-        // `normal`.
-        let alignment: f64 = (segment.to - segment.from).perpendicular().normalized().dot(&normal);
-        if alignment > best_alignment {
-            best_alignment = alignment;
-            incident = Some((index as u32, segment));
-        }
-    }
-    incident.map_or((0, [Vec2::new(0.0, 0.0); 2], 0), |(index, segment)| (index, [segment.from, segment.to], 2))
-}
-
-/// The closest boundary point of a polygon to `point`, with the
-/// index of the segment it lies on.
-fn closest_point<U: Copy>(point: Vec2<U>, polygon: &Polygon<U>) -> Option<(Vec2<U>, u32)> {
-    polygon
-        .segments()
-        .enumerate()
-        .filter_map(|(index, segment)| segment.nearest(&point).map(|nearest| (nearest.point, index as u32)))
-        .min_by(|(a, _), (b, _)| a.distance_f64(&point).total_cmp(&b.distance_f64(&point)))
 }

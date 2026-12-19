@@ -1,10 +1,13 @@
 use crate::Corners;
 use crate::Fraction;
+use crate::Polygon;
 use crate::RotationRad;
 use crate::Scanline;
 use crate::Vec2;
 use serde::Deserialize;
 use serde::Serialize;
+use std::f64::consts::FRAC_PI_2;
+use std::f64::consts::PI;
 use std::fmt::Display;
 use std::fmt::Formatter;
 use std::hash::Hash;
@@ -216,6 +219,40 @@ impl<U, T: Copy + PartialOrd + Add<Output = T> + Sub<Output = T>> Rect<U, T> {
             let max = Vec2::<U, T>::new(min_of(self.right(), other.right()), min_of(self.bottom(), other.bottom()));
             Self::new(min, Vec2::<U, T>::new(max.x - min.x, max.y - min.y))
         })
+    }
+
+    /// The two rectangles a vertical cut at `x` splits this one into -
+    /// `(left, right)` sharing `height`; the cut clamps into
+    /// `[min.x, right]` so out-of-range cuts yield one empty half.
+    pub fn split_at_x(&self, x: T) -> (Self, Self) {
+        let x = if x < self.min.x {
+            self.min.x
+        } else if x > self.right() {
+            self.right()
+        } else {
+            x
+        };
+        (
+            Self::new(self.min, Vec2::<U, T>::new(x - self.min.x, self.size.y)),
+            Self::new(Vec2::<U, T>::new(x, self.min.y), Vec2::<U, T>::new(self.right() - x, self.size.y)),
+        )
+    }
+
+    /// The two rectangles a horizontal cut at `y` splits this one
+    /// into - `(top, bottom)` sharing `width`; the cut clamps into
+    /// `[min.y, bottom]` so out-of-range cuts yield one empty half.
+    pub fn split_at_y(&self, y: T) -> (Self, Self) {
+        let y = if y < self.min.y {
+            self.min.y
+        } else if y > self.bottom() {
+            self.bottom()
+        } else {
+            y
+        };
+        (
+            Self::new(self.min, Vec2::<U, T>::new(self.size.x, y - self.min.y)),
+            Self::new(Vec2::<U, T>::new(self.min.x, y), Vec2::<U, T>::new(self.size.x, self.bottom() - y)),
+        )
     }
 }
 
@@ -479,6 +516,37 @@ impl<U> Rect<U, f64> {
         U: From<f64> + Into<f64>,
     {
         self.inset(U::from(-margin.into()))
+    }
+
+    /// Faceted rounded-corner approximation as a convex [`Polygon`] -
+    /// `segments` samples per quarter-arc, for pipelines without true
+    /// arc joins (raster targets). `corner_radius` clamps to half the
+    /// shorter side; a degenerate rect or non-positive radius yields
+    /// an empty polygon.
+    pub fn rounded_polygon(&self, corner_radius: U, segments: usize) -> Polygon<U>
+    where
+        U: From<f64> + Into<f64>,
+    {
+        let radius = corner_radius.into().min(self.width() / 2.0).min(self.height() / 2.0).max(0.0);
+        let mut points = Vec::with_capacity(4 * (segments + 1));
+        if radius <= 0.0 || self.is_degenerate() {
+            return Polygon::new(points);
+        }
+        // Corner arc centers are the corners of the rect inset by
+        // `radius`; the arcs sweep a quarter turn each in y-down space.
+        let corners = self.inset(U::from(radius)).corners();
+        for (center, start) in [
+            (corners.top_left, PI),
+            (corners.top_right, PI + FRAC_PI_2),
+            (corners.bottom_right, 0.0),
+            (corners.bottom_left, FRAC_PI_2),
+        ] {
+            for step in 0..=segments {
+                let angle = start + FRAC_PI_2 * step as f64 / segments as f64;
+                points.push(center + Vec2::<U>::new(angle.cos(), angle.sin()) * radius);
+            }
+        }
+        Polygon::new(points)
     }
 
     /// The size of the axis-aligned bounding box of this rectangle's

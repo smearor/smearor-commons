@@ -7,7 +7,7 @@ use smearor_commons_geometry::Pixels;
 /// Bottom-edge clearance under the progress bar — part of the
 /// shared visual contract so both backends render the strip at the
 /// same position.
-pub const PROGRESS_BAR_BOTTOM_MARGIN: f32 = 2.0;
+pub const PROGRESS_BAR_BOTTOM_MARGIN: Pixels<f32> = Pixels::new(2.0);
 
 /// A progress bar's draw specification: fill fraction, color and
 /// strip height. The backends anchor the strip at the target's

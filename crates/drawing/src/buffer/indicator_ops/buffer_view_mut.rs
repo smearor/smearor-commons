@@ -24,12 +24,13 @@ impl<F: AlphaPixels> DrawIndicatorOps for BufferViewMut<'_, F> {
         let pixels = self.data_mut();
         let bar_height = height.as_raw().ceil().max(0.0) as u32;
         let color: Color<u8> = color.into();
-        let bar_y = size.y.saturating_sub(bar_height + PROGRESS_BAR_BOTTOM_MARGIN as u32);
+        let bar_y = size.y.saturating_sub(bar_height + PROGRESS_BAR_BOTTOM_MARGIN.as_raw() as u32);
         let fill_width = ((size.x as f64 * value.clamped().as_f64()) as u32).min(size.x);
+        let track_color = color.darken(2.0 / 3.0).opaque();
         let mut pixel = [0; 4];
         let mut track = [0; 4];
         F::write_pixel(&mut pixel, color.r, color.g, color.b, color.a);
-        F::write_pixel(&mut track, color.r / 3, color.g / 3, color.b / 3, 255);
+        F::write_pixel(&mut track, track_color.r, track_color.g, track_color.b, track_color.a);
 
         for y in bar_y..(bar_y + bar_height).min(size.y) {
             for x in 0..size.x {

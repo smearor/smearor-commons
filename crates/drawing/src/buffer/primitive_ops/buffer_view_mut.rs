@@ -16,7 +16,7 @@ use crate::ops::StrokePolygon;
 use crate::ops::StrokePolyline;
 use crate::ops::StrokeRect;
 use crate::ops::StrokeSector;
-use crate::ops::widget::geometry::rounded_rect_polygon;
+use crate::ops::widget::geometry::CORNER_SEGMENTS;
 use smearor_commons_buffer::AlphaPixels;
 use smearor_commons_buffer::BufferViewMut;
 use smearor_commons_color::Alpha;
@@ -74,7 +74,7 @@ impl<F: AlphaPixels> DrawPrimitiveOps for BufferViewMut<'_, F> {
     fn fill_rect(&mut self, spec: FillRect) -> Result<(), Self::Error> {
         if spec.corner_radius > Pixels::ZERO {
             // Faceted like `Panel` - the polygon rasterizes uniformly.
-            let polygon = rounded_rect_polygon(spec.rect, f64::from(spec.corner_radius.as_raw()));
+            let polygon = spec.rect.rounded_polygon(spec.corner_radius, CORNER_SEGMENTS);
             return self.fill_polygon(FillPolygon::new(polygon, spec.color, spec.alpha));
         }
         // `contains` is inclusive, so pixel x is inside iff
@@ -129,10 +129,10 @@ impl<F: AlphaPixels> DrawPrimitiveOps for BufferViewMut<'_, F> {
         }
         if spec.corner_radius > Pixels::ZERO {
             // Faceted like `Panel` - the polygon rasterizes uniformly.
-            let polygon = rounded_rect_polygon(spec.rect, f64::from(spec.corner_radius.as_raw()));
+            let polygon = spec.rect.rounded_polygon(spec.corner_radius, CORNER_SEGMENTS);
             return self.stroke_polygon(StrokePolygon::new(polygon, spec.color, spec.line_width, spec.alpha));
         }
-        let half = Pixels::new(f64::from(spec.line_width.as_raw()) / 2.0);
+        let half = spec.line_width / 2.0;
         let outer = spec.rect.inset(-half);
         let inner = spec.rect.inset(half);
         let bounds = outer.to_i32_ceil();
@@ -152,8 +152,9 @@ impl<F: AlphaPixels> DrawPrimitiveOps for BufferViewMut<'_, F> {
         if spec.line_width <= Pixels::ZERO {
             return Ok(());
         }
-        let bounds = spec.circle.bounding_box().outset(Pixels::new(half)).to_i32_ceil();
-        let band = Annulus::new(spec.circle.center, (spec.circle.radius - half).max(0.0), spec.circle.radius + half);
+        let half = spec.line_width / 2.0;
+        let bounds = spec.circle.bounding_box().outset(half).to_i32_ceil();
+        let band = Annulus::new(spec.circle.center, (spec.circle.radius - half.as_f64()).max(0.0), spec.circle.radius + half.as_f64());
         self.blend_sector(bounds, &band, Arc::FULL, spec.color, spec.alpha);
         Ok(())
     }
@@ -164,8 +165,9 @@ impl<F: AlphaPixels> DrawPrimitiveOps for BufferViewMut<'_, F> {
         if spec.line_width <= Pixels::ZERO {
             return Ok(());
         }
+        let half = spec.line_width / 2.0;
         for segment in spec.polygon.segments() {
-            let bounds = segment.bounding_box().outset(Pixels::new(half)).to_i32_ceil();
+            let bounds = segment.bounding_box().outset(half).to_i32_ceil();
             self.blend_band(bounds, &segment, half, true, spec.color, spec.alpha);
         }
         Ok(())
@@ -185,8 +187,9 @@ impl<F: AlphaPixels> DrawPrimitiveOps for BufferViewMut<'_, F> {
         if spec.line_width <= Pixels::ZERO {
             return Ok(());
         }
+        let half = spec.line_width / 2.0;
         for segment in spec.polyline.segments() {
-            let bounds = segment.bounding_box().outset(Pixels::new(half)).to_i32_ceil();
+            let bounds = segment.bounding_box().outset(half).to_i32_ceil();
             self.blend_band(bounds, &segment, half, true, spec.color, spec.alpha);
         }
         match spec.cap {
@@ -195,8 +198,8 @@ impl<F: AlphaPixels> DrawPrimitiveOps for BufferViewMut<'_, F> {
             // overlapping the band like the segment joints do.
             Cap::Round => {
                 for endpoint in [spec.polyline.points().first(), spec.polyline.points().last()].into_iter().flatten() {
-                    let bounds = Circle::new(*endpoint, half).bounding_box().to_i32_ceil();
-                    self.blend_sector(bounds, &Annulus::new(*endpoint, 0.0, half), Arc::FULL, spec.color, spec.alpha);
+                    let bounds = Circle::new(*endpoint, half.as_f64()).bounding_box().to_i32_ceil();
+                    self.blend_sector(bounds, &Annulus::new(*endpoint, 0.0, half.as_f64()), Arc::FULL, spec.color, spec.alpha);
                 }
             }
             // The `half`-long band beyond each open end, scanned
@@ -213,11 +216,11 @@ impl<F: AlphaPixels> DrawPrimitiveOps for BufferViewMut<'_, F> {
                 {
                     let axis = Vec2::<Pixels>::x_axis(1.0).rotated(segment.direction());
                     let cap = if flip {
-                        Segment::new(segment.to, segment.to + axis * half)
+                        Segment::new(segment.to, segment.to + axis * half.as_f64())
                     } else {
-                        Segment::new(segment.from - axis * half, segment.from)
+                        Segment::new(segment.from - axis * half.as_f64(), segment.from)
                     };
-                    let bounds = cap.bounding_box().outset(Pixels::new(half)).to_i32_ceil();
+                    let bounds = cap.bounding_box().outset(half).to_i32_ceil();
                     self.blend_band(bounds, &cap, half, false, spec.color, spec.alpha);
                 }
             }
@@ -232,9 +235,10 @@ impl<F: AlphaPixels> DrawPrimitiveOps for BufferViewMut<'_, F> {
         if spec.line_width <= Pixels::ZERO {
             return Ok(());
         }
+        let half = spec.line_width / 2.0;
         let (center, radius) = (spec.circle.center, spec.circle.radius);
-        let bounds = spec.circle.bounding_box().outset(Pixels::new(half)).to_i32_ceil();
-        let band = Annulus::new(center, (radius - half).max(0.0), radius + half);
+        let bounds = spec.circle.bounding_box().outset(half).to_i32_ceil();
+        let band = Annulus::new(center, (radius - half.as_f64()).max(0.0), radius + half.as_f64());
         self.blend_sector(bounds, &band, spec.arc, spec.color, spec.alpha);
         for (index, end) in [spec.arc.start, spec.arc.end()].iter().enumerate() {
             let radial = Vec2::<Pixels>::x_axis(1.0).rotated(*end);
@@ -242,15 +246,15 @@ impl<F: AlphaPixels> DrawPrimitiveOps for BufferViewMut<'_, F> {
             match spec.cap {
                 Cap::Butt => {}
                 Cap::Round => {
-                    let cap_bounds = Circle::new(endpoint, half).bounding_box().to_i32_ceil();
-                    self.blend_sector(cap_bounds, &Annulus::new(endpoint, 0.0, half), Arc::FULL, spec.color, spec.alpha);
+                    let cap_bounds = Circle::new(endpoint, half.as_f64()).bounding_box().to_i32_ceil();
+                    self.blend_sector(cap_bounds, &Annulus::new(endpoint, 0.0, half.as_f64()), Arc::FULL, spec.color, spec.alpha);
                 }
                 // The tangent continuation: forward past `arc.end`,
                 // backward past `arc.start`.
                 Cap::Square => {
-                    let tangent = radial.perpendicular() * if index == 0 { -half } else { half };
+                    let tangent = radial.perpendicular() * if index == 0 { -half.as_f64() } else { half.as_f64() };
                     let cap = Segment::new(endpoint, endpoint + tangent);
-                    let cap_bounds = cap.bounding_box().outset(Pixels::new(half)).to_i32_ceil();
+                    let cap_bounds = cap.bounding_box().outset(half).to_i32_ceil();
                     self.blend_band(cap_bounds, &cap, half, false, spec.color, spec.alpha);
                 }
             }
@@ -264,20 +268,39 @@ impl<F: AlphaPixels> DrawPrimitiveOps for BufferViewMut<'_, F> {
         if spec.line_width <= Pixels::ZERO {
             return Ok(());
         }
+        let half = spec.line_width / 2.0;
         let (center, inner, outer) = (spec.annulus.center, spec.annulus.inner, spec.annulus.outer);
-        let bounds = spec.annulus.outer_circle().bounding_box().outset(Pixels::new(half)).to_i32_ceil();
+        let bounds = spec.annulus.outer_circle().bounding_box().outset(half).to_i32_ceil();
         // Disjoint rim bands get one scan each; overlapping bands
         // merge so no pixel blends twice.
-        if inner + half < outer - half {
-            self.blend_sector(bounds, &Annulus::new(center, (inner - half).max(0.0), inner + half), spec.arc, spec.color, spec.alpha);
-            self.blend_sector(bounds, &Annulus::new(center, (outer - half).max(0.0), outer + half), spec.arc, spec.color, spec.alpha);
+        if inner + half.as_f64() < outer - half.as_f64() {
+            self.blend_sector(
+                bounds,
+                &Annulus::new(center, (inner - half.as_f64()).max(0.0), inner + half.as_f64()),
+                spec.arc,
+                spec.color,
+                spec.alpha,
+            );
+            self.blend_sector(
+                bounds,
+                &Annulus::new(center, (outer - half.as_f64()).max(0.0), outer + half.as_f64()),
+                spec.arc,
+                spec.color,
+                spec.alpha,
+            );
         } else {
-            self.blend_sector(bounds, &Annulus::new(center, (inner - half).max(0.0), outer + half), spec.arc, spec.color, spec.alpha);
+            self.blend_sector(
+                bounds,
+                &Annulus::new(center, (inner - half.as_f64()).max(0.0), outer + half.as_f64()),
+                spec.arc,
+                spec.color,
+                spec.alpha,
+            );
         }
         for direction in [spec.arc.start, spec.arc.end()] {
             let radial = Vec2::<Pixels>::x_axis(1.0).rotated(direction);
             let edge = Segment::new(center + radial * inner, center + radial * outer);
-            let edge_bounds = edge.bounding_box().outset(Pixels::new(half)).to_i32_ceil();
+            let edge_bounds = edge.bounding_box().outset(half).to_i32_ceil();
             self.blend_band(edge_bounds, &edge, half, true, spec.color, spec.alpha);
         }
         Ok(())

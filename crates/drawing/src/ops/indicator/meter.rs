@@ -97,7 +97,7 @@ mod tests {
         let bounds = Rect::new(Vec2::<Pixels>::ZERO, Vec2::<Pixels>::new(110.0, 10.0));
         assert!(segment_rects(bounds, Orientation::Horizontal, 0, Pixels::new(1.0)).is_empty());
         assert!(segment_rects(bounds, Orientation::Horizontal, 200, Pixels::new(1.0)).is_empty());
-        let zero = Rect::new(Vec2::<Pixels>::new(0.0, 0.0), Vec2::<Pixels>::new(0.0, 10.0));
+        let zero = Rect::new(Vec2::<Pixels>::ZERO, Vec2::<Pixels>::y_axis(10.0));
         assert!(segment_rects(zero, Orientation::Horizontal, 5, Pixels::new(1.0)).is_empty());
     }
 }

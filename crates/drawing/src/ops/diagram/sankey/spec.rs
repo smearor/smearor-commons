@@ -184,7 +184,7 @@ impl<'a> Sankey<'a> {
     pub fn label_origin(&self, index: usize, font_size: Pixels<f32>) -> Option<Vec2<Pixels>> {
         let node = self.nodes.get(index)?;
         let rect = self.node_rect(index)?;
-        let baseline_y = rect.min.y + rect.height() / 2.0 + font_size.as_f64() / 3.0;
+        let baseline_y = rect.center().y + font_size.as_f64() / 3.0;
         let columns = self.column_count();
         let x = if node.column.as_usize() + 1 >= columns {
             rect.min.x - 6.0

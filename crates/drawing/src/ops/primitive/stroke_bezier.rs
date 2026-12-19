@@ -25,7 +25,7 @@ pub struct StrokeBezier {
     /// Stroke color.
     pub color: Color<f64>,
     /// Stroke width in pixels, centered on the curve.
-    pub line_width: Pixels<f32>,
+    pub line_width: Pixels<f64>,
     /// End style of the open curve (`Cap::Butt` by default).
     pub cap: Cap,
     /// Alpha composited on top of the color's own alpha channel.
@@ -34,11 +34,11 @@ pub struct StrokeBezier {
 
 impl StrokeBezier {
     /// Creates a bezier stroke spec from its control `points`.
-    pub fn new(points: Vec<Vec2<Pixels>>, color: impl Into<Color<f64>>, line_width: Pixels<f32>, alpha: impl Into<Alpha>) -> Self {
+    pub fn new(points: Vec<Vec2<Pixels>>, color: impl Into<Color<f64>>, line_width: impl Into<Pixels<f64>>, alpha: impl Into<Alpha>) -> Self {
         Self {
             points,
             color: color.into(),
-            line_width,
+            line_width: line_width.into(),
             cap: Cap::default(),
             alpha: alpha.into(),
         }

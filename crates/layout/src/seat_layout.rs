@@ -99,11 +99,7 @@ impl<U> LayoutStrategy<U> for SeatLayout<U> {
 
             // Walk the edge from the group's centered start position.
             let mut cursor = {
-                let center = if Self::horizontal_edge(side) {
-                    bounds.min.x + bounds.size.x / 2.0
-                } else {
-                    bounds.min.y + bounds.size.y / 2.0
-                };
+                let center = if Self::horizontal_edge(side) { bounds.center().x } else { bounds.center().y };
                 center - span / 2.0
             };
             for (&index, footprint) in group.iter().zip(&target) {
@@ -156,7 +152,7 @@ mod tests {
 
     fn bounds() -> Rect<Pixels> {
         Rect {
-            min: Vec2::new(0.0, 0.0),
+            min: Vec2::ZERO,
             size: Vec2::new(400.0, 300.0),
         }
     }

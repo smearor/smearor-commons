@@ -20,9 +20,9 @@ use crate::ops::StrokePolyline;
 use crate::ops::StrokeRect;
 use crate::ops::StrokeSector;
 use cairo::Operator;
-use smearor_commons_color::Alpha;
 use smearor_commons_color::Color;
-use std::f64::consts::TAU;
+use smearor_commons_geometry::Arc;
+use smearor_commons_geometry::Pixels;
 
 impl DrawPrimitiveOps for CairoTarget {
     /// Fill the entire surface with `color`, preserving its alpha like
@@ -31,7 +31,7 @@ impl DrawPrimitiveOps for CairoTarget {
     /// `paint` fails so the context state stays balanced.
     fn fill_background(&mut self, color: impl Into<Color<u8>>) -> Result<(), Self::Error> {
         let color: Color<u8> = color.into();
-        color.apply_alpha(&self.ctx, Alpha::from(color.a));
+        self.set_source_rgba(color);
         self.ctx.save()?;
         self.ctx.set_operator(Operator::Source);
         let result = self.ctx.paint();
@@ -40,14 +40,14 @@ impl DrawPrimitiveOps for CairoTarget {
     }
 
     fn fill_rect(&mut self, spec: FillRect) -> Result<(), Self::Error> {
-        spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
+        self.set_source_rgba(spec.color.with_alpha(spec.alpha * spec.color.a));
         // `fill` preserves the path — start fresh so stale subpaths
         // from earlier ops are not repainted.
         self.ctx.new_path();
         if spec.corner_radius > Pixels::ZERO {
             self.ctx.rounded_rect_path(spec.rect, spec.corner_radius);
         } else {
-            self.ctx.rectangle(spec.rect.min.x, spec.rect.min.y, spec.rect.width(), spec.rect.height());
+            self.rectangle(spec.rect);
         }
         self.ctx.fill()
     }
@@ -59,14 +59,14 @@ impl DrawPrimitiveOps for CairoTarget {
         if spec.line_width <= Pixels::ZERO {
             return Ok(());
         }
-        spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
+        self.set_source_rgba(spec.color.with_alpha(spec.alpha * spec.color.a));
         self.ctx.new_path();
-        if spec.corner_radius.as_raw() > 0.0 {
-            self.ctx.rounded_rect_path(spec.rect, spec.corner_radius.into());
+        if spec.corner_radius > Pixels::ZERO {
+            self.ctx.rounded_rect_path(spec.rect, spec.corner_radius);
         } else {
-            self.ctx.rectangle(spec.rect.min.x, spec.rect.min.y, spec.rect.width(), spec.rect.height());
+            self.rectangle(spec.rect);
         }
-        self.ctx.set_line_width(f64::from(spec.line_width.as_raw()));
+        self.set_line_width(spec.line_width);
         self.ctx.stroke()
     }
 
@@ -74,10 +74,10 @@ impl DrawPrimitiveOps for CairoTarget {
         if spec.line_width <= Pixels::ZERO {
             return Ok(());
         }
-        spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
+        self.set_source_rgba(spec.color.with_alpha(spec.alpha * spec.color.a));
         self.ctx.new_path();
-        self.ctx.arc(spec.circle.center.x, spec.circle.center.y, spec.circle.radius, 0.0, TAU);
-        self.ctx.set_line_width(f64::from(spec.line_width.as_raw()));
+        self.arc(spec.circle.center, spec.circle.radius, Arc::FULL);
+        self.set_line_width(spec.line_width);
         self.ctx.stroke()
     }
 
@@ -85,16 +85,16 @@ impl DrawPrimitiveOps for CairoTarget {
         if spec.line_width <= Pixels::ZERO {
             return Ok(());
         }
-        spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
+        self.set_source_rgba(spec.color.with_alpha(spec.alpha * spec.color.a));
         self.ctx.new_path();
         self.ctx.polyline_path(&spec.polygon);
         self.ctx.close_path();
-        self.ctx.set_line_width(f64::from(spec.line_width.as_raw()));
+        self.set_line_width(spec.line_width);
         self.ctx.stroke()
     }
 
     fn fill_circle(&mut self, spec: FillCircle) -> Result<(), Self::Error> {
-        spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
+        self.set_source_rgba(spec.color.with_alpha(spec.alpha * spec.color.a));
         // `arc` chains onto a stale current point with a stray chord -
         // each spec is a self-contained primitive like on the buffer
         // backend, so it starts on a fresh path.
@@ -107,22 +107,16 @@ impl DrawPrimitiveOps for CairoTarget {
         if spec.line_width <= Pixels::ZERO {
             return Ok(());
         }
-        spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
+        self.set_source_rgba(spec.color.with_alpha(spec.alpha * spec.color.a));
         self.ctx.new_path();
-        self.ctx.arc(
-            spec.circle.center.x,
-            spec.circle.center.y,
-            spec.circle.radius,
-            spec.arc.start.as_f64(),
-            spec.arc.start.as_f64() + spec.arc.width.as_f64(),
-        );
-        self.ctx.set_line_width(f64::from(spec.line_width.as_raw()));
-        self.ctx.set_line_cap(spec.cap.into());
+        self.arc(spec.circle.center, spec.circle.radius, spec.arc);
+        self.set_line_width(spec.line_width);
+        self.set_line_cap(spec.cap);
         self.ctx.stroke()
     }
 
     fn fill_polygon(&mut self, spec: FillPolygon) -> Result<(), Self::Error> {
-        spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
+        self.set_source_rgba(spec.color.with_alpha(spec.alpha * spec.color.a));
         self.ctx.new_path();
         self.ctx.polyline_path(&spec.polygon);
         self.ctx.close_path();
@@ -135,11 +129,11 @@ impl DrawPrimitiveOps for CairoTarget {
         if spec.line_width <= Pixels::ZERO {
             return Ok(());
         }
-        spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
+        self.set_source_rgba(spec.color.with_alpha(spec.alpha * spec.color.a));
         self.ctx.new_path();
         self.ctx.polyline_path(spec.polyline.points());
-        self.ctx.set_line_width(f64::from(spec.line_width.as_raw()));
-        self.ctx.set_line_cap(spec.cap.into());
+        self.set_line_width(spec.line_width);
+        self.set_line_cap(spec.cap);
         self.ctx.stroke()
     }
 
@@ -151,29 +145,29 @@ impl DrawPrimitiveOps for CairoTarget {
         if spec.line_width <= Pixels::ZERO || spec.points.len() < 2 {
             return Ok(());
         }
-        spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
+        self.set_source_rgba(spec.color.with_alpha(spec.alpha * spec.color.a));
         let p = spec.points.as_slice();
         self.ctx.new_path();
-        self.ctx.move_to(p[0].x, p[0].y);
+        self.move_to(p[0]);
         match p.len() {
-            2 => self.ctx.line_to(p[1].x, p[1].y),
+            2 => self.line_to(p[1]),
             3 => {
                 // Quadratic → cubic: c1 = p0 + ⅔(p1−p0), c2 = p2 + ⅔(p1−p2).
                 let (a, b, c) = (p[0], p[1], p[2]);
                 let c1 = a + (b - a) * (2.0 / 3.0);
                 let c2 = c + (b - c) * (2.0 / 3.0);
-                self.ctx.curve_to(c1.x, c1.y, c2.x, c2.y, c.x, c.y);
+                self.curve_to(c1, c2, c);
             }
-            4 => self.ctx.curve_to(p[1].x, p[1].y, p[2].x, p[2].y, p[3].x, p[3].y),
+            4 => self.curve_to(p[1], p[2], p[3]),
             _ => {
                 let flattened = spec.flatten(BEZIER_SUBDIVISIONS);
                 for point in flattened.points().iter().skip(1) {
-                    self.ctx.line_to(point.x, point.y);
+                    self.line_to(*point);
                 }
             }
         }
-        self.ctx.set_line_width(f64::from(spec.line_width.as_raw()));
-        self.ctx.set_line_cap(spec.cap.into());
+        self.set_line_width(spec.line_width);
+        self.set_line_cap(spec.cap);
         self.ctx.stroke()
     }
 
@@ -185,25 +179,25 @@ impl DrawPrimitiveOps for CairoTarget {
         if spec.segments.is_empty() {
             return Ok(());
         }
-        spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
+        self.set_source_rgba(spec.color.with_alpha(spec.alpha * spec.color.a));
         self.ctx.new_path();
-        self.ctx.move_to(spec.start.x, spec.start.y);
+        self.move_to(spec.start);
         let mut from = spec.start;
         for segment in &spec.segments {
             match segment.as_slice() {
                 [] => {}
-                [end] => self.ctx.line_to(end.x, end.y),
+                [end] => self.line_to(*end),
                 [q, end] => {
                     // Quadratic → cubic: c1 = from + ⅔(q−from), c2 = end + ⅔(q−end).
                     let c1 = from + (*q - from) * (2.0 / 3.0);
                     let c2 = *end + (*q - *end) * (2.0 / 3.0);
-                    self.ctx.curve_to(c1.x, c1.y, c2.x, c2.y, end.x, end.y);
+                    self.curve_to(c1, c2, *end);
                 }
-                [c1, c2, end] => self.ctx.curve_to(c1.x, c1.y, c2.x, c2.y, end.x, end.y),
+                [c1, c2, end] => self.curve_to(*c1, *c2, *end),
                 _ => {
                     let flattened = FillBezier::new(from, vec![segment.clone()], spec.color, spec.alpha).flatten(BEZIER_SUBDIVISIONS);
                     for point in flattened.0.iter().skip(1) {
-                        self.ctx.line_to(point.x, point.y);
+                        self.line_to(*point);
                     }
                 }
             }
@@ -221,14 +215,13 @@ impl DrawPrimitiveOps for CairoTarget {
         if spec.line_width <= Pixels::ZERO {
             return Ok(());
         }
-        spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
+        self.set_source_rgba(spec.color.with_alpha(spec.alpha * spec.color.a));
         let center = spec.annulus.center;
-        let (start, end) = (spec.arc.start.as_f64(), spec.arc.start.as_f64() + spec.arc.width.as_f64());
         self.ctx.new_path();
-        self.ctx.arc(center.x, center.y, spec.annulus.outer, start, end);
-        self.ctx.arc_negative(center.x, center.y, spec.annulus.inner, end, start);
+        self.arc(center, spec.annulus.outer, spec.arc);
+        self.arc_negative(center, spec.annulus.inner, spec.arc);
         self.ctx.close_path();
-        self.ctx.set_line_width(f64::from(spec.line_width.as_raw()));
+        self.set_line_width(spec.line_width);
         self.ctx.stroke()
     }
 
@@ -238,12 +231,11 @@ impl DrawPrimitiveOps for CairoTarget {
     /// is a self-contained primitive: it starts on a fresh path so a
     /// stale current point can't chain a stray chord into the sector.
     fn fill_sector(&mut self, spec: FillSector) -> Result<(), Self::Error> {
-        spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
+        self.set_source_rgba(spec.color.with_alpha(spec.alpha * spec.color.a));
         let center = spec.annulus.center;
-        let (start, end) = (spec.arc.start.as_f64(), spec.arc.start.as_f64() + spec.arc.width.as_f64());
         self.ctx.new_path();
-        self.ctx.arc(center.x, center.y, spec.annulus.outer, start, end);
-        self.ctx.arc_negative(center.x, center.y, spec.annulus.inner, end, start);
+        self.arc(center, spec.annulus.outer, spec.arc);
+        self.arc_negative(center, spec.annulus.inner, spec.arc);
         self.ctx.close_path();
         self.ctx.fill()
     }

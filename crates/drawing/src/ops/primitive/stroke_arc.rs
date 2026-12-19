@@ -19,7 +19,7 @@ pub struct StrokeArc {
     /// Stroke color.
     pub color: Color<f64>,
     /// Stroke width in pixels, centered on the rim.
-    pub line_width: Pixels<f32>,
+    pub line_width: Pixels<f64>,
     /// End style at both ends of the interval (`Cap::Butt` default).
     pub cap: Cap,
     /// Alpha composited on top of the color's own alpha channel.
@@ -28,12 +28,12 @@ pub struct StrokeArc {
 
 impl StrokeArc {
     /// Creates a stroked-arc spec.
-    pub fn new(circle: Circle<Pixels>, arc: Arc, color: impl Into<Color<f64>>, line_width: Pixels<f32>, alpha: impl Into<Alpha>) -> Self {
+    pub fn new(circle: Circle<Pixels>, arc: Arc, color: impl Into<Color<f64>>, line_width: impl Into<Pixels<f64>>, alpha: impl Into<Alpha>) -> Self {
         Self {
             circle,
             arc,
             color: color.into(),
-            line_width,
+            line_width: line_width.into(),
             cap: Cap::default(),
             alpha: alpha.into(),
         }

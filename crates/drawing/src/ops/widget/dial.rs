@@ -48,7 +48,7 @@ impl Dial {
     /// The direction `value` points at — `arc.start` plus
     /// `value * arc.width`.
     pub fn angle_for(&self, value: Fraction) -> RotationRad {
-        self.arc.start + RotationRad::new(self.arc.width.as_f64() * value.clamped().as_f64())
+        self.arc.start + self.arc.width * value.clamped()
     }
 
     /// The value a pointer direction maps to — the inverse of
@@ -58,7 +58,7 @@ impl Dial {
     pub fn value_at(&self, point: Vec2<Pixels>) -> Fraction {
         let direction = RotationRad::new((point.y - self.circle.center.y).atan2(point.x - self.circle.center.x));
         let fraction = (direction - self.arc.start).normalized().as_f64() / self.arc.width.as_f64().max(f64::EPSILON);
-        Fraction::new(fraction.clamp(0.0, 1.0))
+        Fraction::new(fraction).clamped()
     }
 
     /// Whether `point` lies inside the knob face.

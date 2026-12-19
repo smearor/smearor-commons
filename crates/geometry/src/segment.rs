@@ -54,6 +54,13 @@ impl<U: Copy> Segment<U> {
         RotationRad::new((self.to.y - self.from.y).atan2(self.to.x - self.from.x))
     }
 
+    /// The unit vector perpendicular to the from→to direction -
+    /// `(-dy, dx)` normalized, the left normal in the coordinate
+    /// frame; for a CCW polygon edge this is the inward normal.
+    pub fn unit_normal(&self) -> Vec2<U> {
+        (self.to - self.from).perpendicular().normalized()
+    }
+
     /// The arrowhead drawn at `to`: the filled triangle spanning
     /// `half_span` to either side of the shaft's direction, `head`
     /// long - a scalar in the segment's unit space (the same

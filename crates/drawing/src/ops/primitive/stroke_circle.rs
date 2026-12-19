@@ -15,18 +15,18 @@ pub struct StrokeCircle {
     /// Stroke color.
     pub color: Color<f64>,
     /// Stroke width in pixels, centered on the outline.
-    pub line_width: Pixels<f32>,
+    pub line_width: Pixels<f64>,
     /// Alpha composited on top of the color's own alpha channel.
     pub alpha: Alpha,
 }
 
 impl StrokeCircle {
     /// Creates a circle stroke spec.
-    pub fn new(circle: Circle<Pixels>, color: impl Into<Color<f64>>, line_width: Pixels<f32>, alpha: impl Into<Alpha>) -> Self {
+    pub fn new(circle: Circle<Pixels>, color: impl Into<Color<f64>>, line_width: impl Into<Pixels<f64>>, alpha: impl Into<Alpha>) -> Self {
         Self {
             circle,
             color: color.into(),
-            line_width,
+            line_width: line_width.into(),
             alpha: alpha.into(),
         }
     }

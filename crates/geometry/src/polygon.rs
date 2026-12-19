@@ -3,6 +3,7 @@
 use crate::HalfPlane;
 use crate::Line;
 use crate::Millimeters;
+use crate::Projection;
 use crate::Rect;
 use crate::Segment;
 use crate::SquareMillimeters;
@@ -245,6 +246,36 @@ impl<U: Copy> Polygon<U> {
             }
         }
         Polygon::new(ring)
+    }
+}
+
+impl<U: Copy> Polygon<U> {
+    /// The closest boundary point to `point` as `(edge index,
+    /// projection)` - the polygon-level [`Segment::nearest`],
+    /// identifying which edge holds it. `None` on an empty ring.
+    pub fn nearest(&self, point: &Vec2<U>) -> Option<(usize, Projection<U>)> {
+        self.segments()
+            .enumerate()
+            .filter_map(|(index, edge)| edge.nearest(point).map(|projection| (index, projection)))
+            .min_by(|(_, a), (_, b)| a.point.distance_f64(point).total_cmp(&b.point.distance_f64(point)))
+    }
+
+    /// The normalized edge axes - for CCW rings each edge's inward
+    /// normal (its [`Segment::unit_normal`]); degenerate edges yield
+    /// a sub-ε axis `normalized()` passes through unchanged.
+    pub fn edge_normals(&self) -> impl Iterator<Item = Vec2<U>> + '_ {
+        self.segments().map(|edge| edge.unit_normal())
+    }
+
+    /// The edge most facing `normal` as `(index, segment)` - for CCW
+    /// polygons the edge whose inward normal best aligns with
+    /// `normal` (the SAT incident edge). `None` on an empty ring.
+    pub fn incident_edge(&self, normal: Vec2<U>) -> Option<(usize, Segment<U>)> {
+        self.segments()
+            .enumerate()
+            .map(|(index, edge)| (edge.unit_normal().dot::<f64>(&normal), index, edge))
+            .max_by(|(a, _, _), (b, _, _)| a.total_cmp(b))
+            .map(|(_, index, edge)| (index, edge))
     }
 }
 

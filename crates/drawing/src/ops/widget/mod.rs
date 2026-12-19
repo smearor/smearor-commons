@@ -63,14 +63,17 @@ use crate::ops::StrokePolygon;
 use crate::ops::StrokePolyline;
 use crate::ops::StrokeRect;
 use crate::ops::StrokeSector;
+use geometry::CORNER_SEGMENTS;
 use geometry::centered_pen;
 use smearor_commons_color::Alpha;
 use smearor_commons_color::Color;
+use smearor_commons_color::Luminance;
 use smearor_commons_geometry::Arc;
+use smearor_commons_geometry::Circle;
+use smearor_commons_geometry::Fraction;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Polyline;
 use smearor_commons_geometry::Rect;
-use smearor_commons_geometry::RotationRad;
 use smearor_commons_geometry::Vec2;
 
 /// State-driven widget controls: buttons, toggles, sliders, dials and
@@ -193,10 +196,9 @@ fn default_panel<T: DrawControlOps + DrawPrimitiveOps + ?Sized>(target: &mut T, 
     if panel.bounds.is_degenerate() {
         return Ok(());
     }
-    let radius = f64::from(panel.corner_radius.as_raw());
-    if radius > 0.0 {
-        let polygon = rounded_rect_polygon(panel.bounds, radius);
-        target.fill_polygon(FillPolygon::new(polygon.clone(), panel.fill, 1.0))?;
+    if panel.corner_radius > Pixels::new(0.0) {
+        let polygon = panel.bounds.rounded_polygon(panel.corner_radius.into(), CORNER_SEGMENTS);
+        target.fill_polygon(FillPolygon::new(polygon.clone(), panel.fill, Alpha::OPAQUE))?;
         if let Some(border) = panel.border_color {
             target.stroke_polygon(StrokePolygon::new(polygon, border, panel.border_width, Alpha::OPAQUE))?;
         }
@@ -206,10 +208,9 @@ fn default_panel<T: DrawControlOps + DrawPrimitiveOps + ?Sized>(target: &mut T, 
             target.stroke_rect(StrokeRect::new(panel.bounds, border, panel.border_width, Alpha::OPAQUE))?;
         }
     }
-    let title_height = f64::from(panel.title_height.as_raw());
-    if title_height > 0.0 {
-        let band = Rect::new(panel.bounds.min, Vec2::<Pixels>::new(panel.bounds.width(), title_height));
-        target.fill_rect(FillRect::new(band, panel.fill.lighten(0.08), 1.0))?;
+    if panel.title_height > Pixels::new(0.0) {
+        let band = Rect::new(panel.bounds.min, Vec2::<Pixels>::new(panel.bounds.width(), panel.title_height.as_f64()));
+        target.fill_rect(FillRect::new(band, panel.fill.lighten(0.08), Alpha::OPAQUE))?;
     }
     Ok(())
 }
@@ -229,11 +230,11 @@ fn default_button<T: DrawControlOps + DrawPrimitiveOps + DrawTextOps + DrawIconO
     if let (Some(icon), Some(font)) = (button.icon, button.font) {
         let size = Pixels::new((height * 0.6) as f32);
         let icon_center = Vec2::<Pixels, f32>::new((button.bounds.min.x + height * 0.5) as f32, center.y as f32);
-        target.draw_codepoint(crate::ops::Codepoint::new(font, icon, icon_center, size, colors.ink))?;
+        target.draw_codepoint(Codepoint::new(font, icon, icon_center, size, colors.ink))?;
     }
     if !button.label.is_empty() {
         let font_size = Pixels::new((height * 0.4).max(8.0) as f32);
-        let pen = centered_pen(center, button.label, button.font, font_size.as_raw());
+        let pen = centered_pen(center, button.label, button.font, font_size);
         target.draw_text(button.font, pen, button.label, font_size, colors.ink)?;
     }
     Ok(())
@@ -244,8 +245,8 @@ fn default_toggle<T: DrawControlOps + DrawPrimitiveOps + ?Sized>(target: &mut T,
         return Ok(());
     }
     let colors = toggle.state.derive(toggle.accent);
-    let pill = rounded_rect_polygon(toggle.bounds, toggle.bounds.height() / 2.0);
-    target.fill_polygon(FillPolygon::new(pill, toggle.track, 1.0))?;
+    let pill = toggle.bounds.rounded_polygon(Pixels::new(toggle.bounds.height() / 2.0), CORNER_SEGMENTS);
+    target.fill_polygon(FillPolygon::new(pill, toggle.track, Alpha::OPAQUE))?;
     // Value side: the pill portion left of the knob, tinted. Starting
     // the fill at `min.x + knob_radius` keeps it inside the pill's
     // flat middle section — the cap never pokes out.
@@ -268,7 +269,7 @@ fn default_slider<T: DrawControlOps + DrawPrimitiveOps + ?Sized>(target: &mut T,
         return Ok(());
     }
     let colors = slider.state.derive(slider.accent);
-    let thickness = (slider.knob_radius() * 0.7).max(1.0);
+    let thickness = (slider.knob_radius().as_f64() * 0.7).max(1.0);
     let (min, size) = match slider.orientation {
         Orientation::Horizontal => {
             let y = slider.bounds.center().y - thickness / 2.0;
@@ -318,7 +319,7 @@ fn default_sector_button<T: DrawControlOps + DrawPrimitiveOps + DrawTextOps + ?S
     target.stroke_sector(StrokeSector::new(button.annulus, button.arc, colors.stroke, Pixels::new(1.5), Alpha::OPAQUE))?;
     if !button.label.is_empty() {
         let font_size = Pixels::new((button.annulus.width_f64() * 0.45).max(8.0) as f32);
-        let pen = centered_pen(button.label_anchor(), button.label, button.font, font_size.as_raw());
+        let pen = centered_pen(button.label_anchor(), button.label, button.font, font_size);
         target.draw_text(button.font, pen, button.label, font_size, colors.ink)?;
     }
     Ok(())
@@ -371,7 +372,7 @@ fn default_segmented<T: DrawControlOps + DrawPrimitiveOps + DrawTextOps + ?Sized
         } else {
             colors.ink
         };
-        let pen = centered_pen(cell.center(), label, segmented.font, font_size.as_raw());
+        let pen = centered_pen(cell.center(), label, segmented.font, font_size);
         target.draw_text(segmented.font, pen, label, font_size, ink)?;
     }
     Ok(())
@@ -385,14 +386,14 @@ fn default_stepper<T: DrawControlOps + DrawPrimitiveOps + DrawTextOps + ?Sized>(
     target.draw_panel(Panel::new(stepper.bounds, colors.fill).with_border(colors.stroke, Pixels::new(1.5)))?;
     let glyph_size = Pixels::new((stepper.bounds.height() * 0.5).max(8.0) as f32);
     for (sub, glyph) in [(stepper.minus_bounds(), "−"), (stepper.plus_bounds(), "+")] {
-        let pen = centered_pen(sub.center(), glyph, stepper.font, glyph_size.as_raw());
+        let pen = centered_pen(sub.center(), glyph, stepper.font, glyph_size);
         target.draw_text(stepper.font, pen, glyph, glyph_size, colors.ink)?;
     }
     let label = stepper.label_bounds();
     if !label.is_degenerate() {
         let font_size = Pixels::new((stepper.bounds.height() * 0.4).max(8.0) as f32);
         let text = stepper.value.to_string();
-        let pen = centered_pen(label.center(), &text, stepper.font, font_size.as_raw());
+        let pen = centered_pen(label.center(), &text, stepper.font, font_size);
         target.draw_text(stepper.font, pen, &text, font_size, colors.ink)?;
     }
     Ok(())
@@ -411,7 +412,7 @@ fn default_callout<T: DrawControlOps + DrawPrimitiveOps + DrawTextOps + ?Sized>(
     )?;
     if !callout.label.is_empty() {
         let font_size = Pixels::new((callout.bounds.height() * 0.4).max(8.0) as f32);
-        let pen = centered_pen(callout.bounds.center(), callout.label, callout.font, font_size.as_raw());
+        let pen = centered_pen(callout.bounds.center(), callout.label, callout.font, font_size);
         target.draw_text(callout.font, pen, callout.label, font_size, colors.ink)?;
     }
     Ok(())
@@ -459,7 +460,7 @@ fn default_icon_button<T: DrawControlOps + DrawPrimitiveOps + DrawIconOps + ?Siz
         // button scale (not `draw_icon` — that op fills the whole
         // target, it is meant for icon-driven tiles).
         _ => {
-            let placeholder = smearor_commons_geometry::Circle::new(center, f64::from(size.as_raw()) * 0.55);
+            let placeholder = smearor_commons_geometry::Circle::new(center, size.as_f64() * 0.55);
             target.fill_circle(FillCircle::new(placeholder, colors.ink, 0.35))?;
         }
     }
@@ -561,6 +562,7 @@ mod tests {
     use smearor_commons_geometry::Annulus;
     use smearor_commons_geometry::Circle;
     use smearor_commons_geometry::Fraction;
+    use smearor_commons_geometry::RotationRad;
     use smearor_commons_geometry::Size;
 
     fn buffer() -> PixelBuffer<Rgba> {

@@ -42,7 +42,7 @@ pub fn snapshot(widget: &impl IsA<Widget>) -> Result<PixelBuffer<Rgba>, FxError>
     let scale = widget.device_scale();
     let logical = widget.allocated_size();
     let device = widget.device_size();
-    if device.x == 0 || device.y == 0 {
+    if device.is_degenerate() {
         return Err(FxError::SnapshotEmpty);
     }
 

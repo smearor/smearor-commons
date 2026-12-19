@@ -5,6 +5,7 @@ use smearor_commons_color::Color;
 use smearor_commons_geometry::Fraction;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Rect;
+use smearor_commons_geometry::Segment;
 use smearor_commons_geometry::Vec2;
 
 /// A two-state slide control: `position` is the animatable knob
@@ -36,17 +37,16 @@ impl Toggle {
         }
     }
 
-    /// The knob radius — half the track height minus a small inset.
-    pub fn knob_radius(&self) -> f64 {
-        (self.bounds.height() / 2.0 - 2.0).max(1.0)
+    /// The knob radius - half the track height minus a small inset.
+    pub fn knob_radius(&self) -> Pixels<f64> {
+        Pixels::new((self.bounds.height() / 2.0 - 2.0).max(1.0))
     }
 
     /// Center of the knob at `position` — the render position and the
     /// drag handle for hit-testing, one source of truth.
     pub fn knob_center(&self) -> Vec2<Pixels> {
-        let radius = self.knob_radius();
-        let travel = (self.bounds.width() - 2.0 * radius).max(0.0);
-        Vec2::<Pixels>::new(self.bounds.min.x + radius + travel * self.position.clamped().as_f64(), self.bounds.center().y)
+        let track = self.bounds.inset_xy(self.knob_radius(), Pixels::ZERO);
+        Segment::new(track.mid_left(), track.mid_right()).point_at(self.position.clamped())
     }
 
     /// Whether `point` lies inside the track.
@@ -81,7 +81,7 @@ mod tests {
             ..toggle()
         }
         .knob_center();
-        let radius = toggle().knob_radius();
+        let radius = toggle().knob_radius().as_f64();
         assert!((left.x - (10.0 + radius)).abs() < 1e-9);
         assert!((right.x - (70.0 - radius)).abs() < 1e-9);
         assert_eq!(left.y, right.y);

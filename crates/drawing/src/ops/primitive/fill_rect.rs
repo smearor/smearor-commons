@@ -16,7 +16,7 @@ pub struct FillRect {
     pub alpha: Alpha,
     /// Corner radius in pixels; `0` draws a sharp rectangle - on the
     /// raster backend corners facet as polygon edges.
-    pub corner_radius: Pixels<f32>,
+    pub corner_radius: Pixels<f64>,
 }
 
 impl FillRect {
@@ -31,8 +31,8 @@ impl FillRect {
     }
 
     /// Rounds the corners to `radius` pixels.
-    pub fn with_corner_radius(mut self, radius: Pixels<f32>) -> Self {
-        self.corner_radius = radius;
+    pub fn with_corner_radius(mut self, radius: impl Into<Pixels<f64>>) -> Self {
+        self.corner_radius = radius.into();
         self
     }
 }

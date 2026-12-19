@@ -14,7 +14,7 @@ impl ClipOps for CairoTarget {
         let ctx = &self.ctx;
         ctx.save()?;
         ctx.new_path();
-        ctx.rectangle(bounds.min.x, bounds.min.y, bounds.width(), bounds.height());
+        self.rectangle(bounds);
         ctx.clip();
         // `clip` keeps the rect on the current path — clear it so the
         // next op does not repaint it.

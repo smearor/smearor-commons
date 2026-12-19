@@ -8,23 +8,24 @@ use smearor_commons_buffer::PixelBuffer;
 use smearor_commons_buffer::Rgba;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Rect;
+use smearor_commons_geometry::Vec2;
 
 impl BlitOps for CairoTarget {
     /// Converts `source` via [`image_surface_from_buffer`] (the
     /// established premultiply path) and paints it scaled to `dest`.
     fn draw_buffer(&mut self, source: &PixelBuffer<Rgba>, dest: Rect<Pixels>) -> Result<(), Self::Error> {
-        if dest.is_degenerate() || source.size().x == 0 || source.size().y == 0 {
+        if dest.is_degenerate() || source.size().is_degenerate() {
             return Ok(());
         }
         let surface = image_surface_from_buffer(source).map_err(|error| match error {
             crate::cairo::DrawingError::Cairo(error) => error,
             _other => cairo::Error::InvalidFormat, // bridging failures have no status analogue
         })?;
-        let (sx, sy) = (dest.width() / f64::from(source.size().x), dest.height() / f64::from(source.size().y));
+        let source_size = source.size().to_f64();
         self.ctx.save()?;
-        self.ctx.translate(dest.min.x, dest.min.y);
-        self.ctx.scale(sx, sy);
-        self.ctx.set_source_surface(&surface, 0.0, 0.0)?;
+        self.translate(dest.min);
+        self.scale(Vec2::<()>::new(dest.width() / source_size.x, dest.height() / source_size.y));
+        self.set_source_surface(&surface, Vec2::ZERO)?;
         self.ctx.paint()?;
         self.ctx.restore()?;
         Ok(())

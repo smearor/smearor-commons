@@ -122,12 +122,11 @@ impl TableCorner {
 
     /// The corner's point inside `bounds`.
     pub fn origin<U>(&self, bounds: Rect<U>) -> Vec2<U> {
-        let max = bounds.max();
         match self {
-            Self::BottomRight => max,
-            Self::BottomLeft => Vec2::new(bounds.min.x, max.y),
-            Self::TopLeft => bounds.min,
-            Self::TopRight => Vec2::new(max.x, bounds.min.y),
+            Self::BottomRight => bounds.bottom_right(),
+            Self::BottomLeft => bounds.bottom_left(),
+            Self::TopLeft => bounds.top_left(),
+            Self::TopRight => bounds.top_right(),
         }
     }
 }

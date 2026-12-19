@@ -37,7 +37,7 @@ impl<F: AlphaPixels> RasterOps for PixelBuffer<F> {
         self.view_mut().blend_sector(bounds, annulus, arc, color, alpha);
     }
 
-    fn blend_band(&mut self, bounds: Rect<Pixels, i32>, segment: &Segment<Pixels>, half: f64, caps: bool, color: Color<f64>, alpha: impl Into<Alpha>) {
+    fn blend_band(&mut self, bounds: Rect<Pixels, i32>, segment: &Segment<Pixels>, half: Pixels<f64>, caps: bool, color: Color<f64>, alpha: impl Into<Alpha>) {
         self.view_mut().blend_band(bounds, segment, half, caps, color, alpha);
     }
 }

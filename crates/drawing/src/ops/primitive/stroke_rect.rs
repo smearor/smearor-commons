@@ -15,29 +15,29 @@ pub struct StrokeRect {
     /// Stroke color.
     pub color: Color<f64>,
     /// Stroke width in pixels, centered on the rect edge.
-    pub line_width: Pixels<f32>,
+    pub line_width: Pixels<f64>,
     /// Alpha composited on top of the color's own alpha channel.
     pub alpha: Alpha,
     /// Corner radius in pixels; `0` strokes a sharp rectangle - on
     /// the raster backend corners facet as polygon edges.
-    pub corner_radius: Pixels<f32>,
+    pub corner_radius: Pixels<f64>,
 }
 
 impl StrokeRect {
     /// Creates a rect stroke spec.
-    pub fn new(rect: Rect<Pixels>, color: impl Into<Color<f64>>, line_width: Pixels<f32>, alpha: impl Into<Alpha>) -> Self {
+    pub fn new(rect: Rect<Pixels>, color: impl Into<Color<f64>>, line_width: impl Into<Pixels<f64>>, alpha: impl Into<Alpha>) -> Self {
         Self {
             rect,
             color: color.into(),
-            line_width,
+            line_width: line_width.into(),
             alpha: alpha.into(),
-            corner_radius: Pixels::new(0.0),
+            corner_radius: Pixels::ZERO,
         }
     }
 
     /// Rounds the corners to `radius` pixels.
-    pub fn with_corner_radius(mut self, radius: Pixels<f32>) -> Self {
-        self.corner_radius = radius;
+    pub fn with_corner_radius(mut self, radius: impl Into<Pixels<f64>>) -> Self {
+        self.corner_radius = radius.into();
         self
     }
 }
