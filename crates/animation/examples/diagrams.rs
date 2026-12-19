@@ -210,7 +210,7 @@ fn main() -> io::Result<()> {
     let spline_points = [
         Vec2::<()>::new(-1.0, -0.5),
         Vec2::<()>::new(-0.5, 0.8),
-        Vec2::<()>::new(0.0, -0.6),
+        Vec2::<()>::y_axis(-0.6),
         Vec2::<()>::new(0.6, 0.9),
         Vec2::<()>::new(1.0, -0.2),
     ];
@@ -235,7 +235,7 @@ fn main() -> io::Result<()> {
     )?;
     path(
         "WaveTrail",
-        &trace2(&WaveTrail::new(Vec2::<()>::new(-1.0, 0.0), Vec2::<()>::new(1.0, 0.0), 0.3, 3.0)),
+        &trace2(&WaveTrail::new(Vec2::<()>::x_axis(-1.0), Vec2::<()>::x_axis(1.0), 0.3, 3.0)),
         None,
         None,
         &f("wavetrail"),
