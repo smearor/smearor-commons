@@ -102,14 +102,11 @@ impl PathOps for Context {
         let at = |index: isize| points[index.clamp(1, last as isize) as usize];
         for i in 1..last {
             let (p0, p1, p2, p3) = (at(i as isize - 1), at(i as isize), at(i as isize + 1), at(i as isize + 2));
-            self.curve_to(
-                p1.x + (p2.x - p0.x) / 6.0,
-                p1.y + (p2.y - p0.y) / 6.0,
-                p2.x - (p3.x - p1.x) / 6.0,
-                p2.y - (p3.y - p1.y) / 6.0,
-                p2.x,
-                p2.y,
-            );
+            // Catmull-Rom -> cubic Bezier: tangents are the central
+            // difference (p_next - p_prev) / 2, control points sit a
+            // third of the tangent along the hop -> / 6.
+            let (c1, c2) = (p1 + (p2 - p0) / 6.0, p2 - (p3 - p1) / 6.0);
+            self.curve_to(c1.x, c1.y, c2.x, c2.y, p2.x, p2.y);
         }
         self.line_to(points[last + 1].x, points[last + 1].y);
     }
