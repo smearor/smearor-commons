@@ -16,10 +16,12 @@
 //!   render nodes, translating cached origin paths into place via
 //!   the snapshot transform).
 
+mod glyph_advance;
 mod paths;
 mod quantized;
 mod shapes;
 
+pub use glyph_advance::GlyphAdvance;
 pub use paths::PathShape;
 pub use paths::cairo_path;
 pub use quantized::Quantized;
