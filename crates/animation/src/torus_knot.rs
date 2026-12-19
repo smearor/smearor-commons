@@ -68,7 +68,7 @@ mod tests {
     /// The knot stays inside its declared extent.
     #[test]
     fn the_knot_stays_within_radius() {
-        let knot = TorusKnot::new(Vec2::<()>::new(0.0, 0.0), 1.0, 3, 4);
+        let knot = TorusKnot::new(Vec2::<()>::ZERO, 1.0, 3, 4);
         for i in 0..=32 {
             let point = knot.value_at(Fraction::new(i as f64 / 32.0));
             assert!(point.x.abs() <= 1.0 + 1e-9);
