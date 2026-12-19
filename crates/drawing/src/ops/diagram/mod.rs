@@ -20,6 +20,7 @@ use crate::ops::DrawPrimitiveOps;
 use crate::ops::DrawTextOps;
 use crate::ops::FillPolygon;
 use crate::ops::FillRect;
+use smearor_commons_color::Alpha;
 
 /// Diagram drawing operations: multi-node flow displays.
 ///
@@ -58,7 +59,7 @@ fn default_sankey<T: DrawDiagramOps + DrawPrimitiveOps + DrawTextOps + ?Sized>(t
         let Some(rect) = sankey.node_rect(index) else {
             continue;
         };
-        target.fill_rect(FillRect::new(rect, node.color, 1.0))?;
+        target.fill_rect(FillRect::new(rect, node.color, Alpha::OPAQUE))?;
     }
     if let Some((font_size, color)) = sankey.labels {
         for (index, node) in sankey.nodes.iter().enumerate() {
