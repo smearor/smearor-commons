@@ -50,8 +50,8 @@ impl MorphFrame {
         }
         let p = Vec2::<()>::new(px.x / FLOW_SCALE, px.y / FLOW_SCALE);
         const E: f64 = 0.01;
-        let dx = (stream_fn(p + Vec2::<()>::new(E, 0.0), self.seed) - stream_fn(p - Vec2::<()>::new(E, 0.0), self.seed)) / (2.0 * E);
-        let dy = (stream_fn(p + Vec2::<()>::new(0.0, E), self.seed) - stream_fn(p - Vec2::<()>::new(0.0, E), self.seed)) / (2.0 * E);
+        let dx = (stream_fn(p + Vec2::<()>::x_axis(E), self.seed) - stream_fn(p - Vec2::<()>::x_axis(E), self.seed)) / (2.0 * E);
+        let dy = (stream_fn(p + Vec2::<()>::y_axis(E), self.seed) - stream_fn(p - Vec2::<()>::y_axis(E), self.seed)) / (2.0 * E);
         let mut c = Vec2::<()>::new(dy, -dx);
         let cl = (c.x * c.x + c.y * c.y).sqrt();
         c = c / (2.3 + 0.3 * cl);
