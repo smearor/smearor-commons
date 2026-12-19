@@ -163,7 +163,7 @@ mod tests {
     fn draw_label_with_color_override() {
         let size = Size::new(96, 96);
         let mut buf = PixelBuffer::<Rgba>::new(size);
-        let color = Color::<f64>::new(1.0, 0.0, 0.0);
+        let color = Color::<f64>::RED;
         buf.view_mut().draw_label(label_font().or_else(nerd_font), "test", false, Some(color));
 
         let non_zero = buf.pixels().as_chunks::<4>().0.iter().filter(|px| px.iter().any(|&b| b != 0)).count();
@@ -205,7 +205,7 @@ mod tests {
     fn draw_text_centered_accepts_color_f64() {
         let size = Size::new(64, 64);
         let mut buf = PixelBuffer::<Rgba>::new(size);
-        let color_f64 = Color::<f64>::new(0.0, 1.0, 0.0);
+        let color_f64 = Color::<f64>::GREEN;
         buf.view_mut()
             .draw_text_centered(label_font().or_else(nerd_font), "abc", Pixels::new(32.0), Pixels::new(12.0), color_f64);
 
