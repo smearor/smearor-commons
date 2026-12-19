@@ -3,14 +3,10 @@
 use crate::cairo::CairoTarget;
 use crate::ops::DrawIndicatorOps;
 use crate::ops::Gauge;
-use crate::ops::PROGRESS_BAR_BOTTOM_MARGIN;
 use crate::ops::ProgressBar;
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Arc;
-use smearor_commons_geometry::Pixels;
-use smearor_commons_geometry::Rect;
 use smearor_commons_geometry::RotationRad;
-use smearor_commons_geometry::Vec2;
 use std::f64::consts::FRAC_PI_2;
 
 impl DrawIndicatorOps for CairoTarget {
@@ -19,14 +15,8 @@ impl DrawIndicatorOps for CairoTarget {
     /// two rectangles: the filled fraction in `bar.color`, the rest
     /// darkened to a third.
     fn draw_progress_bar(&mut self, bar: ProgressBar) -> Result<(), Self::Error> {
-        let ProgressBar { value, color, height } = bar;
-        let size = self.size().to_f64();
-        let bar_height = height.as_f64().max(0.0);
-        let bar_y = (size.y - bar_height - PROGRESS_BAR_BOTTOM_MARGIN.as_f64()).max(0.0);
-        let fill_width = size.x * value.clamped().as_f64();
-        let track = Rect::new(Vec2::<Pixels>::y_axis(bar_y), Vec2::<Pixels>::new(size.x, bar_height));
-        let (fill, rest) = track.split_at_x(fill_width);
-        let rgba: Color<u8> = color.into();
+        let (fill, rest) = bar.strips(self.size());
+        let rgba: Color<u8> = bar.color.into();
 
         self.set_source_rgba(rgba);
         self.rectangle(fill);

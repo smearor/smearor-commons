@@ -3,7 +3,6 @@
 use crate::buffer::raster::blend_pixel;
 use crate::ops::DrawIndicatorOps;
 use crate::ops::Gauge;
-use crate::ops::PROGRESS_BAR_BOTTOM_MARGIN;
 use crate::ops::ProgressBar;
 use smearor_commons_buffer::AlphaPixels;
 use smearor_commons_buffer::BufferViewMut;
@@ -18,14 +17,12 @@ use smearor_commons_geometry::Vec2;
 impl<F: AlphaPixels> DrawIndicatorOps for BufferViewMut<'_, F> {
     /// Draw `bar`'s strip at the bottom of the image.
     fn draw_progress_bar(&mut self, bar: ProgressBar) -> Result<(), Self::Error> {
-        let ProgressBar { value, color, height } = bar;
+        let color: Color<u8> = bar.color.into();
         let size = self.size();
         let stride = self.stride().as_usize();
         let pixels = self.data_mut();
-        let bar_height = height.as_raw().ceil().max(0.0) as u32;
-        let color: Color<u8> = color.into();
-        let bar_y = size.y.saturating_sub(bar_height + PROGRESS_BAR_BOTTOM_MARGIN.as_raw() as u32);
-        let fill_width = ((size.x as f64 * value.clamped().as_f64()) as u32).min(size.x);
+        let (fill, _) = bar.strips(size);
+        let (bar_y, bar_height, fill_width) = (fill.min.y as u32, fill.height().ceil() as u32, fill.width() as u32);
         let track_color = color.darken(2.0 / 3.0).opaque();
         let mut pixel = [0; 4];
         let mut track = [0; 4];
