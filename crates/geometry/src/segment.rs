@@ -41,6 +41,13 @@ impl<U: Copy> Segment<U> {
         Vec2::new((self.from.x + self.to.x) / 2.0, (self.from.y + self.to.y) / 2.0)
     }
 
+    /// The point at parametric `t` along the segment - `Fraction::ZERO`
+    /// at `from`, `Fraction::ONE` at `to`. The positional inverse of
+    /// [`Self::param_on_line`].
+    pub fn point_at(&self, t: Fraction) -> Vec2<U> {
+        self.from + (self.to - self.from) * t
+    }
+
     /// The segment's direction as an angle (atan2 of the
     /// from→to vector).
     pub fn direction(&self) -> RotationRad {
