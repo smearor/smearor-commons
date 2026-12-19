@@ -26,7 +26,7 @@ impl FillRect {
             rect,
             color: color.into(),
             alpha: alpha.into(),
-            corner_radius: Pixels::new(0.0),
+            corner_radius: Pixels::ZERO,
         }
     }
 
