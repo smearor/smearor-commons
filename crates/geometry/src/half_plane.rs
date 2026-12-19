@@ -88,7 +88,7 @@ mod tests {
     #[test]
     fn bisector_keeps_the_nearer_side() {
         let a = Vec2::<Millimeters>::new(0.0, 0.0);
-        let b = Vec2::<Millimeters>::new(10.0, 0.0);
+        let b = Vec2::<Millimeters>::x_axis(10.0);
         let half = HalfPlane::bisector(&a, &b).unwrap_or_else(|| panic!("distinct sites"));
         assert!(half.contains(&a));
         assert!(half.contains(&Vec2::new(4.9, 0.0)));
@@ -104,7 +104,7 @@ mod tests {
 
     #[test]
     fn signed_distance_scales_like_a_distance() {
-        let half = HalfPlane::new(Vec2::<()>::new(0.0, 0.0), Vec2::<()>::new(1.0, 0.0));
+        let half = HalfPlane::new(Vec2::<()>::new(0.0, 0.0), Vec2::<()>::x_axis(1.0));
         assert_eq!(half.signed_distance(&Vec2::new(4.0, 9.0)), 4.0);
         assert_eq!(half.signed_distance(&Vec2::new(-2.0, 0.0)), -2.0);
     }
