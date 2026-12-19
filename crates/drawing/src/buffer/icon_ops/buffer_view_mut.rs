@@ -217,7 +217,7 @@ mod tests {
     fn draw_codepoint_accepts_color_f64() {
         let size = Size::new(32, 32);
         let mut buf = PixelBuffer::<Rgba>::new(size);
-        let color_f64 = Color::<f64>::new(1.0, 0.0, 0.0);
+        let color_f64 = Color::<f64>::RED;
         let font = nerd_font().expect("nerd font should be loaded");
         buf.view_mut()
             .draw_codepoint(Codepoint::new(
@@ -288,7 +288,7 @@ mod tests {
     fn draw_icon_placeholder_uses_color_override() {
         let size = Size::new(32, 32);
         let mut buf = PixelBuffer::<Rgba>::new(size);
-        let red = Color::<f64>::new(1.0, 0.0, 0.0);
+        let red = Color::<f64>::RED;
         buf.view_mut()
             .draw_icon(Icon::new(nerd_font(), "nf-xx-nonexistent", false, &resolve_codepoint, Some(red)));
 
