@@ -50,7 +50,7 @@ mod tests {
     /// Half the run flips to the far side of the ring point.
     #[test]
     fn the_edge_flips_sides() {
-        let edge = Mobius::new(Vec2::<()>::new(0.0, 0.0), 1.0, 0.2);
+        let edge = Mobius::new(Vec2::<()>::ZERO, 1.0, 0.2);
         let (start, end) = (edge.value_at(Fraction::ZERO), edge.value_at(Fraction::ONE));
         assert!((end.x - start.x).abs() < 1e-9);
         let mid = edge.value_at(Fraction::HALF);
