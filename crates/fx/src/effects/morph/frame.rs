@@ -46,7 +46,7 @@ impl MorphFrame {
     pub(super) fn flow_at(&self, px: Vec2<()>) -> Vec2<()> {
         let m = self.region_mask(px);
         if m <= 0.0 {
-            return Vec2::<()>::new(0.0, 0.0);
+            return Vec2::<()>::ZERO;
         }
         let p = Vec2::<()>::new(px.x / FLOW_SCALE, px.y / FLOW_SCALE);
         const E: f64 = 0.01;
@@ -63,7 +63,7 @@ impl MorphFrame {
         let radial = if r > 1e-4 {
             rel / r * (std::f64::consts::PI * r.min(1.0)).sin()
         } else {
-            Vec2::<()>::new(0.0, 0.0)
+            Vec2::<()>::ZERO
         };
 
         Vec2::<()>::new(
