@@ -83,14 +83,14 @@ mod tests {
 
     #[test]
     fn color_to_cmyk_applies_undercolor_removal() {
-        assert_eq!(Cmyk::from(Color::<u8>::new(255, 0, 0)), Cmyk { c: 0, m: 100, y: 100, k: 0 });
+        assert_eq!(Cmyk::from(Color::<u8>::RED), Cmyk { c: 0, m: 100, y: 100, k: 0 });
         assert_eq!(Cmyk::from(Color::<u8>::new(255, 255, 255)), Cmyk { c: 0, m: 0, y: 0, k: 0 });
         assert_eq!(Cmyk::from(Color::<u8>::new(0, 0, 0)), Cmyk { c: 0, m: 0, y: 0, k: 100 });
     }
 
     #[test]
     fn cmyk_to_color_applies_the_naive_formula() {
-        assert_eq!(Color::<u8>::from(Cmyk::new(0, 100, 100, 0)), Color::<u8>::new(255, 0, 0));
+        assert_eq!(Color::<u8>::from(Cmyk::new(0, 100, 100, 0)), Color::<u8>::RED);
         assert_eq!(Color::<u8>::from(Cmyk::new(0, 0, 0, 100)), Color::<u8>::new(0, 0, 0));
         assert_eq!(Color::<u8>::from(Cmyk::new(0, 0, 0, 0)), Color::<u8>::new(255, 255, 255));
     }

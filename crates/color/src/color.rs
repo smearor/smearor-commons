@@ -60,6 +60,15 @@ impl Color<f64> {
     /// White.
     pub const WHITE: Self = Self::new(1.0, 1.0, 1.0);
 
+    /// Pure red - the maximum `r` channel.
+    pub const RED: Self = Self::new(1.0, 0.0, 0.0);
+
+    /// Pure green - the maximum `g` channel.
+    pub const GREEN: Self = Self::new(0.0, 1.0, 0.0);
+
+    /// Pure blue - the maximum `b` channel.
+    pub const BLUE: Self = Self::new(0.0, 0.0, 1.0);
+
     /// The perceived luminance with custom `weights` (0.0-1.0).
     pub fn luminance(&self, weights: LuminanceWeights) -> Luminance {
         Luminance::new(self.r * weights.r + self.g * weights.g + self.b * weights.b)
@@ -225,6 +234,15 @@ impl Color<f32> {
     /// White.
     pub const WHITE: Self = Self::new(1.0, 1.0, 1.0);
 
+    /// Pure red - the maximum `r` channel.
+    pub const RED: Self = Self::new(1.0, 0.0, 0.0);
+
+    /// Pure green - the maximum `g` channel.
+    pub const GREEN: Self = Self::new(0.0, 1.0, 0.0);
+
+    /// Pure blue - the maximum `b` channel.
+    pub const BLUE: Self = Self::new(0.0, 0.0, 1.0);
+
     /// The perceived luminance with custom `weights` (0.0-1.0).
     pub fn luminance(&self, weights: LuminanceWeights) -> Luminance {
         Luminance::new(f64::from(self.r) * weights.r + f64::from(self.g) * weights.g + f64::from(self.b) * weights.b)
@@ -371,6 +389,15 @@ impl Color<u8> {
 
     /// White.
     pub const WHITE: Self = Self::new(255, 255, 255);
+
+    /// Pure red - the maximum `r` channel.
+    pub const RED: Self = Self::new(255, 0, 0);
+
+    /// Pure green - the maximum `g` channel.
+    pub const GREEN: Self = Self::new(0, 255, 0);
+
+    /// Pure blue - the maximum `b` channel.
+    pub const BLUE: Self = Self::new(0, 0, 255);
 
     /// Creates an opaque color from a packed `0xRRGGBB` value -
     /// `const`-usable, e.g. in `static_palette!` definitions.
