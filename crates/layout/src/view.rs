@@ -110,8 +110,8 @@ impl<U> View<U> {
 impl<U> Default for View<U> {
     fn default() -> Self {
         Self::covering(Rect {
-            min: Vec2::new(0.0, 0.0),
-            size: Vec2::new(0.0, 0.0),
+            min: Vec2::ZERO,
+            size: Vec2::ZERO,
         })
     }
 }
@@ -165,7 +165,7 @@ mod tests {
 
     fn widget() -> Rect<Pixels> {
         Rect {
-            min: Vec2::new(0.0, 0.0),
+            min: Vec2::ZERO,
             size: Vec2::new(800.0, 600.0),
         }
     }
@@ -174,7 +174,7 @@ mod tests {
     #[test]
     fn pan_moves_region() {
         let mut view = View::covering(Rect {
-            min: Vec2::<Pixels>::new(0.0, 0.0),
+            min: Vec2::<Pixels>::ZERO,
             size: Vec2::new(100.0, 100.0),
         });
         view.pan(Vec2::new(10.0, 20.0));
@@ -187,7 +187,7 @@ mod tests {
     fn zoom_at_keeps_anchor_fixed_on_widget() {
         let anchor = Vec2::<Pixels>::new(25.0, 25.0);
         let mut view = View::covering(Rect {
-            min: Vec2::new(0.0, 0.0),
+            min: Vec2::ZERO,
             size: Vec2::new(100.0, 100.0),
         });
         let before = view.to_widget(anchor, widget());
@@ -204,7 +204,7 @@ mod tests {
     fn rotate_around_keeps_pivot_fixed_on_widget() {
         let pivot = Vec2::<Pixels>::new(10.0, 40.0);
         let mut view = View::covering(Rect {
-            min: Vec2::new(0.0, 0.0),
+            min: Vec2::ZERO,
             size: Vec2::new(100.0, 100.0),
         });
         let before = view.to_widget(pivot, widget());
@@ -219,7 +219,7 @@ mod tests {
     #[test]
     fn to_workspace_inverts_to_widget() {
         let mut view = View::covering(Rect {
-            min: Vec2::<Pixels>::new(0.0, 0.0),
+            min: Vec2::<Pixels>::ZERO,
             size: Vec2::new(100.0, 100.0),
         });
         view.rotation = RotationRad::from_degrees(30.0);
@@ -233,7 +233,7 @@ mod tests {
     #[test]
     fn shown_region_expands_to_widget_aspect() {
         let view = View::covering(Rect {
-            min: Vec2::<Pixels>::new(0.0, 0.0),
+            min: Vec2::<Pixels>::ZERO,
             size: Vec2::new(100.0, 50.0),
         });
         // Square widget, region is wider (aspect 2 vs 1): height grows.
@@ -246,7 +246,7 @@ mod tests {
     #[test]
     fn expand_to_aspect_keeps_matching_region() {
         let region = Rect {
-            min: Vec2::<Pixels>::new(0.0, 0.0),
+            min: Vec2::<Pixels>::ZERO,
             size: Vec2::new(100.0, 50.0),
         };
         assert_eq!(expand_to_aspect(region, AspectRatio::new(2.0).expect("valid aspect")), region);
@@ -256,7 +256,7 @@ mod tests {
     #[test]
     fn interpolate_moves_region_and_rotation() {
         let from = View::<Pixels>::covering(Rect {
-            min: Vec2::new(0.0, 0.0),
+            min: Vec2::ZERO,
             size: Vec2::new(100.0, 100.0),
         });
         let to = View::<Pixels> {
