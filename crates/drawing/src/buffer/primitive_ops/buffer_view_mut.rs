@@ -124,7 +124,7 @@ impl<F: AlphaPixels> DrawPrimitiveOps for BufferViewMut<'_, F> {
     /// `rect ± line_width/2` minus the interior — implemented as the
     /// expanded outline minus the shrunken one.
     fn stroke_rect(&mut self, spec: StrokeRect) -> Result<(), Self::Error> {
-        if spec.line_width <= Pixels::ZERO {
+        if spec.line_width.is_degenerate() {
             return Ok(());
         }
         if spec.corner_radius > Pixels::ZERO {
@@ -149,7 +149,7 @@ impl<F: AlphaPixels> DrawPrimitiveOps for BufferViewMut<'_, F> {
     /// Stroke centered on the radius like cairo: the stroke region is
     /// every point within `line_width/2` of the circle.
     fn stroke_circle(&mut self, spec: StrokeCircle) -> Result<(), Self::Error> {
-        if spec.line_width <= Pixels::ZERO {
+        if spec.line_width.is_degenerate() {
             return Ok(());
         }
         let half = spec.line_width / 2.0;
@@ -162,7 +162,7 @@ impl<F: AlphaPixels> DrawPrimitiveOps for BufferViewMut<'_, F> {
     /// Stroke centered on each edge like cairo - the polygon's
     /// `segments` closes the ring, so the seam strokes like any edge.
     fn stroke_polygon(&mut self, spec: StrokePolygon) -> Result<(), Self::Error> {
-        if spec.line_width <= Pixels::ZERO {
+        if spec.line_width.is_degenerate() {
             return Ok(());
         }
         let half = spec.line_width / 2.0;
@@ -184,7 +184,7 @@ impl<F: AlphaPixels> DrawPrimitiveOps for BufferViewMut<'_, F> {
     /// Stroke centered on each segment like cairo: a segment's stroke
     /// region is every point within `line_width/2` of it.
     fn stroke_polyline(&mut self, spec: StrokePolyline) -> Result<(), Self::Error> {
-        if spec.line_width <= Pixels::ZERO {
+        if spec.line_width.is_degenerate() {
             return Ok(());
         }
         let half = spec.line_width / 2.0;
@@ -232,7 +232,7 @@ impl<F: AlphaPixels> DrawPrimitiveOps for BufferViewMut<'_, F> {
     /// caps are the same geometry as `stroke_polyline`'s: round ends
     /// scan endpoint circles, square ends scan a tangent extension.
     fn stroke_arc(&mut self, spec: StrokeArc) -> Result<(), Self::Error> {
-        if spec.line_width <= Pixels::ZERO {
+        if spec.line_width.is_degenerate() {
             return Ok(());
         }
         let half = spec.line_width / 2.0;
@@ -265,7 +265,7 @@ impl<F: AlphaPixels> DrawPrimitiveOps for BufferViewMut<'_, F> {
     /// The sector boundary = the `w/2` bands on both rims inside
     /// `arc`'s interval, plus the two radial edge segments.
     fn stroke_sector(&mut self, spec: StrokeSector) -> Result<(), Self::Error> {
-        if spec.line_width <= Pixels::ZERO {
+        if spec.line_width.is_degenerate() {
             return Ok(());
         }
         let half = spec.line_width / 2.0;

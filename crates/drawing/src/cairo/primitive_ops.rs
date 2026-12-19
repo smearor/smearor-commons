@@ -55,7 +55,7 @@ impl DrawPrimitiveOps for CairoTarget {
     /// on the path, so the rectangle is emitted at `spec.rect` itself (the
     /// buffer impl needs the `inset(±w/2)` ring for its pixel scan).
     fn stroke_rect(&mut self, spec: StrokeRect) -> Result<(), Self::Error> {
-        if spec.line_width <= Pixels::ZERO {
+        if spec.line_width.is_degenerate() {
             return Ok(());
         }
         self.set_source_rgba(spec.color.fade(spec.alpha));
@@ -70,7 +70,7 @@ impl DrawPrimitiveOps for CairoTarget {
     }
 
     fn stroke_circle(&mut self, spec: StrokeCircle) -> Result<(), Self::Error> {
-        if spec.line_width <= Pixels::ZERO {
+        if spec.line_width.is_degenerate() {
             return Ok(());
         }
         self.set_source_rgba(spec.color.fade(spec.alpha));
@@ -81,7 +81,7 @@ impl DrawPrimitiveOps for CairoTarget {
     }
 
     fn stroke_polygon(&mut self, spec: StrokePolygon) -> Result<(), Self::Error> {
-        if spec.line_width <= Pixels::ZERO {
+        if spec.line_width.is_degenerate() {
             return Ok(());
         }
         self.set_source_rgba(spec.color.fade(spec.alpha));
@@ -103,7 +103,7 @@ impl DrawPrimitiveOps for CairoTarget {
     }
 
     fn stroke_arc(&mut self, spec: StrokeArc) -> Result<(), Self::Error> {
-        if spec.line_width <= Pixels::ZERO {
+        if spec.line_width.is_degenerate() {
             return Ok(());
         }
         self.set_source_rgba(spec.color.fade(spec.alpha));
@@ -125,7 +125,7 @@ impl DrawPrimitiveOps for CairoTarget {
     /// Stroke centered on the segments like cairo — the open path
     /// gets `line_width` symmetric around the vertex polyline.
     fn stroke_polyline(&mut self, spec: StrokePolyline) -> Result<(), Self::Error> {
-        if spec.line_width <= Pixels::ZERO {
+        if spec.line_width.is_degenerate() {
             return Ok(());
         }
         self.set_source_rgba(spec.color.fade(spec.alpha));
@@ -141,7 +141,7 @@ impl DrawPrimitiveOps for CairoTarget {
     /// equivalent cubic); higher-order curves flatten to the default
     /// polyline.
     fn stroke_bezier(&mut self, spec: StrokeBezier) -> Result<(), Self::Error> {
-        if spec.line_width <= Pixels::ZERO || spec.points.len() < 2 {
+        if spec.line_width.is_degenerate() || spec.points.len() < 2 {
             return Ok(());
         }
         self.set_source_rgba(spec.color.fade(spec.alpha));
@@ -211,7 +211,7 @@ impl DrawPrimitiveOps for CairoTarget {
     /// The sector outline: the same `arc`/`arc_negative` boundary as
     /// `fill_sector`, stroked instead of filled.
     fn stroke_sector(&mut self, spec: StrokeSector) -> Result<(), Self::Error> {
-        if spec.line_width <= Pixels::ZERO {
+        if spec.line_width.is_degenerate() {
             return Ok(());
         }
         self.set_source_rgba(spec.color.fade(spec.alpha));
