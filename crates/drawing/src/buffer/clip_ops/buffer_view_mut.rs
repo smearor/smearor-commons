@@ -37,7 +37,7 @@ mod tests {
         buffer
             .view_mut()
             .fill_rect(FillRect::new(
-                Rect::new(Vec2::<Pixels>::new(0.0, 0.0), Vec2::<Pixels>::new(8.0, 8.0)),
+                Rect::new(Vec2::<Pixels>::ZERO, Vec2::<Pixels>::new(8.0, 8.0)),
                 Color::<f64>::new(1.0, 1.0, 1.0),
                 1.0,
             ))
@@ -53,12 +53,12 @@ mod tests {
     #[test]
     fn nested_clips_intersect_and_pop_restores() {
         let mut buffer = PixelBuffer::<Rgba>::new(Size::new(8, 8));
-        buffer.push_clip(Rect::<Pixels>::new(Vec2::<Pixels>::new(0.0, 0.0), Vec2::<Pixels>::new(6.0, 6.0)).to_i32_ceil());
         buffer.push_clip(Rect::<Pixels>::new(Vec2::<Pixels>::new(4.0, 0.0), Vec2::<Pixels>::new(4.0, 8.0)).to_i32_ceil());
+        buffer.push_clip(Rect::<Pixels>::new(Vec2::<Pixels>::ZERO, Vec2::<Pixels>::new(6.0, 6.0)).to_i32_ceil());
         buffer
             .view_mut()
             .fill_rect(FillRect::new(
-                Rect::new(Vec2::<Pixels>::new(0.0, 0.0), Vec2::<Pixels>::new(8.0, 8.0)),
+                Rect::new(Vec2::<Pixels>::ZERO, Vec2::<Pixels>::new(8.0, 8.0)),
                 Color::<f64>::new(1.0, 1.0, 1.0),
                 1.0,
             ))
@@ -75,7 +75,7 @@ mod tests {
         buffer
             .view_mut()
             .fill_rect(FillRect::new(
-                Rect::new(Vec2::<Pixels>::new(0.0, 0.0), Vec2::<Pixels>::new(8.0, 8.0)),
+                Rect::new(Vec2::<Pixels>::ZERO, Vec2::<Pixels>::new(8.0, 8.0)),
                 Color::<f64>::new(1.0, 1.0, 1.0),
                 1.0,
             ))
