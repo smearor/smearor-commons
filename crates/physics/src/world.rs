@@ -469,7 +469,7 @@ impl<U> World<U> {
                 body.rest_counter.increment();
                 if body.rest_counter.reached(self.config.rest_steps) {
                     body.resting = true;
-                    body.velocity = Vec2::new(0.0, 0.0);
+                    body.velocity = Vec2::ZERO;
                     body.angular_velocity = Radians::ZERO;
                     self.rested.push(id);
                 }
@@ -676,7 +676,7 @@ mod tests {
         }
         world.step(STEP);
         assert!(world.body(body).unwrap().resting);
-        assert_eq!(world.body(body).unwrap().velocity, Vec2::new(0.0, 0.0));
+        assert_eq!(world.body(body).unwrap().velocity, Vec2::ZERO);
         assert_eq!(world.body(body).unwrap().angular_velocity, Radians::ZERO);
         assert_eq!(world.rested().collect::<Vec<_>>(), vec![body]);
         world.step(STEP);
@@ -688,10 +688,10 @@ mod tests {
         world.body_mut(brush).unwrap().velocity = Vec2::new(1.0, 0.0);
         world.step(STEP);
         assert!(world.body(body).unwrap().resting);
-        assert_eq!(world.body(body).unwrap().velocity, Vec2::new(0.0, 0.0));
+        assert_eq!(world.body(body).unwrap().velocity, Vec2::ZERO);
 
         // apply_impulse wakes again
-        world.apply_impulse(body, Vec2::new(50.0, 0.0), Vec2::new(0.0, 0.0));
+        world.apply_impulse(body, Vec2::new(50.0, 0.0), Vec2::ZERO);
         assert!(!world.body(body).unwrap().resting);
     }
 
@@ -768,8 +768,8 @@ mod tests {
         assert!((world.body(finger).unwrap().velocity.x - 100.0).abs() < EPSILON);
 
         // non-kinematic ids are a silent no-op
-        world.set_kinematic_state(card, KinematicState::new(Vec2::new(0.0, 0.0), RotationRad::ZERO, Vec2::new(0.0, 0.0), Radians::ZERO));
-        assert_ne!(world.body(card).unwrap().position, Vec2::new(0.0, 0.0));
+        world.set_kinematic_state(card, KinematicState::new(Vec2::ZERO, RotationRad::ZERO, Vec2::ZERO, Radians::ZERO));
+        assert_ne!(world.body(card).unwrap().position, Vec2::ZERO);
     }
 
     fn dynamic_obb(x: f64, half_extents: Vec2<()>, restitution: f64) -> Body<()> {
@@ -891,22 +891,16 @@ mod tests {
     fn convex_validation_rejects() {
         // fewer than 3 vertices
         assert_eq!(
-            Convex::<()>::new(vec![Vec2::new(0.0, 0.0), Vec2::new(1.0, 0.0)]),
+            Convex::<()>::new(vec![Vec2::ZERO, Vec2::new(1.0, 0.0)]),
             Err(PhysicsError::DegenerateCollider {
                 reason: "convex polygon needs at least 3 vertices"
             })
         );
         // a dart — the inner vertex makes it concave
-        let dart = vec![
-            Vec2::new(0.0, 0.0),
-            Vec2::new(4.0, 0.0),
-            Vec2::new(1.0, 1.0),
-            Vec2::new(4.0, 4.0),
-            Vec2::new(0.0, 4.0),
-        ];
+        let dart = vec![Vec2::ZERO, Vec2::new(4.0, 0.0), Vec2::new(1.0, 1.0), Vec2::new(4.0, 4.0), Vec2::new(0.0, 4.0)];
         assert_eq!(Convex::<()>::new(dart), Err(PhysicsError::NonConvexCollider));
         // collinear vertices span no area
-        let line = vec![Vec2::new(0.0, 0.0), Vec2::new(1.0, 0.0), Vec2::new(2.0, 0.0)];
+        let line = vec![Vec2::ZERO, Vec2::new(1.0, 0.0), Vec2::new(2.0, 0.0)];
         assert_eq!(
             Convex::<()>::new(line),
             Err(PhysicsError::DegenerateCollider {
@@ -914,7 +908,7 @@ mod tests {
             })
         );
         // clockwise input is accepted and normalized to CCW
-        let cw = vec![Vec2::new(0.0, 0.0), Vec2::new(0.0, 2.0), Vec2::new(2.0, 2.0), Vec2::new(2.0, 0.0)];
+        let cw = vec![Vec2::ZERO, Vec2::new(0.0, 2.0), Vec2::new(2.0, 2.0), Vec2::new(2.0, 0.0)];
         assert!(Convex::<()>::new(cw).is_ok());
     }
 
@@ -1292,9 +1286,9 @@ mod tests {
         let b = world.insert(dynamic_circle(100.0, 10.0, 0.0));
         let joint = world.insert_joint(Joint::new(
             a,
-            Vec2::new(0.0, 0.0),
+            Vec2::ZERO,
             b,
-            Vec2::new(0.0, 0.0),
+            Vec2::ZERO,
             JointKind::Spring(SpringConfig::critically_damped(Stiffness::new(10.0), Mass::new(0.5), Distance::new(30.0))),
         ));
         for _ in 0..400 {
@@ -1315,9 +1309,9 @@ mod tests {
         world.body_mut(finger).unwrap().velocity = Vec2::new(100.0, 0.0);
         world.insert_joint(Joint::new(
             finger,
-            Vec2::new(0.0, 0.0),
+            Vec2::ZERO,
             card,
-            Vec2::new(0.0, 0.0),
+            Vec2::ZERO,
             JointKind::Spring(SpringConfig::critically_damped(Stiffness::new(20.0), Mass::new(0.5), Distance::new(10.0))),
         ));
         let joint = world.joints().map(|(id, _)| id).next().unwrap();
@@ -1343,9 +1337,9 @@ mod tests {
         world.body_mut(b).unwrap().resting = true;
         world.insert_joint(Joint::new(
             a,
-            Vec2::new(0.0, 0.0),
+            Vec2::ZERO,
             b,
-            Vec2::new(0.0, 0.0),
+            Vec2::ZERO,
             JointKind::Spring(SpringConfig::critically_damped(Stiffness::new(50.0), Mass::new(0.5), Distance::new(30.0))),
         ));
         world.step(STEP);
@@ -1360,16 +1354,16 @@ mod tests {
         let c = world.insert(dynamic_circle(100.0, 10.0, 0.0));
         let ab = world.insert_joint(Joint::new(
             a,
-            Vec2::new(0.0, 0.0),
+            Vec2::ZERO,
             b,
-            Vec2::new(0.0, 0.0),
+            Vec2::ZERO,
             JointKind::Spring(SpringConfig::new(Stiffness::new(1.0), SpringDamping::ZERO, Distance::ZERO)),
         ));
         let bc = world.insert_joint(Joint::new(
             b,
-            Vec2::new(0.0, 0.0),
+            Vec2::ZERO,
             c,
-            Vec2::new(0.0, 0.0),
+            Vec2::ZERO,
             JointKind::Spring(SpringConfig::new(Stiffness::new(1.0), SpringDamping::ZERO, Distance::ZERO)),
         ));
         world.remove(b);
@@ -1387,9 +1381,9 @@ mod tests {
         let b = world.insert(dynamic_circle(15.0, 10.0, 0.0));
         world.insert_joint(Joint::new(
             a,
-            Vec2::new(0.0, 0.0),
+            Vec2::ZERO,
             b,
-            Vec2::new(0.0, 0.0),
+            Vec2::ZERO,
             JointKind::Spring(SpringConfig::new(Stiffness::new(1.0), SpringDamping::ZERO, Distance::new(5.0))),
         ));
         world.step(Duration::ZERO);
@@ -1401,9 +1395,9 @@ mod tests {
         let b = world.insert(dynamic_circle(15.0, 10.0, 0.0));
         let mut joint = Joint::new(
             a,
-            Vec2::new(0.0, 0.0),
+            Vec2::ZERO,
             b,
-            Vec2::new(0.0, 0.0),
+            Vec2::ZERO,
             JointKind::Spring(SpringConfig::new(Stiffness::new(1.0), SpringDamping::ZERO, Distance::new(5.0))),
         );
         joint.collide_connected = true;
@@ -1419,9 +1413,9 @@ mod tests {
         let mut world = World::default();
         let a = world.insert(dynamic_circle(0.0, 10.0, 0.0));
         let b = world.insert(dynamic_circle(50.0, 10.0, 0.0));
-        let stale = world.insert_joint(Joint::new(a, Vec2::new(0.0, 0.0), b, Vec2::new(0.0, 0.0), JointKind::Rigid));
+        let stale = world.insert_joint(Joint::new(a, Vec2::ZERO, b, Vec2::ZERO, JointKind::Rigid));
         world.remove_joint(stale);
-        let fresh = world.insert_joint(Joint::new(a, Vec2::new(0.0, 0.0), b, Vec2::new(0.0, 0.0), JointKind::Hinge));
+        let fresh = world.insert_joint(Joint::new(a, Vec2::ZERO, b, Vec2::ZERO, JointKind::Hinge));
         assert_eq!(fresh.index(), stale.index());
         assert!(world.joint(stale).is_none());
         assert_eq!(world.joint(fresh).unwrap().kind, JointKind::Hinge);
@@ -1441,9 +1435,9 @@ mod tests {
         let b = world.insert(dynamic_circle(0.0, 10.0, 0.0));
         world.body_mut(b).unwrap().position = Vec2::new(10.0, 5.0);
         world.body_mut(b).unwrap().angle = RotationRad::new(0.25);
-        let rigid = world.insert_joint(Joint::new(a, Vec2::new(0.0, 0.0), b, Vec2::new(0.0, 0.0), JointKind::Rigid));
+        let rigid = world.insert_joint(Joint::new(a, Vec2::ZERO, b, Vec2::ZERO, JointKind::Rigid));
         assert!((world.joint(rigid).unwrap().captured.angle.as_f64() - 0.25).abs() < EPSILON);
-        let slide = world.insert_joint(Joint::new(a, Vec2::new(0.0, 0.0), b, Vec2::new(0.0, 0.0), JointKind::Slide { axis: RotationRad::ZERO }));
+        let slide = world.insert_joint(Joint::new(a, Vec2::ZERO, b, Vec2::ZERO, JointKind::Slide { axis: RotationRad::ZERO }));
         // x-axis slide: the y-separation (5.0) is the rail offset
         assert!((world.joint(slide).unwrap().captured.offset.as_f64() - 5.0).abs() < 1e-6);
     }
@@ -1457,9 +1451,9 @@ mod tests {
         let b = world.insert(dynamic_circle(100.0, 10.0, 0.0));
         world.insert_joint(Joint::new(
             a,
-            Vec2::new(0.0, 0.0),
+            Vec2::ZERO,
             b,
-            Vec2::new(0.0, 0.0),
+            Vec2::ZERO,
             JointKind::Spring(SpringConfig::critically_damped(Stiffness::new(10.0), Mass::new(0.5), Distance::new(30.0))),
         ));
         world.step(STEP);
@@ -1483,7 +1477,7 @@ mod tests {
         let mut world = World::default();
         let a = world.insert(dynamic_circle(0.0, 10.0, 0.0));
         let b = world.insert(dynamic_circle(30.0, 10.0, 0.0));
-        let joint = world.insert_joint(Joint::new(a, Vec2::new(0.0, 0.0), b, Vec2::new(0.0, 0.0), JointKind::Rigid));
+        let joint = world.insert_joint(Joint::new(a, Vec2::ZERO, b, Vec2::ZERO, JointKind::Rigid));
         for _ in 0..60 {
             world.step(STEP);
         }
@@ -1529,13 +1523,7 @@ mod tests {
         let rail = world.insert(Body::static_body(Collider::from(Circle::new(5.0).unwrap()), material(0.0)));
         let rider = world.insert(dynamic_circle(0.0, 10.0, 0.0));
         world.body_mut(rider).unwrap().position = Vec2::new(0.0, 15.0);
-        world.insert_joint(Joint::new(
-            rail,
-            Vec2::new(0.0, 0.0),
-            rider,
-            Vec2::new(0.0, 0.0),
-            JointKind::Slide { axis: RotationRad::ZERO },
-        ));
+        world.insert_joint(Joint::new(rail, Vec2::ZERO, rider, Vec2::ZERO, JointKind::Slide { axis: RotationRad::ZERO }));
         let rider_body = world.body_mut(rider).unwrap();
         rider_body.velocity = Vec2::new(50.0, -30.0);
         rider_body.angular_velocity = Radians::new(1.0);
@@ -1557,9 +1545,9 @@ mod tests {
         let b = world.insert(dynamic_circle(10.0, 5.0, 0.0));
         world.insert_joint(Joint::new(
             a,
-            Vec2::new(0.0, 0.0),
+            Vec2::ZERO,
             b,
-            Vec2::new(0.0, 0.0),
+            Vec2::ZERO,
             JointKind::Distance {
                 min: Distance::new(5.0),
                 max: Distance::new(15.0),
@@ -1577,9 +1565,9 @@ mod tests {
         let b = world.insert(dynamic_circle(25.0, 5.0, 0.0));
         let joint = world.insert_joint(Joint::new(
             a,
-            Vec2::new(0.0, 0.0),
+            Vec2::ZERO,
             b,
-            Vec2::new(0.0, 0.0),
+            Vec2::ZERO,
             JointKind::Distance {
                 min: Distance::new(5.0),
                 max: Distance::new(15.0),
@@ -1597,9 +1585,9 @@ mod tests {
         let b = world.insert(dynamic_circle(2.0, 5.0, 0.0));
         let joint = world.insert_joint(Joint::new(
             a,
-            Vec2::new(0.0, 0.0),
+            Vec2::ZERO,
             b,
-            Vec2::new(0.0, 0.0),
+            Vec2::ZERO,
             JointKind::Distance {
                 min: Distance::new(5.0),
                 max: Distance::new(15.0),
@@ -1621,7 +1609,7 @@ mod tests {
         let b = world.insert(dynamic_circle(0.0, 10.0, 0.0));
         world.body_mut(a).unwrap().resting = true;
         world.body_mut(b).unwrap().resting = true;
-        world.insert_joint(Joint::new(a, Vec2::new(0.0, 0.0), b, Vec2::new(0.0, 0.0), JointKind::Rigid));
+        world.insert_joint(Joint::new(a, Vec2::ZERO, b, Vec2::ZERO, JointKind::Rigid));
         world.step(STEP);
         assert!(world.body(a).unwrap().resting);
         assert!(world.body(b).unwrap().resting);
@@ -1638,9 +1626,9 @@ mod tests {
         world.body_mut(follower).unwrap().resting = true;
         world.insert_joint(Joint::new(
             driver,
-            Vec2::new(0.0, 0.0),
+            Vec2::ZERO,
             follower,
-            Vec2::new(0.0, 0.0),
+            Vec2::ZERO,
             JointKind::Distance {
                 min: Distance::ZERO,
                 max: Distance::new(10.0),
@@ -1660,7 +1648,7 @@ mod tests {
         let mut world = World::default();
         let a = world.insert(dynamic_circle(0.0, 10.0, 0.0));
         let b = world.insert(dynamic_circle(30.0, 10.0, 0.0));
-        world.insert_joint(Joint::new(a, Vec2::new(0.0, 0.0), b, Vec2::new(0.0, 0.0), JointKind::Rigid));
+        world.insert_joint(Joint::new(a, Vec2::ZERO, b, Vec2::ZERO, JointKind::Rigid));
         for _ in 0..5 {
             world.step(STEP);
         }
