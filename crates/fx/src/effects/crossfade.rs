@@ -47,7 +47,7 @@ impl WindowEffect for Crossfade {
         crate::render::fill(out, |x, y| {
             let uv = Vec2::<()>::new((x as f64 + 0.5) / w, (y as f64 + 0.5) / h);
             let c = ctx.window.sample_bilinear(uv);
-            c.with_alpha(c.a * weight)
+            c.fade(weight)
         });
     }
 }

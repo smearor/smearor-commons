@@ -35,17 +35,16 @@ fn star_color(colors: &[Color<f64>; 6], v: f64, alpha: f64) -> Color<f64> {
     let at = |i: usize| colors[i];
     let v = v.clamp(0.0, 1.0);
     if v >= STEPS[5] {
-        let c = at(5);
-        return Color::<f64>::new_rgba(c.r, c.g, c.b, alpha * c.a);
+        return at(5).fade(alpha);
     }
     for i in 0..5 {
         if v <= STEPS[i + 1] {
             let t = (v - STEPS[i]) / (STEPS[i + 1] - STEPS[i]);
             let (a, b) = (at(i), at(i + 1));
-            return Color::<f64>::new_rgba(crate::mix(a.r, b.r, t), crate::mix(a.g, b.g, t), crate::mix(a.b, b.b, t), alpha * crate::mix(a.a, b.a, t));
+            return a.lerp(&b, t).fade(alpha);
         }
     }
-    Color::<f64>::new_rgba(0.0, 0.0, 0.0, 0.0)
+    Color::<f64>::default()
 }
 
 /// BMW `getStars` - `ring_count` rings of `star_count` stars
