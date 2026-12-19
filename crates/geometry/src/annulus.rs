@@ -122,8 +122,8 @@ mod tests {
     /// Points in the hole, on the rim and in the ring.
     #[test]
     fn contains_includes_both_boundaries() {
-        let ring = Annulus::<Pixels>::new(Vec2::new(0.0, 0.0), 10.0, 20.0);
-        assert!(!ring.contains(&Vec2::new(0.0, 0.0)));
+        let ring = Annulus::<Pixels>::new(Vec2::ZERO, 10.0, 20.0);
+        assert!(!ring.contains(&Vec2::ZERO));
         assert!(ring.contains(&Vec2::new(10.0, 0.0)));
         assert!(ring.contains(&Vec2::new(15.0, 0.0)));
         assert!(ring.contains(&Vec2::new(0.0, 20.0)));
@@ -133,8 +133,8 @@ mod tests {
     /// `inner == 0` degenerates to the full disk.
     #[test]
     fn zero_inner_is_a_disk() {
-        let disk = Annulus::<()>::new(Vec2::new(0.0, 0.0), 0.0, 5.0);
-        assert!(disk.contains(&Vec2::new(0.0, 0.0)));
+        let disk = Annulus::<()>::new(Vec2::ZERO, 0.0, 5.0);
+        assert!(disk.contains(&Vec2::ZERO));
         assert_eq!(disk.width_f64(), 5.0);
         assert_eq!(disk.mid_radius_f64(), 2.5);
     }
