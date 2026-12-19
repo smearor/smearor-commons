@@ -39,7 +39,7 @@ mod tests {
 
     #[test]
     fn halo_circle_scales_around_center() {
-        let dot = StatusDot::new(Circle::new(Vec2::<Pixels>::new(10.0, 20.0), 5.0), Color::<f64>::new(1.0, 0.0, 0.0));
+        let dot = StatusDot::new(Circle::new(Vec2::<Pixels>::new(10.0, 20.0), 5.0), Color::<f64>::RED);
         assert_eq!(dot.halo, None);
         let halo = dot.halo_circle();
         assert_eq!(halo.center, Vec2::<Pixels>::new(10.0, 20.0));
