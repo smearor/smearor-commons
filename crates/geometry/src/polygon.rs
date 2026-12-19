@@ -444,14 +444,14 @@ mod tests {
 
     /// A 10mm square, counter-clockwise (positive signed area).
     fn square() -> Polygon<Millimeters> {
-        Polygon::new(vec![Vec2::new(0.0, 0.0), Vec2::new(10.0, 0.0), Vec2::new(10.0, 10.0), Vec2::new(0.0, 10.0)])
+        Polygon::new(vec![Vec2::ZERO, Vec2::new(10.0, 0.0), Vec2::new(10.0, 10.0), Vec2::new(0.0, 10.0)])
     }
 
     #[test]
     fn segments_close_the_ring() {
         let segments: Vec<Segment<Millimeters>> = square().segments().collect();
         assert_eq!(segments.len(), 4);
-        assert_eq!(segments[3], Segment::new(Vec2::new(0.0, 10.0), Vec2::new(0.0, 0.0)));
+        assert_eq!(segments[3], Segment::new(Vec2::new(0.0, 10.0), Vec2::ZERO));
     }
 
     #[test]
@@ -483,7 +483,7 @@ mod tests {
 
     #[test]
     fn is_simple_rejects_a_bowtie() {
-        let bowtie = Polygon::<Millimeters>::new(vec![Vec2::new(0.0, 0.0), Vec2::new(10.0, 10.0), Vec2::new(10.0, 0.0), Vec2::new(0.0, 10.0)]);
+        let bowtie = Polygon::<Millimeters>::new(vec![Vec2::ZERO, Vec2::new(10.0, 10.0), Vec2::new(10.0, 0.0), Vec2::new(0.0, 10.0)]);
         assert!(square().is_simple());
         assert!(!bowtie.is_simple());
     }
@@ -554,7 +554,7 @@ mod tests {
     fn without_collinear_drops_mid_edge_points() {
         // A square with redundant midpoints on two edges.
         let polygon = Polygon::new(vec![
-            Vec2::<()>::new(0.0, 0.0),
+            Vec2::<()>::ZERO,
             Vec2::new(4.0, 0.0),
             Vec2::new(8.0, 0.0),
             Vec2::new(8.0, 8.0),
@@ -562,14 +562,14 @@ mod tests {
             Vec2::new(0.0, 8.0),
         ]);
         let clean = polygon.without_collinear();
-        assert_eq!(clean.0, vec![Vec2::new(0.0, 0.0), Vec2::new(8.0, 0.0), Vec2::new(8.0, 8.0), Vec2::new(0.0, 8.0)]);
+        assert_eq!(clean.0, vec![Vec2::ZERO, Vec2::new(8.0, 0.0), Vec2::new(8.0, 8.0), Vec2::new(0.0, 8.0)]);
     }
 
     #[test]
     fn without_collinear_keeps_concave_turns() {
         // An L-shape stays six-vertexed - only straight runs drop.
         let polygon = Polygon::new(vec![
-            Vec2::<()>::new(0.0, 0.0),
+            Vec2::<()>::ZERO,
             Vec2::new(4.0, 0.0),
             Vec2::new(4.0, 2.0),
             Vec2::new(2.0, 2.0),
@@ -597,7 +597,7 @@ mod tests {
     #[test]
     fn area_centroid_weighs_by_area_not_vertices() {
         // Trapezoid: vertex centroid (2, 1) differs from the area centroid (5/3, 13/12).
-        let trapezoid = Polygon::<Millimeters>::new(vec![Vec2::new(0.0, 0.0), Vec2::new(4.0, 0.0), Vec2::new(4.0, 1.0), Vec2::new(0.0, 3.0)]);
+        let trapezoid = Polygon::<Millimeters>::new(vec![Vec2::ZERO, Vec2::new(4.0, 0.0), Vec2::new(4.0, 1.0), Vec2::new(0.0, 3.0)]);
         let centroid = trapezoid.area_centroid();
         assert!((centroid.x - 5.0 / 3.0).abs() < 1e-9 && (centroid.y - 13.0 / 12.0).abs() < 1e-9);
         assert_eq!(square().area_centroid(), Vec2::new(5.0, 5.0));
@@ -617,27 +617,27 @@ mod tests {
         let points = [
             Vec2::<()>::new(10.0, 10.0),
             Vec2::new(5.0, 5.0),
-            Vec2::new(0.0, 0.0),
+            Vec2::ZERO,
             Vec2::new(5.0, 0.0),
             Vec2::new(10.0, 0.0),
             Vec2::new(0.0, 10.0),
         ];
         let hull = Polygon::convex_hull(&points);
-        assert_eq!(hull.0, vec![Vec2::new(0.0, 0.0), Vec2::new(10.0, 0.0), Vec2::new(10.0, 10.0), Vec2::new(0.0, 10.0)]);
+        assert_eq!(hull.0, vec![Vec2::ZERO, Vec2::new(10.0, 0.0), Vec2::new(10.0, 10.0), Vec2::new(0.0, 10.0)]);
         assert!(hull.is_simple());
     }
 
     #[test]
     fn convex_hull_dedups_points() {
-        let points = [Vec2::<()>::new(0.0, 0.0), Vec2::new(1.0, 0.0), Vec2::new(0.0, 0.0), Vec2::new(0.5, 1.0)];
+        let points = [Vec2::<()>::ZERO, Vec2::new(1.0, 0.0), Vec2::ZERO, Vec2::new(0.5, 1.0)];
         assert_eq!(Polygon::convex_hull(&points).len(), 3);
     }
 
     #[test]
     fn convex_hull_returns_degenerate_sets_unclosed() {
-        let pair = [Vec2::<()>::new(0.0, 0.0), Vec2::new(1.0, 0.0)];
+        let pair = [Vec2::<()>::ZERO, Vec2::new(1.0, 0.0)];
         assert_eq!(Polygon::convex_hull(&pair).len(), 2);
-        let collinear = [Vec2::<()>::new(0.0, 0.0), Vec2::new(1.0, 0.0), Vec2::new(2.0, 0.0), Vec2::new(3.0, 0.0)];
+        let collinear = [Vec2::<()>::ZERO, Vec2::new(1.0, 0.0), Vec2::new(2.0, 0.0), Vec2::new(3.0, 0.0)];
         assert_eq!(Polygon::convex_hull(&collinear).len(), 2);
     }
 }
