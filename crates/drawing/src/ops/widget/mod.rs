@@ -363,7 +363,7 @@ fn default_segmented<T: DrawControlOps + DrawPrimitiveOps + DrawTextOps + ?Sized
         // The selected cell carries the solid accent — its label needs
         // a luminance-aware ink, the state ink would vanish on it.
         let ink = if Some(i) == segmented.selected_index() {
-            if segmented.accent.luminance_709().as_f64() > 0.5 {
+            if segmented.accent.luminance_709() > Luminance::HALF {
                 Color::<f64>::BLACK.fade(0.82)
             } else {
                 Color::<f64>::WHITE
