@@ -141,7 +141,7 @@ fn progress_strip(height: f64, device: Size<u32>) -> Rect<Pixels> {
 
 /// The title band — `Specs::title` is a bare `&str` without bounds.
 fn title_strip(panel: &Panel, device: Size<u32>) -> Rect<Pixels> {
-    Rect::new(Vec2::<Pixels>::new(0.0, 0.0), Vec2::<Pixels>::new(f64::from(device.x), panel.title_height.as_f64() * 1.5))
+    Rect::new(Vec2::<Pixels>::ZERO, Vec2::<Pixels>::new(f64::from(device.x), panel.title_height.as_f64() * 1.5))
 }
 
 /// Union of every region whose spec differs between the frame `prev`'s
