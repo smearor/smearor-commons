@@ -86,7 +86,7 @@ mod tests {
 
     #[test]
     fn the_full_color_is_the_saturated_hue() {
-        assert_eq!(Ostwald::full(Hue::new(0.0)).color(), Color::<u8>::new(255, 0, 0));
+        assert_eq!(Ostwald::full(Hue::new(0.0)).color(), Color::<u8>::RED);
     }
 
     #[test]
