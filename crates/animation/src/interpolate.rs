@@ -142,7 +142,7 @@ mod tests {
     /// Both components of a vector interpolate on the same `t`.
     #[test]
     fn vec2_interpolates_component_wise() {
-        let from = Vec2::<Pixels>::new(0.0, 10.0);
+        let from = Vec2::<Pixels>::y_axis(10.0);
         let to = Vec2::<Pixels>::new(100.0, 20.0);
         let mid = from.interpolate(to, Fraction::new(0.5));
         assert_eq!(mid.x, 50.0);
