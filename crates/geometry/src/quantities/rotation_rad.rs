@@ -404,7 +404,7 @@ mod tests {
 
     #[test]
     fn interior_angle_of_a_right_turn() {
-        let angle = RotationRad::interior(crate::Vec2::<crate::Millimeters>::new(1.0, 0.0), crate::Vec2::new(0.0, 1.0));
+        let angle = RotationRad::interior(crate::Vec2::<crate::Millimeters>::x_axis(1.0), crate::Vec2::new(0.0, 1.0));
         assert!((angle.as_f64() - FRAC_PI_2).abs() < 1e-9);
     }
 
