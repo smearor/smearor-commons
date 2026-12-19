@@ -45,6 +45,8 @@ mod tech;
 #[cfg(feature = "cairo")]
 pub use cairo::CairoTarget;
 #[cfg(feature = "cairo")]
+pub use cairo::ClipSizeOps;
+#[cfg(feature = "cairo")]
 pub use cairo::DrawingError;
 #[cfg(feature = "cairo")]
 pub use cairo::GlyphStyle;

@@ -20,6 +20,7 @@
 
 mod blit_ops;
 mod clip_ops;
+mod clip_size;
 mod diagram_ops;
 mod error;
 mod glyph_path;
@@ -41,6 +42,7 @@ mod widget_ops;
 use crate::ops::DrawTarget;
 use smearor_commons_geometry::Size;
 
+pub use clip_size::ClipSizeOps;
 pub use error::DrawingError;
 pub use glyph_style::GlyphStyle;
 pub use surface::ViewSurface;
