@@ -71,7 +71,7 @@ pub(crate) fn nebula(p: Vec2<()>, screen_origin: Vec2<()>, seed: f64, t: f64) ->
     let mask = crate::smoothstep(0.33, 0.60, big);
 
     let q = Vec2::<()>::new(Simplex2DFractal.at(u), Simplex2DFractal.at(u + Vec2::<()>::new(5.2, 1.3)));
-    let f = Simplex2DFractal.at(u + q * NEBULA_WARP + Vec2::<()>::new(NEBULA_DRIFT * t, 0.0));
+    let f = Simplex2DFractal.at(u + q * NEBULA_WARP + Vec2::<()>::x_axis(NEBULA_DRIFT * t));
     let dens = mask * crate::smoothstep(0.25, 0.75, f);
 
     let k1 = crate::smoothstep(0.35, 0.65, q.x);
