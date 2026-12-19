@@ -59,12 +59,11 @@ impl<U> EdgeStripLayout<U> {
 
     /// The midpoint of `side`'s edge of `bounds`.
     fn edge_midpoint(bounds: Rect<U>, side: TableSide) -> Vec2<U> {
-        let center = bounds.center();
         match side {
-            TableSide::Bottom => Vec2::new(center.x, bounds.min.y + bounds.size.y),
-            TableSide::Left => Vec2::new(bounds.min.x, center.y),
-            TableSide::Top => Vec2::new(center.x, bounds.min.y),
-            TableSide::Right => Vec2::new(bounds.min.x + bounds.size.x, center.y),
+            TableSide::Bottom => bounds.mid_bottom(),
+            TableSide::Left => bounds.mid_left(),
+            TableSide::Top => bounds.mid_top(),
+            TableSide::Right => bounds.mid_right(),
         }
     }
 
