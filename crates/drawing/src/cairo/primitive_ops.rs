@@ -69,6 +69,16 @@ impl DrawPrimitiveOps for CairoTarget {
         self.ctx.stroke()
     }
 
+    fn fill_circle(&mut self, spec: FillCircle) -> Result<(), Self::Error> {
+        self.set_source_rgba(spec.color.fade(spec.alpha));
+        // `arc` chains onto a stale current point with a stray chord -
+        // each spec is a self-contained primitive like on the buffer
+        // backend, so it starts on a fresh path.
+        self.ctx.new_path();
+        self.arc(spec.circle.center, spec.circle.radius, Arc::FULL);
+        self.ctx.fill()
+    }
+
     fn stroke_circle(&mut self, spec: StrokeCircle) -> Result<(), Self::Error> {
         if spec.line_width.is_degenerate() {
             return Ok(());
@@ -78,28 +88,6 @@ impl DrawPrimitiveOps for CairoTarget {
         self.arc(spec.circle.center, spec.circle.radius, Arc::FULL);
         self.set_line_width(spec.line_width);
         self.ctx.stroke()
-    }
-
-    fn stroke_polygon(&mut self, spec: StrokePolygon) -> Result<(), Self::Error> {
-        if spec.line_width.is_degenerate() {
-            return Ok(());
-        }
-        self.set_source_rgba(spec.color.fade(spec.alpha));
-        self.ctx.new_path();
-        self.ctx.polyline_path(&spec.polygon);
-        self.ctx.close_path();
-        self.set_line_width(spec.line_width);
-        self.ctx.stroke()
-    }
-
-    fn fill_circle(&mut self, spec: FillCircle) -> Result<(), Self::Error> {
-        self.set_source_rgba(spec.color.fade(spec.alpha));
-        // `arc` chains onto a stale current point with a stray chord -
-        // each spec is a self-contained primitive like on the buffer
-        // backend, so it starts on a fresh path.
-        self.ctx.new_path();
-        self.arc(spec.circle.center, spec.circle.radius, Arc::FULL);
-        self.ctx.fill()
     }
 
     fn stroke_arc(&mut self, spec: StrokeArc) -> Result<(), Self::Error> {
@@ -120,6 +108,18 @@ impl DrawPrimitiveOps for CairoTarget {
         self.ctx.polyline_path(&spec.polygon);
         self.ctx.close_path();
         self.ctx.fill()
+    }
+
+    fn stroke_polygon(&mut self, spec: StrokePolygon) -> Result<(), Self::Error> {
+        if spec.line_width.is_degenerate() {
+            return Ok(());
+        }
+        self.set_source_rgba(spec.color.fade(spec.alpha));
+        self.ctx.new_path();
+        self.ctx.polyline_path(&spec.polygon);
+        self.ctx.close_path();
+        self.set_line_width(spec.line_width);
+        self.ctx.stroke()
     }
 
     /// Stroke centered on the segments like cairo — the open path
@@ -176,6 +176,21 @@ impl DrawPrimitiveOps for CairoTarget {
         self.ctx.fill()
     }
 
+    /// The annulus sector as outer arc swept forward (`arc`) and
+    /// inner arc swept back — `arc_negative` handles the wrap across
+    /// the full turn through the un-normalized end direction. The spec
+    /// is a self-contained primitive: it starts on a fresh path so a
+    /// stale current point can't chain a stray chord into the sector.
+    fn fill_sector(&mut self, spec: FillSector) -> Result<(), Self::Error> {
+        self.set_source_rgba(spec.color.fade(spec.alpha));
+        let center = spec.annulus.center;
+        self.ctx.new_path();
+        self.arc(center, spec.annulus.outer, spec.arc);
+        self.arc_negative(center, spec.annulus.inner, spec.arc);
+        self.ctx.close_path();
+        self.ctx.fill()
+    }
+
     /// The sector outline: the same `arc`/`arc_negative` boundary as
     /// `fill_sector`, stroked instead of filled.
     fn stroke_sector(&mut self, spec: StrokeSector) -> Result<(), Self::Error> {
@@ -190,21 +205,6 @@ impl DrawPrimitiveOps for CairoTarget {
         self.ctx.close_path();
         self.set_line_width(spec.line_width);
         self.ctx.stroke()
-    }
-
-    /// The annulus sector as outer arc swept forward (`arc`) and
-    /// inner arc swept back — `arc_negative` handles the wrap across
-    /// the full turn through the un-normalized end direction. The spec
-    /// is a self-contained primitive: it starts on a fresh path so a
-    /// stale current point can't chain a stray chord into the sector.
-    fn fill_sector(&mut self, spec: FillSector) -> Result<(), Self::Error> {
-        self.set_source_rgba(spec.color.fade(spec.alpha));
-        let center = spec.annulus.center;
-        self.ctx.new_path();
-        self.arc(center, spec.annulus.outer, spec.arc);
-        self.arc_negative(center, spec.annulus.inner, spec.arc);
-        self.ctx.close_path();
-        self.ctx.fill()
     }
 }
 
