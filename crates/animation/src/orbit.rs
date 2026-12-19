@@ -67,7 +67,7 @@ mod tests {
     /// A quarter turn reaches the south point.
     #[test]
     fn the_quarter_turn_hits_the_cardinal_point() {
-        let orbit = Orbit::new(Vec2::<()>::new(0.0, 0.0), 1.0);
+        let orbit = Orbit::new(Vec2::<()>::ZERO, 1.0);
         let point = orbit.value_at(Fraction::new(0.25));
         assert!(point.x.abs() < 1e-9);
         assert!((point.y - 1.0).abs() < 1e-9);
