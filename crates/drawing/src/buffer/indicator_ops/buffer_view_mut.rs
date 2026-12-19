@@ -96,7 +96,7 @@ mod tests {
     fn draw_progress_bar_full_fill() {
         let size = Size::new(8, 8);
         let mut buf = PixelBuffer::<Rgba>::new(size);
-        let color = Color::<u8>::new(255, 0, 0);
+        let color = Color::<u8>::RED;
         buf.view_mut()
             .draw_progress_bar(ProgressBar::new(Fraction::new(1.0), color, Pixels::new(4.0)))
             .unwrap();
@@ -117,7 +117,7 @@ mod tests {
     fn draw_progress_bar_half_fill() {
         let size = Size::new(8, 8);
         let mut buf = PixelBuffer::<Rgba>::new(size);
-        let color = Color::<u8>::new(255, 0, 0);
+        let color = Color::<u8>::RED;
         buf.view_mut()
             .draw_progress_bar(ProgressBar::new(Fraction::new(0.5), color, Pixels::new(4.0)))
             .unwrap();
@@ -207,7 +207,7 @@ mod tests {
     fn draw_progress_bar_accepts_color_f64() {
         let size = Size::new(4, 8);
         let mut buf = PixelBuffer::<Rgba>::new(size);
-        let color_f64 = Color::<f64>::new(1.0, 0.0, 0.0);
+        let color_f64 = Color::<f64>::RED;
         buf.view_mut()
             .draw_progress_bar(ProgressBar::new(Fraction::new(1.0), color_f64, Pixels::new(4.0)))
             .unwrap();
@@ -252,7 +252,7 @@ mod gauge_tests {
             Pixels::new(14.0f32),
             Pixels::new(6.0f32),
             Fraction::ONE,
-            Color::<f64>::new(0.0, 1.0, 0.0),
+            Color::<f64>::GREEN,
             Color::<f64>::new(0.2, 0.2, 0.2),
         ))
         .unwrap();
@@ -274,7 +274,7 @@ mod gauge_tests {
             Pixels::new(14.0f32),
             Pixels::new(6.0f32),
             Fraction::HALF,
-            Color::<f64>::new(0.0, 1.0, 0.0),
+            Color::<f64>::GREEN,
             Color::<f64>::new(0.2, 0.2, 0.2),
         ))
         .unwrap();
@@ -297,7 +297,7 @@ mod gauge_tests {
             Pixels::new(14.0f32),
             Pixels::new(6.0f32),
             Fraction::new(2.5),
-            Color::<f64>::new(0.0, 1.0, 0.0),
+            Color::<f64>::GREEN,
             Color::<f64>::new(0.2, 0.2, 0.2),
         ))
         .unwrap();
