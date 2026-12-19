@@ -27,6 +27,7 @@
 //!   over a rect (qdo36 `tile_fill` — ground textures).
 
 use cairo::Context;
+use smearor_commons_geometry::ControlPolygon;
 use smearor_commons_geometry::Distance;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Rect;
@@ -65,6 +66,12 @@ pub trait PathOps {
     /// the local segment direction. `phase` offsets the wave's arc
     /// position, so polylines sharing a stretch trace the same wave.
     fn wavy_path(&self, points: &[Vec2<Pixels>], wavelength: Pixels<f64>, amplitude: Pixels<f64>, phase: Pixels<f64>);
+
+    /// One bezier hop appended to the current path: `controls_end` is
+    /// the control list ending with the hop's end point - a line for
+    /// 1 point, a degree-elevated quadratic for 2, a cubic for 3 and
+    /// a `subdivisions`-step de Casteljau polyline for anything higher.
+    fn bezier_path(&self, from: Vec2<Pixels>, controls_end: &[Vec2<Pixels>], subdivisions: usize);
 
     /// The closed band between two bank lines: `left_bank` traced
     /// forward, `right_bank` reversed — the filled body between them.
@@ -147,6 +154,28 @@ impl PathOps for Context {
         }
         if let Some(last) = points.last() {
             self.line_to(last.x, last.y);
+        }
+    }
+
+    fn bezier_path(&self, from: Vec2<Pixels>, controls_end: &[Vec2<Pixels>], subdivisions: usize) {
+        match controls_end {
+            [] => {}
+            [end] => self.line_to(end.x, end.y),
+            [q, end] => {
+                // Quadratic -> cubic degree elevation (exact): interior
+                // control points blend the neighbours with i/3 weights.
+                let (c1, c2) = (from + (*q - from) * (2.0 / 3.0), *end + (*q - *end) * (2.0 / 3.0));
+                self.curve_to(c1.x, c1.y, c2.x, c2.y, end.x, end.y);
+            }
+            [c1, c2, end] => self.curve_to(c1.x, c1.y, c2.x, c2.y, end.x, end.y),
+            controls_end => {
+                let mut points = Vec::with_capacity(controls_end.len() + 1);
+                points.push(from);
+                points.extend_from_slice(controls_end);
+                for point in ControlPolygon::new(points).flatten(subdivisions).iter().skip(1) {
+                    self.line_to(point.x, point.y);
+                }
+            }
         }
     }
 

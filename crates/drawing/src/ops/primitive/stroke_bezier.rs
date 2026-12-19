@@ -3,6 +3,7 @@
 use crate::ops::Cap;
 use smearor_commons_color::Alpha;
 use smearor_commons_color::Color;
+use smearor_commons_geometry::ControlPolygon;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Polyline;
 use smearor_commons_geometry::Vec2;
@@ -20,8 +21,10 @@ pub const BEZIER_SUBDIVISIONS: usize = 32;
 /// and cubic curves vector-exactly).
 #[derive(Debug, Clone, PartialEq)]
 pub struct StrokeBezier {
-    /// Control points of the curve — at least two, never empty.
-    pub points: Vec<Vec2<Pixels>>,
+    /// The curve's control polygon — at least two points, never
+    /// empty; `points[0]` and the last interpolate, interior points
+    /// shape the curve.
+    pub points: ControlPolygon<Pixels>,
     /// Stroke color.
     pub color: Color<f64>,
     /// Stroke width in pixels, centered on the curve.
@@ -34,9 +37,9 @@ pub struct StrokeBezier {
 
 impl StrokeBezier {
     /// Creates a bezier stroke spec from its control `points`.
-    pub fn new(points: Vec<Vec2<Pixels>>, color: impl Into<Color<f64>>, line_width: impl Into<Pixels<f64>>, alpha: impl Into<Alpha>) -> Self {
+    pub fn new(points: impl Into<ControlPolygon<Pixels>>, color: impl Into<Color<f64>>, line_width: impl Into<Pixels<f64>>, alpha: impl Into<Alpha>) -> Self {
         Self {
-            points,
+            points: points.into(),
             color: color.into(),
             line_width: line_width.into(),
             cap: Cap::default(),
@@ -52,24 +55,16 @@ impl StrokeBezier {
     }
 
     /// The point on the curve at parameter `t` in `[0, 1]` —
-    /// recursive de Casteljau interpolation over `points`.
+    /// de Casteljau interpolation over the control polygon.
     pub fn point_at(&self, t: f64) -> Vec2<Pixels> {
-        let mut level = self.points.clone();
-        if level.is_empty() {
-            return Vec2::ZERO;
-        }
-        while level.len() > 1 {
-            level = level.windows(2).map(|pair| pair[0] + (pair[1] - pair[0]) * t).collect();
-        }
-        level[0]
+        self.points.point_at(t)
     }
 
     /// The curve as a `subdivisions`-segment [`Polyline`] — the
     /// flattening the default composition (and the raster backend)
-    /// strokes; returns an empty polyline for `points.len() < 2`.
+    /// strokes; callers guard `points.len() < 2` first.
     pub fn flatten(&self, subdivisions: usize) -> Polyline<Pixels> {
-        let steps = subdivisions.max(1);
-        Polyline::new((0..=steps).map(|i| self.point_at(i as f64 / steps as f64)).collect::<Vec<_>>())
+        self.points.flatten(subdivisions)
     }
 }
 

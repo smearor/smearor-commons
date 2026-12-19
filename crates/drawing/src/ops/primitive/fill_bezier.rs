@@ -2,6 +2,7 @@
 
 use smearor_commons_color::Alpha;
 use smearor_commons_color::Color;
+use smearor_commons_geometry::ControlPolygon;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Polygon;
 use smearor_commons_geometry::Vec2;
@@ -14,11 +15,11 @@ use smearor_commons_geometry::Vec2;
 pub struct FillBezier {
     /// Outline start point - the path closes back to it.
     pub start: Vec2<Pixels>,
-    /// Chained curve segments - each segment's points are its
-    /// control points ending with the segment's end point: 1 point
-    /// is a line, 2 a quadratic, 3 a cubic, more generalize like
+    /// Chained curve segments - each segment's control polygon
+    /// ends with the segment's end point: 1 point is a line, 2 a
+    /// quadratic, 3 a cubic, more generalize like
     /// [`StrokeBezier`](crate::StrokeBezier)'s de Casteljau curve.
-    pub segments: Vec<Vec<Vec2<Pixels>>>,
+    pub segments: Vec<ControlPolygon<Pixels>>,
     /// Fill color.
     pub color: Color<f64>,
     /// Alpha composited on top of the color's own alpha channel.
@@ -30,7 +31,7 @@ impl FillBezier {
     pub fn new(start: Vec2<Pixels>, segments: Vec<Vec<Vec2<Pixels>>>, color: impl Into<Color<f64>>, alpha: impl Into<Alpha>) -> Self {
         Self {
             start,
-            segments,
+            segments: segments.into_iter().map(Into::into).collect(),
             color: color.into(),
             alpha: alpha.into(),
         }
@@ -48,29 +49,15 @@ impl FillBezier {
         for segment in &self.segments {
             let mut controls = Vec::with_capacity(segment.len() + 1);
             controls.push(from);
-            controls.extend_from_slice(segment);
-            for i in 1..=steps {
-                points.push(point_at(&controls, i as f64 / steps as f64));
-            }
+            controls.extend_from_slice(segment.points());
+            let curve = ControlPolygon::new(controls);
+            points.extend_from_slice(&curve.flatten(steps).points()[1..]);
             if let Some(&end) = segment.last() {
                 from = end;
             }
         }
         Polygon::new(points)
     }
-}
-
-/// The point on the de Casteljau curve through `points` at `t` -
-/// the same evaluation [`StrokeBezier`](crate::StrokeBezier) uses.
-fn point_at(points: &[Vec2<Pixels>], t: f64) -> Vec2<Pixels> {
-    let mut level = points.to_vec();
-    if level.is_empty() {
-        return Vec2::ZERO;
-    }
-    while level.len() > 1 {
-        level = level.windows(2).map(|pair| pair[0] + (pair[1] - pair[0]) * t).collect();
-    }
-    level[0]
 }
 
 #[cfg(test)]
@@ -95,13 +82,5 @@ mod tests {
         assert_eq!(polygon.0[4], Vec2::new(10.0, 0.0));
         assert_eq!(polygon.0[8], Vec2::new(10.0, 10.0));
         assert_eq!(polygon.0[12], Vec2::new(0.0, 10.0));
-    }
-
-    #[test]
-    fn point_at_evaluates_the_cubic() {
-        let points = [Vec2::ZERO, Vec2::new(0.0, 1.0), Vec2::new(1.0, 1.0), Vec2::new(1.0, 0.0)];
-        let mid = point_at(&points, 0.5);
-        assert!((mid.x - 0.5).abs() < 1e-9);
-        assert!((mid.y - 0.75).abs() < 1e-9);
     }
 }

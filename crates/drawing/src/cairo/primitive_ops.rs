@@ -145,26 +145,10 @@ impl DrawPrimitiveOps for CairoTarget {
             return Ok(());
         }
         self.set_source_rgba(spec.color.fade(spec.alpha));
-        let p = spec.points.as_slice();
+        let p = spec.points.points();
         self.ctx.new_path();
         self.move_to(p[0]);
-        match p.len() {
-            2 => self.line_to(p[1]),
-            3 => {
-                // Quadratic → cubic: c1 = p0 + ⅔(p1−p0), c2 = p2 + ⅔(p1−p2).
-                let (a, b, c) = (p[0], p[1], p[2]);
-                let c1 = a + (b - a) * (2.0 / 3.0);
-                let c2 = c + (b - c) * (2.0 / 3.0);
-                self.curve_to(c1, c2, c);
-            }
-            4 => self.curve_to(p[1], p[2], p[3]),
-            _ => {
-                let flattened = spec.flatten(BEZIER_SUBDIVISIONS);
-                for point in flattened.points().iter().skip(1) {
-                    self.line_to(*point);
-                }
-            }
-        }
+        self.ctx.bezier_path(p[0], &p[1..], BEZIER_SUBDIVISIONS);
         self.set_line_width(spec.line_width);
         self.set_line_cap(spec.cap);
         self.ctx.stroke()
@@ -183,23 +167,7 @@ impl DrawPrimitiveOps for CairoTarget {
         self.move_to(spec.start);
         let mut from = spec.start;
         for segment in &spec.segments {
-            match segment.as_slice() {
-                [] => {}
-                [end] => self.line_to(*end),
-                [q, end] => {
-                    // Quadratic → cubic: c1 = from + ⅔(q−from), c2 = end + ⅔(q−end).
-                    let c1 = from + (*q - from) * (2.0 / 3.0);
-                    let c2 = *end + (*q - *end) * (2.0 / 3.0);
-                    self.curve_to(c1, c2, *end);
-                }
-                [c1, c2, end] => self.curve_to(*c1, *c2, *end),
-                _ => {
-                    let flattened = FillBezier::new(from, vec![segment.clone()], spec.color, spec.alpha).flatten(BEZIER_SUBDIVISIONS);
-                    for point in flattened.0.iter().skip(1) {
-                        self.line_to(*point);
-                    }
-                }
-            }
+            self.ctx.bezier_path(from, segment.points(), BEZIER_SUBDIVISIONS);
             if let Some(&end) = segment.last() {
                 from = end;
             }
