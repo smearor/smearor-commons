@@ -121,6 +121,16 @@ impl<U, T> Vec2<U, T> {
         Self { x, y, unit: PhantomData }
     }
 
+    /// Whether either component is non-positive - the component-level
+    /// counterpart of [`crate::Rect::is_degenerate`] for extents: a
+    /// `Size` that cannot hold area.
+    pub fn is_degenerate(&self) -> bool
+    where
+        T: PartialOrd + From<u8>,
+    {
+        self.x <= T::from(0u8) || self.y <= T::from(0u8)
+    }
+
     /// `y,x` swizzle - swaps the components.
     pub fn yx(&self) -> Self
     where
