@@ -53,7 +53,7 @@ mod tests {
         {
             let mut target = CairoTarget::new(&ctx, Size::new(8, 8));
             target
-                .draw_buffer(&source, Rect::new(Vec2::<Pixels>::new(4.0, 0.0), Vec2::<Pixels>::new(4.0, 4.0)))
+                .draw_buffer(&source, Rect::new(Vec2::<Pixels>::x_axis(4.0), Vec2::<Pixels>::new(4.0, 4.0)))
                 .unwrap();
         }
         drop(ctx); // release the borrow before pixel readback
