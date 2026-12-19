@@ -64,7 +64,7 @@ use crate::ops::StrokePolyline;
 use crate::ops::StrokeRect;
 use crate::ops::StrokeSector;
 use geometry::centered_pen;
-use geometry::rounded_rect_polygon;
+use smearor_commons_color::Alpha;
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Arc;
 use smearor_commons_geometry::Pixels;
@@ -198,12 +198,12 @@ fn default_panel<T: DrawControlOps + DrawPrimitiveOps + ?Sized>(target: &mut T, 
         let polygon = rounded_rect_polygon(panel.bounds, radius);
         target.fill_polygon(FillPolygon::new(polygon.clone(), panel.fill, 1.0))?;
         if let Some(border) = panel.border_color {
-            target.stroke_polygon(StrokePolygon::new(polygon, border, panel.border_width, 1.0))?;
+            target.stroke_polygon(StrokePolygon::new(polygon, border, panel.border_width, Alpha::OPAQUE))?;
         }
     } else {
-        target.fill_rect(FillRect::new(panel.bounds, panel.fill, 1.0))?;
+        target.fill_rect(FillRect::new(panel.bounds, panel.fill, Alpha::OPAQUE))?;
         if let Some(border) = panel.border_color {
-            target.stroke_rect(StrokeRect::new(panel.bounds, border, panel.border_width, 1.0))?;
+            target.stroke_rect(StrokeRect::new(panel.bounds, border, panel.border_width, Alpha::OPAQUE))?;
         }
     }
     let title_height = f64::from(panel.title_height.as_raw());
@@ -249,17 +249,17 @@ fn default_toggle<T: DrawControlOps + DrawPrimitiveOps + ?Sized>(target: &mut T,
     // Value side: the pill portion left of the knob, tinted. Starting
     // the fill at `min.x + knob_radius` keeps it inside the pill's
     // flat middle section — the cap never pokes out.
-    if toggle.position.clamped().as_f64() > 0.0 {
-        let radius = toggle.knob_radius();
+    if toggle.position.clamped() > Fraction::ZERO {
+        let radius = toggle.knob_radius().as_f64();
         let knob_x = toggle.knob_center().x;
         let filled = Rect::<Pixels>::new(
             Vec2::<Pixels>::new(toggle.bounds.min.x + radius, toggle.bounds.min.y),
             Vec2::<Pixels>::new((knob_x - toggle.bounds.min.x - radius).max(0.0), toggle.bounds.height()),
         );
-        target.fill_rect(FillRect::new(filled, colors.fill, 1.0))?;
+        target.fill_rect(FillRect::new(filled, colors.fill, Alpha::OPAQUE))?;
     }
-    let knob = smearor_commons_geometry::Circle::new(toggle.knob_center(), toggle.knob_radius());
-    target.fill_circle(FillCircle::new(knob, colors.stroke, 1.0))?;
+    let knob = Circle::new(toggle.knob_center(), toggle.knob_radius().as_f64());
+    target.fill_circle(FillCircle::new(knob, colors.stroke, Alpha::OPAQUE))?;
     Ok(())
 }
 
@@ -279,26 +279,26 @@ fn default_slider<T: DrawControlOps + DrawPrimitiveOps + ?Sized>(target: &mut T,
             (Vec2::<Pixels>::new(x, slider.bounds.min.y), Vec2::<Pixels>::new(thickness, slider.bounds.height()))
         }
     };
-    target.fill_rect(FillRect::new(Rect::new(min, size), slider.track, 1.0))?;
+    target.fill_rect(FillRect::new(Rect::new(min, size), slider.track, Alpha::OPAQUE))?;
     let knob = slider.knob_center();
-    if slider.value.clamped().as_f64() > 0.0 {
+    if slider.value.clamped() > Fraction::ZERO {
         let fill_size = match slider.orientation {
             Orientation::Horizontal => Vec2::<Pixels>::new((knob.x - slider.bounds.min.x).max(0.0), size.y),
             Orientation::Vertical => Vec2::<Pixels>::new(size.x, (knob.y - slider.bounds.min.y).max(0.0)),
         };
-        target.fill_rect(FillRect::new(Rect::new(min, fill_size), colors.stroke, 1.0))?;
+        target.fill_rect(FillRect::new(Rect::new(min, fill_size), colors.stroke, Alpha::OPAQUE))?;
     }
-    target.fill_circle(FillCircle::new(smearor_commons_geometry::Circle::new(knob, slider.knob_radius()), colors.stroke, 1.0))?;
+    target.fill_circle(FillCircle::new(Circle::new(knob, slider.knob_radius().as_f64()), colors.stroke, Alpha::OPAQUE))?;
     Ok(())
 }
 
 fn default_dial<T: DrawControlOps + DrawPrimitiveOps + ?Sized>(target: &mut T, dial: Dial) -> Result<(), T::Error> {
     let colors = dial.state.derive(dial.accent);
-    target.stroke_arc(StrokeArc::new(dial.circle, dial.arc, dial.track, dial.line_width, 1.0))?;
+    target.stroke_arc(StrokeArc::new(dial.circle, dial.arc, dial.track, dial.line_width, Alpha::OPAQUE))?;
     let value = dial.value.clamped();
-    if value.as_f64() > 0.0 {
-        let value_arc = Arc::new(dial.arc.start, RotationRad::new(dial.arc.width.as_f64() * value.as_f64()));
-        target.stroke_arc(StrokeArc::new(dial.circle, value_arc, colors.stroke, dial.line_width, 1.0))?;
+    if value > Fraction::ZERO {
+        let value_arc = Arc::new(dial.arc.start, dial.arc.width * value);
+        target.stroke_arc(StrokeArc::new(dial.circle, value_arc, colors.stroke, dial.line_width, Alpha::OPAQUE))?;
     }
     // Tick pointing at the value direction, inset from the rim.
     let direction = dial.angle_for(dial.value);
@@ -308,14 +308,14 @@ fn default_dial<T: DrawControlOps + DrawPrimitiveOps + ?Sized>(target: &mut T, d
         Vec2::<Pixels>::new(dial.circle.center.x + inner * angle.cos(), dial.circle.center.y + inner * angle.sin()),
         Vec2::<Pixels>::new(dial.circle.center.x + outer * angle.cos(), dial.circle.center.y + outer * angle.sin()),
     ]);
-    target.stroke_polyline(StrokePolyline::new(tick, colors.stroke, dial.line_width, 1.0))?;
+    target.stroke_polyline(StrokePolyline::new(tick, colors.stroke, dial.line_width, Alpha::OPAQUE))?;
     Ok(())
 }
 
 fn default_sector_button<T: DrawControlOps + DrawPrimitiveOps + DrawTextOps + ?Sized>(target: &mut T, button: SectorButton<'_>) -> Result<(), T::Error> {
     let colors = button.state.derive(button.accent);
-    target.fill_sector(FillSector::new(button.annulus, button.arc, colors.fill, 1.0))?;
-    target.stroke_sector(StrokeSector::new(button.annulus, button.arc, colors.stroke, Pixels::new(1.5), 1.0))?;
+    target.fill_sector(FillSector::new(button.annulus, button.arc, colors.fill, Alpha::OPAQUE))?;
+    target.stroke_sector(StrokeSector::new(button.annulus, button.arc, colors.stroke, Pixels::new(1.5), Alpha::OPAQUE))?;
     if !button.label.is_empty() {
         let font_size = Pixels::new((button.annulus.width_f64() * 0.45).max(8.0) as f32);
         let pen = centered_pen(button.label_anchor(), button.label, button.font, font_size.as_raw());
@@ -329,8 +329,8 @@ fn default_checkbox<T: DrawControlOps + DrawPrimitiveOps + ?Sized>(target: &mut 
         return Ok(());
     }
     let colors = checkbox.state.derive(checkbox.accent);
-    target.fill_rect(FillRect::new(checkbox.bounds, colors.fill, 1.0))?;
-    target.stroke_rect(StrokeRect::new(checkbox.bounds, colors.stroke, Pixels::new(1.5), 1.0))?;
+    target.fill_rect(FillRect::new(checkbox.bounds, colors.fill, Alpha::OPAQUE))?;
+    target.stroke_rect(StrokeRect::new(checkbox.bounds, colors.stroke, Pixels::new(1.5), Alpha::OPAQUE))?;
     let checked = checkbox.checked.clamped().as_f64();
     if checked > 0.0 {
         let width = (checkbox.bounds.width() * 0.12).max(1.0);
@@ -352,9 +352,9 @@ fn default_segmented<T: DrawControlOps + DrawPrimitiveOps + DrawTextOps + ?Sized
     let colors = segmented.state.derive(segmented.accent);
     for (i, cell) in cells.iter().enumerate() {
         let fill = if Some(i) == segmented.selected_index() { colors.stroke } else { colors.fill };
-        target.fill_rect(FillRect::new(*cell, fill, 1.0))?;
+        target.fill_rect(FillRect::new(*cell, fill, Alpha::OPAQUE))?;
     }
-    target.stroke_rect(StrokeRect::new(segmented.bounds, colors.stroke, Pixels::new(1.5), 1.0))?;
+    target.stroke_rect(StrokeRect::new(segmented.bounds, colors.stroke, Pixels::new(1.5), Alpha::OPAQUE))?;
     let font_size = Pixels::new((segmented.bounds.height() * 0.4).max(8.0) as f32);
     for (i, (cell, label)) in cells.iter().zip(segmented.labels.iter()).enumerate() {
         if label.is_empty() {
