@@ -53,8 +53,8 @@ mod tests {
     /// Integer hops touch down at both ends.
     #[test]
     fn the_hops_touch_down_at_the_ends() {
-        let path = BouncePath::new(Vec2::<()>::new(0.0, 0.2), Vec2::<()>::new(1.0, 0.2), 0.3, 4.0, 0.5);
-        assert_eq!(path.value_at(Fraction::ZERO), Vec2::<()>::new(0.0, 0.2));
+        let path = BouncePath::new(Vec2::<()>::y_axis(0.2), Vec2::<()>::new(1.0, 0.2), 0.3, 4.0, 0.5);
+        assert_eq!(path.value_at(Fraction::ZERO), Vec2::<()>::y_axis(0.2));
         let end = path.value_at(Fraction::ONE);
         assert!((end.x - 1.0).abs() < 1e-9);
         assert!((end.y - 0.2).abs() < 1e-9);
