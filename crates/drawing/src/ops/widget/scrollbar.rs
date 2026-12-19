@@ -65,15 +65,12 @@ impl ScrollBar {
             Orientation::Horizontal => {
                 let length = (self.bounds.width() * visible).max(4.0).min(self.bounds.width());
                 let travel = (self.bounds.width() - length).max(0.0);
-                Rect::new(
-                    self.bounds.min + Vec2::<Pixels>::new(travel * clamped, 0.0),
-                    Vec2::<Pixels>::new(length, self.bounds.height()),
-                )
+                Rect::new(self.bounds.min + Vec2::<Pixels>::x_axis(travel * clamped), Vec2::<Pixels>::new(length, self.bounds.height()))
             }
             Orientation::Vertical => {
                 let length = (self.bounds.height() * visible).max(4.0).min(self.bounds.height());
                 let travel = (self.bounds.height() - length).max(0.0);
-                Rect::new(self.bounds.min + Vec2::<Pixels>::new(0.0, travel * clamped), Vec2::<Pixels>::new(self.bounds.width(), length))
+                Rect::new(self.bounds.min + Vec2::<Pixels>::y_axis(travel * clamped), Vec2::<Pixels>::new(self.bounds.width(), length))
             }
         }
     }
