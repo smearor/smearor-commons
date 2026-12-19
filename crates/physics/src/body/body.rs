@@ -79,11 +79,11 @@ impl<U> Body<U> {
     fn new(mobility: Mobility, collider: Collider<U>, material: Material) -> Self {
         Self {
             mobility,
-            position: Vec2::new(0.0, 0.0),
-            prev_position: Vec2::new(0.0, 0.0),
+            position: Vec2::ZERO,
+            prev_position: Vec2::ZERO,
             angle: RotationRad::ZERO,
             prev_angle: RotationRad::ZERO,
-            velocity: Vec2::new(0.0, 0.0),
+            velocity: Vec2::ZERO,
             angular_velocity: Radians::ZERO,
             collider,
             material,
@@ -118,7 +118,7 @@ impl<U> Body<U> {
         if Speed::new(self.velocity.magnitude_f64()) >= speed_threshold || self.angular_velocity.abs() >= angular_threshold.abs() {
             self.resting = false;
         } else {
-            self.velocity = Vec2::new(0.0, 0.0);
+            self.velocity = Vec2::ZERO;
             self.angular_velocity = Radians::ZERO;
         }
     }
