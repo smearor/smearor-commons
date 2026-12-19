@@ -99,7 +99,7 @@ mod tests {
     use crate::Pixels;
 
     fn baseline_square() -> Vec<Vec2<Pixels>> {
-        vec![Vec2::new(0.0, 0.0), Vec2::new(10.0, 0.0), Vec2::new(10.0, 10.0), Vec2::new(0.0, 10.0)]
+        vec![Vec2::ZERO, Vec2::new(10.0, 0.0), Vec2::new(10.0, 10.0), Vec2::new(0.0, 10.0)]
     }
 
     fn assert_vec2_eq(actual: Vec2<Pixels>, expected: Vec2<Pixels>) {
