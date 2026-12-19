@@ -119,7 +119,7 @@ impl<U> Star<U, f64> {
     /// fraction of `outer` (`0.45` is the classic five-pointed
     /// proportion).
     pub fn inscribed_in(bounds: &Rect<U, f64>, spikes: usize, inner_ratio: Fraction, angle: RotationRad) -> Self {
-        let unit = Star::<(), f64>::new(Vec2::new(0.0, 0.0), spikes, 1.0, inner_ratio.as_f64(), angle);
+        let unit = Star::<(), f64>::new(Vec2::ZERO, spikes, 1.0, inner_ratio.as_f64(), angle);
         let (mut max_x, mut max_y) = (0.0_f64, 0.0_f64);
         for vertex in unit.vertices() {
             max_x = max_x.max(vertex.x.abs());
@@ -185,7 +185,7 @@ mod tests {
     /// radii, the first tip on its bearing.
     #[test]
     fn vertices_alternate_between_the_radii() {
-        let star = Star::new(Vec2::<()>::new(0.0, 0.0), 5, 100.0, 40.0, RotationRad::ZERO);
+        let star = Star::new(Vec2::<()>::ZERO, 5, 100.0, 40.0, RotationRad::ZERO);
         let vertices = star.vertices();
         assert_eq!(vertices.len(), 10);
         assert!((vertices[0].x - 100.0).abs() < 1e-9 && vertices[0].y.abs() < 1e-9);
@@ -198,7 +198,7 @@ mod tests {
     /// the symmetric silhouette.
     #[test]
     fn valleys_sit_between_tip_bearings() {
-        let star = Star::new(Vec2::<()>::new(0.0, 0.0), 5, 100.0, 40.0, RotationRad::ZERO);
+        let star = Star::new(Vec2::<()>::ZERO, 5, 100.0, 40.0, RotationRad::ZERO);
         let vertices = star.vertices();
         let valley_bearing = vertices[1].y.atan2(vertices[1].x);
         assert!((valley_bearing - std::f64::consts::TAU / 10.0).abs() < 1e-9);
@@ -225,8 +225,8 @@ mod tests {
     /// the concave gaps between tips.
     #[test]
     fn contains_distinguishes_the_concave_gaps() {
-        let star = Star::new(Vec2::<()>::new(0.0, 0.0), 5, 100.0, 20.0, RotationRad::ZERO);
-        assert!(star.contains(&Vec2::new(0.0, 0.0)));
+        let star = Star::new(Vec2::<()>::ZERO, 5, 100.0, 20.0, RotationRad::ZERO);
+        assert!(star.contains(&Vec2::ZERO));
         assert!(star.contains(&Vec2::new(50.0, 0.0)));
         // Between the valley at 36° and the tip at 72°, at radius
         // 60: past the valley->tip chord - inside the concave
@@ -259,7 +259,7 @@ mod tests {
     /// height (its silhouette can lean).
     #[test]
     fn inscribed_in_saturates_the_tighter_side() {
-        let bounds = crate::Rect::new(Vec2::<()>::new(0.0, 0.0), Vec2::new(200.0, 100.0));
+        let bounds = crate::Rect::new(Vec2::<()>::ZERO, Vec2::new(200.0, 100.0));
         let star = Star::inscribed_in(&bounds, 5, crate::Fraction::new(0.45), RotationRad::new(FRAC_PI_2));
         assert!((star.support::<f64>(RotationRad::new(FRAC_PI_2)) - 50.0).abs() < 1e-9);
         let bbox = star.bounding_box();
@@ -290,7 +290,7 @@ mod tests {
     /// `perimeter` agrees with the summed edge lengths.
     #[test]
     fn perimeter_matches_the_edge_sum() {
-        let star = Star::new(Vec2::<()>::new(0.0, 0.0), 5, 100.0, 40.0, RotationRad::ZERO);
+        let star = Star::new(Vec2::<()>::ZERO, 5, 100.0, 40.0, RotationRad::ZERO);
         let vertices = star.vertices();
         let summed: f64 = vertices.iter().zip(vertices.iter().cycle().skip(1)).map(|(a, b)| a.distance_f64(b)).sum();
         assert!((star.perimeter::<f64>() - summed).abs() < 1e-9);
@@ -299,7 +299,7 @@ mod tests {
     /// Valley circle inside, tip circle outside.
     #[test]
     fn the_companion_circles_bracket_the_outline() {
-        let star = Star::new(Vec2::<()>::new(0.0, 0.0), 5, 100.0, 40.0, RotationRad::ZERO);
+        let star = Star::new(Vec2::<()>::ZERO, 5, 100.0, 40.0, RotationRad::ZERO);
         for vertex in star.vertices() {
             assert!(star.circumscribed_circle().contains(&vertex));
         }
