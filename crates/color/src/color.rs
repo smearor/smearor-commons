@@ -190,6 +190,12 @@ impl Color<f64> {
     pub fn fade(&self, factor: impl Into<Alpha>) -> Self {
         Self::new_rgba(self.r, self.g, self.b, self.a * factor.into().as_f64())
     }
+    /// The color with its alpha forced fully opaque - `self`'s
+    /// channels kept, transparency dropped (the `Alpha::OPAQUE`
+    /// special case of [`Self::with_alpha`]).
+    pub fn opaque(&self) -> Self {
+        self.with_alpha(Alpha::OPAQUE)
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -325,6 +331,12 @@ impl Color<f32> {
     pub fn fade(&self, factor: impl Into<Alpha>) -> Self {
         Self::new_rgba(self.r, self.g, self.b, self.a * factor.into().as_f32())
     }
+    /// The color with its alpha forced fully opaque - `self`'s
+    /// channels kept, transparency dropped (the `Alpha::OPAQUE`
+    /// special case of [`Self::with_alpha`]).
+    pub fn opaque(&self) -> Self {
+        self.with_alpha(Alpha::OPAQUE)
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -398,6 +410,12 @@ impl Color<u8> {
     /// already carries transparency.
     pub fn fade(&self, factor: impl Into<Alpha>) -> Self {
         Self::new_rgba(self.r, self.g, self.b, (Alpha::from(self.a) * factor.into().as_f64()).as_u8())
+    }
+    /// The color with its alpha forced fully opaque - `self`'s
+    /// channels kept, transparency dropped (the `Alpha::OPAQUE`
+    /// special case of [`Self::with_alpha`]).
+    pub fn opaque(&self) -> Self {
+        self.with_alpha(Alpha::OPAQUE)
     }
 
     /// The perceived luminance with custom `weights` (0.0-1.0).
