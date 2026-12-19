@@ -80,19 +80,19 @@ mod tests {
     #[test]
     fn point_at_anchors_at_endpoints() {
         let bezier = StrokeBezier::new(
-            vec![Vec2::<Pixels>::new(0.0, 0.0), Vec2::<Pixels>::new(1.0, 2.0), Vec2::<Pixels>::new(2.0, 0.0)],
+            vec![Vec2::<Pixels>::ZERO, Vec2::<Pixels>::new(1.0, 2.0), Vec2::<Pixels>::x_axis(2.0)],
             Color::<f64>::new(1.0, 1.0, 1.0),
             Pixels::new(1.0),
             1.0,
         );
-        assert_eq!(bezier.point_at(0.0), Vec2::<Pixels>::new(0.0, 0.0));
-        assert_eq!(bezier.point_at(1.0), Vec2::<Pixels>::new(2.0, 0.0));
+        assert_eq!(bezier.point_at(0.0), Vec2::<Pixels>::ZERO);
+        assert_eq!(bezier.point_at(1.0), Vec2::<Pixels>::x_axis(2.0));
     }
 
     #[test]
     fn quadratic_midpoint_follows_the_curve_not_the_chord() {
         let bezier = StrokeBezier::new(
-            vec![Vec2::<Pixels>::new(0.0, 0.0), Vec2::<Pixels>::new(1.0, 2.0), Vec2::<Pixels>::new(2.0, 0.0)],
+            vec![Vec2::<Pixels>::ZERO, Vec2::<Pixels>::new(1.0, 2.0), Vec2::<Pixels>::x_axis(2.0)],
             Color::<f64>::new(1.0, 1.0, 1.0),
             Pixels::new(1.0),
             1.0,
@@ -104,7 +104,7 @@ mod tests {
     #[test]
     fn flatten_returns_subdivisions_plus_one_points() {
         let bezier = StrokeBezier::new(
-            vec![Vec2::<Pixels>::new(0.0, 0.0), Vec2::<Pixels>::new(4.0, 4.0)],
+            vec![Vec2::<Pixels>::ZERO, Vec2::<Pixels>::new(4.0, 4.0)],
             Color::<f64>::new(1.0, 1.0, 1.0),
             Pixels::new(1.0),
             1.0,

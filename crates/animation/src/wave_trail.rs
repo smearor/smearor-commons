@@ -53,8 +53,8 @@ mod tests {
     /// Integer waves pin the endpoints exactly on the route.
     #[test]
     fn the_trail_anchors_at_its_ends() {
-        let trail = WaveTrail::new(Vec2::<()>::new(0.0, 0.5), Vec2::<()>::new(1.0, 0.5), 0.2, 3.0);
-        assert_eq!(trail.value_at(Fraction::ZERO), Vec2::<()>::new(0.0, 0.5));
+        let trail = WaveTrail::new(Vec2::<()>::y_axis(0.5), Vec2::<()>::new(1.0, 0.5), 0.2, 3.0);
+        assert_eq!(trail.value_at(Fraction::ZERO), Vec2::<()>::y_axis(0.5));
         let end = trail.value_at(Fraction::ONE);
         assert!((end.x - 1.0).abs() < 1e-9);
         assert!((end.y - 0.5).abs() < 1e-9);
