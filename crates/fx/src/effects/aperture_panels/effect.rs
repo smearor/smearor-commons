@@ -319,9 +319,9 @@ impl WindowEffect for AperturePanels {
                 if black_void {
                     o = Color::<f64>::new_rgba(0.0, 0.0, 0.0, 1.0);
                     if star_field {
-                        let stars = backdrop::star_field(px, Vec2::<()>::new(0.0, 0.0), star_seed, t);
+                        let stars = backdrop::star_field(px, Vec2::<()>::ZERO, star_seed, t);
                         if nebula_on {
-                            let neb = backdrop::nebula(px, Vec2::<()>::new(0.0, 0.0), star_seed, t);
+                            let neb = backdrop::nebula(px, Vec2::<()>::ZERO, star_seed, t);
                             let dim = 1.0 - 0.6 * neb.a;
                             o = Color::<f64>::new_rgba(
                                 (neb.r + stars.0 * dim).min(1.0),
