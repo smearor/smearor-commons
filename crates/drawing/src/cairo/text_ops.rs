@@ -20,6 +20,10 @@
 use crate::cairo::CairoTarget;
 use crate::cairo::Text;
 use crate::cairo::glyph_path::fill_glyph;
+use crate::cairo::glyph_style::GlyphStyle;
+use crate::cairo::text::centered_text_path;
+use crate::cairo::text_ring::TextRing;
+use crate::cairo::toy_font::ToyFont;
 use crate::ops::DrawTarget;
 use crate::ops::DrawTextOps;
 use ab_glyph::Font;
@@ -29,11 +33,14 @@ use ab_glyph::PxScale;
 use ab_glyph::ScaleFont;
 use cairo::FontSlant;
 use cairo::FontWeight;
+use cairo::LineJoin;
 use smearor_commons_color::Color;
 use smearor_commons_font::truncate_text_to_width;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Radians;
+use smearor_commons_geometry::RotationRad;
 use smearor_commons_geometry::Vec2;
+use std::f64::consts::FRAC_PI_2;
 use tracing::debug;
 
 impl DrawTextOps for CairoTarget {
@@ -222,7 +229,7 @@ impl CairoTarget {
         self.ctx.rotate(angle.as_f64());
         self.ctx.move_to(-extents.width() / 2.0, extents.height() / 3.0);
         self.ctx.text_path(text);
-        self.ctx.set_line_join(cairo::LineJoin::Round);
+        self.ctx.set_line_join(LineJoin::Round);
         self.ctx.set_line_width((font_height * 0.28).max(0.8));
         halo.apply_rgba(&self.ctx);
         let stroke_result = self.ctx.stroke_preserve();
@@ -230,6 +237,97 @@ impl CairoTarget {
         let fill_result = self.ctx.fill();
         self.ctx.restore()?;
         stroke_result.and(fill_result)
+    }
+
+    /// `text` curved along `ring` - coin-rim style: every glyph
+    /// tangent to the circle with its top pointing outward and the
+    /// run centered on `ring.at`, so a table side always reads the
+    /// stretch nearest to it upright. `glyph_at` pairs each
+    /// character's [`GlyphStyle`] - ink and size factor (a constant
+    /// `GlyphStyle`/color keeps a uniform run); `outline` strokes each glyph under its
+    /// fill - the round-joined halo keeping letters readable over
+    /// board detail. `alpha` scales both inks, the outline at 0.9.
+    /// `font` supplies face, weight and base size; per glyph the
+    /// size is re-set to `font.size * style.scale`.
+    pub fn draw_ring_text(
+        &mut self,
+        text: &str,
+        ring: TextRing,
+        font: &ToyFont,
+        outline: Color<f64>,
+        alpha: f64,
+        glyph_at: impl Fn(usize) -> GlyphStyle,
+    ) -> Result<(), cairo::Error> {
+        let ctx = &self.ctx;
+        let chars: Vec<String> = text.chars().map(|ch| ch.to_string()).collect();
+        if chars.is_empty() {
+            return Ok(());
+        }
+        ctx.save()?;
+        font.apply(ctx);
+        let size = font.size.as_f64();
+        ctx.set_line_join(LineJoin::Round);
+        ctx.set_line_width(size * 0.09);
+        let tracking = size * 0.08;
+        let fallback = size * 0.6;
+        let advances: Vec<f64> = chars
+            .iter()
+            .map(|ch| ctx.text_extents(ch).map(|extents| extents.x_advance()).unwrap_or(fallback))
+            .collect();
+        let span: f64 = advances.iter().sum::<f64>() + tracking * (chars.len() - 1) as f64;
+        let radius = ring.radius.as_f64();
+        let mut cursor = ring.at.as_f64() - span / (2.0 * radius);
+        for (index, (ch, advance)) in chars.iter().zip(&advances).enumerate() {
+            let theta = cursor + advance / (2.0 * radius);
+            let pos = ring.center + Vec2::<Pixels>::from_polar(radius, RotationRad::new(theta));
+            cursor += (advance + tracking) / radius;
+            if ch == " " {
+                continue;
+            }
+            let style = glyph_at(index);
+            ctx.save()?;
+            ctx.translate(pos.x, pos.y);
+            ctx.rotate(theta + FRAC_PI_2);
+            ctx.set_font_size(size * style.scale.as_f64());
+            centered_text_path(ctx, ch);
+            outline.apply_alpha(ctx, alpha * 0.9);
+            ctx.stroke_preserve()?;
+            style.ink.apply_alpha(ctx, alpha);
+            ctx.fill()?;
+            ctx.restore()?;
+        }
+        ctx.restore()
+    }
+
+    /// `text` centered on `position`, rotated by `angle`, stroked in
+    /// `outline` under its `ink` fill - the round-joined halo keeps
+    /// thin glyphs readable over glowing or busy surface detail.
+    /// `alpha` scales both inks, the outline at 0.9. `font` supplies
+    /// face, weight and size.
+    #[allow(clippy::too_many_arguments)]
+    pub fn draw_outlined_text(
+        &mut self,
+        text: &str,
+        position: Vec2<Pixels>,
+        angle: RotationRad,
+        font: &ToyFont,
+        outline: Color<f64>,
+        ink: Color<f64>,
+        alpha: f64,
+    ) -> Result<(), cairo::Error> {
+        let ctx = &self.ctx;
+        ctx.save()?;
+        ctx.translate(position.x, position.y);
+        ctx.rotate(angle.as_f64());
+        font.apply(ctx);
+        ctx.set_line_join(LineJoin::Round);
+        ctx.set_line_width(font.size.as_f64() * 0.09);
+        centered_text_path(ctx, text);
+        outline.apply_alpha(ctx, alpha * 0.9);
+        ctx.stroke_preserve()?;
+        ink.apply_alpha(ctx, alpha);
+        ctx.fill()?;
+        ctx.restore()
     }
 }
 

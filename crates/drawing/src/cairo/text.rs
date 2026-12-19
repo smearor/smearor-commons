@@ -1,6 +1,7 @@
 //! The [`Text`] draw spec.
 
 use crate::cairo::ToyFont;
+use cairo::Context;
 use smearor_commons_color::Alpha;
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Pixels;
@@ -40,5 +41,15 @@ impl Text {
             color: color.into(),
             alpha: alpha.into(),
         }
+    }
+}
+
+/// `text`'s glyph outlines centered on the current point - the
+/// extents centering mirrors cairo's toy API. The font must be
+/// selected already. Stroke or fill the result.
+pub fn centered_text_path(ctx: &Context, text: &str) {
+    if let Ok(extents) = ctx.text_extents(text) {
+        ctx.move_to(-(extents.x_bearing() + extents.width() / 2.0), -(extents.y_bearing() + extents.height() / 2.0));
+        ctx.text_path(text);
     }
 }

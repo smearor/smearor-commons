@@ -47,11 +47,17 @@ pub use cairo::CairoTarget;
 #[cfg(feature = "cairo")]
 pub use cairo::DrawingError;
 #[cfg(feature = "cairo")]
+pub use cairo::GlyphStyle;
+#[cfg(feature = "cairo")]
 pub use cairo::Text;
+#[cfg(feature = "cairo")]
+pub use cairo::TextRing;
 #[cfg(feature = "cairo")]
 pub use cairo::ToyFont;
 #[cfg(feature = "cairo")]
 pub use cairo::ViewSurface;
+#[cfg(feature = "cairo")]
+pub use cairo::centered_text_path;
 #[cfg(feature = "cairo")]
 pub use cairo::copy_region_to_surface;
 #[cfg(feature = "cairo")]

@@ -21,9 +21,16 @@
 
 use cairo::Context;
 use cairo::ImageSurface;
+use cairo::Matrix;
+use cairo::SurfacePattern;
+use smearor_commons_geometry::Distance;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Rect;
+use smearor_commons_geometry::RotationRad;
 use smearor_commons_geometry::Vec2;
+use std::f64::consts::FRAC_PI_2;
+use std::f64::consts::PI;
+use std::f64::consts::TAU;
 
 /// Straight segments through `points`, starting a new sub-path.
 pub fn polyline_path(ctx: &Context, points: &[Vec2<Pixels>]) {
@@ -91,7 +98,7 @@ pub fn wavy_path(ctx: &Context, points: &[Vec2<Pixels>], wavelength: Pixels<f64>
         let (ux, uy) = (dx / seg_len, dy / seg_len);
         while sample_arc < seg_start_arc + seg_len {
             let t = sample_arc - seg_start_arc;
-            let wave = amplitude * ((sample_arc + phase) / wavelength * std::f64::consts::TAU).sin();
+            let wave = amplitude * ((sample_arc + phase) / wavelength * TAU).sin();
             ctx.line_to(a.x + ux * t - uy * wave, a.y + uy * t + ux * wave);
             sample_arc += step;
         }
@@ -126,10 +133,10 @@ pub fn rounded_rect_path(ctx: &Context, rect: Rect<Pixels>, radius: Pixels<f64>)
     let (width, height) = (rect.width(), rect.height());
     let r = radius.as_f64().min(width / 2.0).min(height / 2.0).max(0.0);
     ctx.new_path();
-    ctx.arc(x + width - r, y + r, r, -std::f64::consts::FRAC_PI_2, 0.0);
-    ctx.arc(x + width - r, y + height - r, r, 0.0, std::f64::consts::FRAC_PI_2);
-    ctx.arc(x + r, y + height - r, r, std::f64::consts::FRAC_PI_2, std::f64::consts::PI);
-    ctx.arc(x + r, y + r, r, std::f64::consts::PI, 3.0 * std::f64::consts::FRAC_PI_2);
+    ctx.arc(x + width - r, y + r, r, -FRAC_PI_2, 0.0);
+    ctx.arc(x + width - r, y + height - r, r, 0.0, FRAC_PI_2);
+    ctx.arc(x + r, y + height - r, r, FRAC_PI_2, PI);
+    ctx.arc(x + r, y + r, r, PI, 3.0 * FRAC_PI_2);
     ctx.close_path();
 }
 
@@ -137,12 +144,30 @@ pub fn rounded_rect_path(ctx: &Context, rect: Rect<Pixels>, radius: Pixels<f64>)
 /// tile origin sits at `pin` — the texture repeats infinitely and pans
 /// with the anchor point (qdo36 `tile_fill` — map ground textures).
 pub fn tile_fill(ctx: &Context, tile: &ImageSurface, pin: Vec2<Pixels>, width: f64, height: f64) -> Result<(), cairo::Error> {
-    let pattern = cairo::SurfacePattern::create(tile);
+    let pattern = SurfacePattern::create(tile);
     pattern.set_extend(cairo::Extend::Repeat);
-    pattern.set_matrix(cairo::Matrix::new(1.0, 0.0, 0.0, 1.0, -pin.x, -pin.y));
+    pattern.set_matrix(Matrix::new(1.0, 0.0, 0.0, 1.0, -pin.x, -pin.y));
     ctx.set_source(&pattern)?;
     ctx.rectangle(0.0, 0.0, width, height);
     ctx.fill()
+}
+
+/// The wedge `a0..a1` around `center` - an arc plus the lines back
+/// to the center, as one closed path (pacman's mouth, pie slices).
+pub fn sector_path(ctx: &Context, center: Vec2<Pixels>, radius: Distance<Pixels>, a0: RotationRad, a1: RotationRad) {
+    ctx.new_path();
+    ctx.move_to(center.x, center.y);
+    ctx.arc(center.x, center.y, radius.as_f64(), a0.as_f64(), a1.as_f64());
+    ctx.close_path();
+}
+
+/// The annulus' donut `(inner, outer)` around `center` as one
+/// even-odd path - set the fill rule to `EvenOdd` before filling.
+pub fn annulus_path(ctx: &Context, center: Vec2<Pixels>, inner: Distance<Pixels>, outer: Distance<Pixels>) {
+    ctx.new_path();
+    ctx.arc(center.x, center.y, outer.as_f64(), 0.0, 2.0 * PI);
+    ctx.new_sub_path();
+    ctx.arc(center.x, center.y, inner.as_f64(), 0.0, 2.0 * PI);
 }
 
 #[cfg(test)]

@@ -23,6 +23,7 @@ mod clip_ops;
 mod diagram_ops;
 mod error;
 mod glyph_path;
+mod glyph_style;
 mod icon_ops;
 mod indicator_ops;
 pub mod path;
@@ -33,6 +34,7 @@ mod surface;
 mod target;
 mod text;
 mod text_ops;
+mod text_ring;
 mod toy_font;
 mod widget_ops;
 
@@ -40,12 +42,15 @@ use crate::ops::DrawTarget;
 use smearor_commons_geometry::Size;
 
 pub use error::DrawingError;
+pub use glyph_style::GlyphStyle;
 pub use surface::ViewSurface;
 pub use surface::copy_region_to_surface;
 pub use surface::image_surface_from_buffer;
 pub use surface::pixel_buffer_from_surface;
 pub use target::CairoTarget;
 pub use text::Text;
+pub use text::centered_text_path;
+pub use text_ring::TextRing;
 pub use toy_font::ToyFont;
 
 impl DrawTarget for CairoTarget {
