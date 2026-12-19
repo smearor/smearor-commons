@@ -372,7 +372,7 @@ mod tests {
     #[test]
     fn fill_rect_fills_only_inside() {
         let mut buf = PixelBuffer::<Rgba>::new(Size::new(10, 10));
-        buf.fill_rect(FillRect::new(Rect::<Pixels>::from_xywh(2.0, 2.0, 4.0, 4.0), Color::<f64>::new(1.0, 0.0, 0.0), 1.0));
+        buf.fill_rect(FillRect::new(Rect::<Pixels>::from_xywh(2.0, 2.0, 4.0, 4.0), Color::<f64>::RED, 1.0));
 
         assert_eq!(px(&buf, 3, 3), [255, 0, 0, 255]);
         assert_eq!(px(&buf, 0, 0), [0, 0, 0, 0]);
@@ -382,10 +382,8 @@ mod tests {
     #[test]
     fn fill_rect_rounded_facets_corners() {
         let mut buf = PixelBuffer::<Rgba>::new(Size::new(16, 16));
-        buf.fill_rect(
-            FillRect::new(Rect::<Pixels>::from_xywh(2.0, 2.0, 12.0, 12.0), Color::<f64>::new(1.0, 0.0, 0.0), 1.0).with_corner_radius(Pixels::new(5.0f32)),
-        )
-        .unwrap();
+        buf.fill_rect(FillRect::new(Rect::<Pixels>::from_xywh(2.0, 2.0, 12.0, 12.0), Color::<f64>::RED, 1.0).with_corner_radius(Pixels::new(5.0f32)))
+            .unwrap();
 
         assert_eq!(px(&buf, 8, 8), [255, 0, 0, 255], "interior pixel");
         assert_eq!(px(&buf, 2, 2), [0, 0, 0, 0], "rounded corner stays empty");
@@ -394,8 +392,8 @@ mod tests {
     #[test]
     fn fill_rect_blends_alpha_over_background() {
         let mut buf = PixelBuffer::<Rgba>::new(Size::new(4, 4));
-        buf.fill_background(Color::<u8>::new(0, 0, 255)).unwrap();
-        buf.fill_rect(FillRect::new(Rect::<Pixels>::from_xywh(0.0, 0.0, 4.0, 4.0), Color::<f64>::new(1.0, 0.0, 0.0), 0.5));
+        buf.fill_background(Color::<u8>::BLUE).unwrap();
+        buf.fill_rect(FillRect::new(Rect::<Pixels>::from_xywh(0.0, 0.0, 4.0, 4.0), Color::<f64>::RED, 0.5));
 
         let [r, _g, b, a] = px(&buf, 1, 1);
         assert!((120..=135).contains(&r), "half alpha red over blue ~127, got {r}");
@@ -406,12 +404,7 @@ mod tests {
     #[test]
     fn stroke_rect_strokes_border_only() {
         let mut buf = PixelBuffer::<Rgba>::new(Size::new(10, 10));
-        buf.stroke_rect(StrokeRect::new(
-            Rect::<Pixels>::from_xywh(2.0, 2.0, 6.0, 6.0),
-            Color::<f64>::new(0.0, 1.0, 0.0),
-            Pixels::new(2.0f32),
-            1.0,
-        ));
+        buf.stroke_rect(StrokeRect::new(Rect::<Pixels>::from_xywh(2.0, 2.0, 6.0, 6.0), Color::<f64>::GREEN, Pixels::new(2.0f32), 1.0));
 
         assert_eq!(px(&buf, 2, 2), [0, 255, 0, 255], "corner border");
         assert_eq!(px(&buf, 4, 4), [0, 0, 0, 0], "interior untouched");
@@ -422,7 +415,7 @@ mod tests {
     fn fill_polygon_fills_interior() {
         let mut buf = PixelBuffer::<Rgba>::new(Size::new(10, 10));
         let triangle = Polygon::new(vec![Vec2::<Pixels>::new(2.0, 2.0), Vec2::<Pixels>::new(8.0, 2.0), Vec2::<Pixels>::new(5.0, 8.0)]);
-        buf.fill_polygon(FillPolygon::new(triangle, Color::<f64>::new(1.0, 0.0, 0.0), 1.0));
+        buf.fill_polygon(FillPolygon::new(triangle, Color::<f64>::RED, 1.0));
 
         assert_eq!(px(&buf, 5, 4), [255, 0, 0, 255], "inside the triangle");
         assert_eq!(px(&buf, 2, 6), [0, 0, 0, 0], "below the triangle edge");
@@ -433,7 +426,7 @@ mod tests {
     fn stroke_polyline_marks_segment_band() {
         let mut buf = PixelBuffer::<Rgba>::new(Size::new(10, 10));
         let line = Polyline::new(vec![Vec2::<Pixels>::new(1.0, 5.0), Vec2::<Pixels>::new(9.0, 5.0)]);
-        buf.stroke_polyline(StrokePolyline::new(line, Color::<f64>::new(0.0, 0.0, 1.0), Pixels::new(2.0f32), 1.0));
+        buf.stroke_polyline(StrokePolyline::new(line, Color::<f64>::BLUE, Pixels::new(2.0f32), 1.0));
 
         assert_eq!(px(&buf, 5, 5), [0, 0, 255, 255], "on the segment");
         assert_eq!(px(&buf, 5, 8), [0, 0, 0, 0], "beyond half the line width");
@@ -447,7 +440,7 @@ mod tests {
         let mut buf = PixelBuffer::<Rgba>::new(Size::new(16, 16));
         let annulus = Annulus::<Pixels>::new(Vec2::<Pixels>::new(8.0, 8.0), 3.0, 6.0);
         let arc = Arc::spanning(RotationRad::new(0.0), RotationRad::new(FRAC_PI_2));
-        buf.fill_sector(FillSector::new(annulus, arc, Color::<f64>::new(0.0, 1.0, 0.0), 1.0));
+        buf.fill_sector(FillSector::new(annulus, arc, Color::<f64>::GREEN, 1.0));
 
         assert_eq!(px(&buf, 11, 9), [0, 255, 0, 255], "in the sector");
         assert_eq!(px(&buf, 8, 8), [0, 0, 0, 0], "inside the hole");
@@ -458,11 +451,7 @@ mod tests {
     #[test]
     fn fill_circle_fills_inside_not_corners() {
         let mut buf = PixelBuffer::<Rgba>::new(Size::new(10, 10));
-        buf.fill_circle(FillCircle::new(
-            Circle::<Pixels>::new(Vec2::<Pixels>::new(5.0, 5.0), 3.0),
-            Color::<f64>::new(0.0, 0.0, 1.0),
-            1.0,
-        ));
+        buf.fill_circle(FillCircle::new(Circle::<Pixels>::new(Vec2::<Pixels>::new(5.0, 5.0), 3.0), Color::<f64>::BLUE, 1.0));
 
         assert_eq!(px(&buf, 5, 5), [0, 0, 255, 255]);
         assert_eq!(px(&buf, 0, 0), [0, 0, 0, 0]);
@@ -476,7 +465,7 @@ mod tests {
         {
             let metadata = BufferMetadata::new(Pixels::new(2u32), Pixels::new(2u32), Stride::new(16));
             let mut view = BufferViewMut::<Rgba>::from_raw(&mut data, metadata).unwrap();
-            view.fill_rect(FillRect::new(Rect::<Pixels>::from_xywh(0.0, 0.0, 2.0, 2.0), Color::<f64>::new(1.0, 0.0, 0.0), 1.0));
+            view.fill_rect(FillRect::new(Rect::<Pixels>::from_xywh(0.0, 0.0, 2.0, 2.0), Color::<f64>::RED, 1.0));
         }
         assert_eq!(&data[8..16], &[0u8; 8], "padding row untouched");
         assert_eq!(&data[24..32], &[0u8; 8], "padding row untouched");
@@ -485,8 +474,8 @@ mod tests {
     fn stroke_sectors_cycles_colors_over_partition() {
         let mut buf = PixelBuffer::<Rgba>::new(Size::new(40, 40));
         let annulus = Annulus::new(Vec2::<Pixels>::new(20.0, 20.0), 8.0, 18.0);
-        let red = Color::<f64>::new(1.0, 0.0, 0.0);
-        let blue = Color::<f64>::new(0.0, 0.0, 1.0);
+        let red = Color::<f64>::RED;
+        let blue = Color::<f64>::BLUE;
         buf.view_mut()
             .stroke_sectors(StrokeSectors::new(annulus, Arc::FULL, 4, RotationRad::new(0.05), &[red, blue], Pixels::new(2.0), 1.0))
             .unwrap();
