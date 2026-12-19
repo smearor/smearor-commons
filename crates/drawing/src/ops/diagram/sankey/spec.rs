@@ -209,7 +209,7 @@ mod tests {
     const RED: Color<f64> = Color::<f64>::new(0.8, 0.2, 0.2);
 
     fn sankey<'a>(nodes: &'a [SankeyNode<'a>], edges: &'a [SankeyEdge]) -> Sankey<'a> {
-        Sankey::new(Rect::new(Vec2::new(0.0, 0.0), Vec2::new(400.0, 100.0)), 12.0.into(), 8.0.into(), 0.4, nodes, edges)
+        Sankey::new(Rect::new(Vec2::ZERO, Vec2::new(400.0, 100.0)), 12.0.into(), 8.0.into(), 0.4, nodes, edges)
     }
 
     #[test]
