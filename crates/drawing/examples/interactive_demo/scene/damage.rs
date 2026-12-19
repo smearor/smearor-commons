@@ -134,7 +134,7 @@ fn points_box(points: &[Vec2<Pixels>], half: f64) -> Rect<Pixels> {
 /// The progress bar's bottom strip — `ProgressBar` carries no bounds.
 fn progress_strip(height: f64, device: Size<u32>) -> Rect<Pixels> {
     Rect::new(
-        Vec2::<Pixels>::new(0.0, f64::from(device.y) - height - 4.0),
+        Vec2::<Pixels>::y_axis(f64::from(device.y) - height - 4.0),
         Vec2::<Pixels>::new(f64::from(device.x), height + 8.0),
     )
 }
