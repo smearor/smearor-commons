@@ -6,7 +6,7 @@
 //! cleanly at any surface size.
 
 use crate::cairo::CairoTarget;
-use crate::cairo::glyph_path::fill_glyph;
+use crate::cairo::glyph::path::fill_glyph;
 use crate::ops::Codepoint;
 use crate::ops::DrawIconOps;
 use crate::ops::DrawTarget;

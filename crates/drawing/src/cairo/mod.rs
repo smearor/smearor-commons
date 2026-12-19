@@ -11,8 +11,8 @@
 //!   and cairo `ImageSurface`s
 //! - `path`: generic cairo path building blocks (polyline, spline,
 //!   wave, band, rounded rect, tile fill)
-//! - `glyph_path`: crate-internal `ab_glyph` outline → cairo path
-//!   replay used by the icon and text capability impls
+//! - `glyph`: crate-internal `ab_glyph` outline → cairo path replay
+//!   (shared by the icon and text impls) + [`GlyphStyle`]
 //! - `clip`: the [`ClipOps`] impl + the [`ClipSizeOps`] context query
 //! - `text`: the [`DrawTextOps`] impl + text extras (`Text`, `ToyFont`,
 //!   `TextRing`)
@@ -25,8 +25,7 @@ mod blit_ops;
 mod clip;
 mod diagram_ops;
 mod error;
-mod glyph_path;
-mod glyph_style;
+mod glyph;
 mod icon_ops;
 mod indicator_ops;
 pub mod path;
@@ -43,7 +42,7 @@ use smearor_commons_geometry::Size;
 
 pub use clip::ClipSizeOps;
 pub use error::DrawingError;
-pub use glyph_style::GlyphStyle;
+pub use glyph::GlyphStyle;
 pub use surface::ViewSurface;
 pub use surface::copy_region_to_surface;
 pub use surface::image_surface_from_buffer;
