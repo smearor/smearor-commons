@@ -247,7 +247,7 @@ mod tests {
     /// Strict interior overlap: touching boundaries do not count.
     #[test]
     fn overlaps_is_strict() {
-        let a = Circle::<()>::new(Vec2::new(0.0, 0.0), 1.0);
+        let a = Circle::<()>::new(Vec2::ZERO, 1.0);
         let touching = Circle::<()>::new(Vec2::new(2.0, 0.0), 1.0);
         let overlapping = Circle::<()>::new(Vec2::new(1.9, 0.0), 1.0);
         let separate = Circle::<()>::new(Vec2::new(3.0, 0.0), 1.0);
@@ -271,12 +271,12 @@ mod tests {
     /// unit-erased `Circle<()>`.
     #[test]
     fn circle_measures() {
-        let circle = Circle::<()>::new(Vec2::new(0.0, 0.0), 2.0);
+        let circle = Circle::<()>::new(Vec2::ZERO, 2.0);
         assert_eq!(circle.diameter_f64(), 4.0);
         let area: f64 = circle.area();
         assert!((area - 4.0 * PI).abs() < 1e-9);
         assert!((circle.circumference_f64() - 4.0 * PI).abs() < 1e-9);
-        let unit = Circle::<()>::new(Vec2::new(0.0, 0.0), FRAC_1_SQRT_2);
+        let unit = Circle::<()>::new(Vec2::ZERO, FRAC_1_SQRT_2);
         let unit_area: f64 = unit.area();
         assert!((unit_area - PI / 2.0).abs() < 1e-9);
     }
@@ -308,7 +308,7 @@ mod tests {
     /// Measures carry the coordinate unit when `U` is a unit newtype.
     #[test]
     fn measures_carry_the_unit() {
-        let circle = Circle::<Pixels>::new(Vec2::new(0.0, 0.0), 2.0);
+        let circle = Circle::<Pixels>::new(Vec2::ZERO, 2.0);
         assert_eq!(circle.radius_unit(), Pixels::new(2.0));
         assert_eq!(circle.diameter(), Pixels::new(4.0));
         assert_eq!(circle.circumference(), Pixels::new(4.0 * PI));
@@ -319,11 +319,11 @@ mod tests {
     /// The inscribed square's corners rest on the circle.
     #[test]
     fn inscribed_square_corners_touch_the_circle() {
-        let circle = Circle::<()>::new(Vec2::new(0.0, 0.0), 10.0);
+        let circle = Circle::<()>::new(Vec2::ZERO, 10.0);
         let side = circle.inscribed_square_side();
         // Corner distance: sqrt(2) * side/2 = radius.
         assert!((side * std::f64::consts::FRAC_1_SQRT_2 - 10.0).abs() < 1e-9);
-        let back = Circle::<()>::with_inscribed_square(Vec2::new(0.0, 0.0), side);
+        let back = Circle::<()>::with_inscribed_square(Vec2::ZERO, side);
         assert!((back.radius - 10.0).abs() < 1e-9);
     }
 }
