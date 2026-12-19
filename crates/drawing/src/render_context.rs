@@ -546,7 +546,7 @@ mod generic_target_tests {
     fn render_context_works_over_owned_view_target() {
         // T = BufferViewMut: the context owns the view, no &mut buffer borrow.
         let mut buf = PixelBuffer::<Rgba>::new(Size::new(8, 8));
-        let color = Color::<f64>::new(1.0, 0.0, 0.0);
+        let color = Color::<f64>::RED;
         {
             let mut ctx = RenderContext::new(buf.view_mut()).background(color);
             ctx.fill_background().unwrap();
@@ -562,7 +562,7 @@ mod generic_target_tests {
         // T = &mut PixelBuffer: the &mut-T forwarding impls keep the
         // original constructor shape working.
         let mut buf = PixelBuffer::<Rgba>::new(Size::new(4, 4));
-        let color = Color::<f64>::new(0.0, 1.0, 0.0);
+        let color = Color::<f64>::GREEN;
         {
             let mut ctx = RenderContext::new(&mut buf).background(color);
             ctx.fill_background().unwrap();
