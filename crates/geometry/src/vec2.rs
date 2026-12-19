@@ -541,11 +541,11 @@ impl<U> Vec2<U, f64> {
 
     /// Geometric centroid of a non-empty point set.
     ///
-    /// Returns [`Vec2::new(0.0, 0.0)`] for an empty slice instead of panicking.
+    /// Returns [`Vec2::ZERO`] for an empty slice instead of panicking.
     pub fn centroid(points: &[Vec2<U>]) -> Self {
         let n = points.len() as f64;
         if n == 0.0 {
-            return Vec2::new(0.0, 0.0);
+            return Vec2::ZERO;
         }
         Vec2::new(points.iter().map(|p| p.x).sum::<f64>() / n, points.iter().map(|p| p.y).sum::<f64>() / n)
     }
@@ -943,7 +943,7 @@ mod tests {
 
     #[test]
     fn distance_of_axis_aligned_points() {
-        let a = Vec2::<Millimeters>::new(0.0, 0.0);
+        let a = Vec2::<Millimeters>::ZERO;
         let b = Vec2::<Millimeters>::new(3.0, 4.0);
         assert!((a.distance(&b).as_f64() - 5.0).abs() < 1e-9);
     }
@@ -995,7 +995,7 @@ mod tests {
     #[test]
     fn centroid_of_empty_set_is_origin() {
         let empty: Vec<Vec2<Millimeters>> = Vec::new();
-        assert_eq!(Vec2::centroid(&empty), Vec2::new(0.0, 0.0));
+        assert_eq!(Vec2::centroid(&empty), Vec2::ZERO);
     }
 
     /// Vectors add, subtract, negate and scale component-wise.
