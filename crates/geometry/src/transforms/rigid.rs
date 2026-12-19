@@ -60,7 +60,7 @@ mod tests {
     /// `apply` reproduces the rotated set exactly.
     #[test]
     fn fit_recovers_rotation() {
-        let baseline = [Vec2::<Pixels>::new(0.0, 0.0), Vec2::new(10.0, 0.0), Vec2::new(10.0, 10.0), Vec2::new(0.0, 10.0)];
+        let baseline = [Vec2::<Pixels>::ZERO, Vec2::new(10.0, 0.0), Vec2::new(10.0, 10.0), Vec2::new(0.0, 10.0)];
         let centroid = Vec2::centroid(&baseline);
         let current: Vec<_> = baseline
             .iter()
@@ -77,7 +77,7 @@ mod tests {
     /// Mismatched and empty inputs admit no correspondence.
     #[test]
     fn fit_rejects_mismatched_inputs() {
-        let baseline = [Vec2::<()>::new(0.0, 0.0), Vec2::new(1.0, 0.0)];
+        let baseline = [Vec2::<()>::ZERO, Vec2::new(1.0, 0.0)];
         assert!(RigidTransform::fit(&baseline, &[]).is_none());
         assert!(RigidTransform::fit(&baseline, &baseline[..1]).is_none());
     }
