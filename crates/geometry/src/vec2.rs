@@ -747,6 +747,14 @@ impl<U> From<Vec2<U, f64>> for Vec2<U, f32> {
     }
 }
 
+impl<U> From<Vec2<U, f32>> for Vec2<U, f64> {
+    /// Component-wise lossless widening to `f64` - mirrors
+    /// `From<Pixels<f32>> for Pixels<f64>`.
+    fn from(v: Vec2<U, f32>) -> Self {
+        Self::new(v.x as f64, v.y as f64)
+    }
+}
+
 impl<U, T> From<Vec2<U, T>> for [T; 2] {
     /// The point as `[x, y]`.
     fn from(v: Vec2<U, T>) -> Self {
