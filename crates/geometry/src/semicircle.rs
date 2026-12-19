@@ -112,8 +112,8 @@ mod tests {
     /// Points inside the dome, past the flat edge and off the sides.
     #[test]
     fn contains_uses_the_diameter_edge() {
-        let dome = Semicircle::<Pixels>::new(Vec2::new(0.0, 0.0), 10.0);
-        assert!(dome.contains(&Vec2::new(0.0, 0.0)));
+        let dome = Semicircle::<Pixels>::new(Vec2::ZERO, 10.0);
+        assert!(dome.contains(&Vec2::ZERO));
         assert!(dome.contains(&Vec2::new(0.0, -10.0)));
         assert!(dome.contains(&Vec2::new(9.9, -0.5)));
         assert!(!dome.contains(&Vec2::new(0.0, 1.0)));
@@ -133,18 +133,18 @@ mod tests {
     /// The inscribed square and its inverse agree.
     #[test]
     fn inscribed_square_roundtrips() {
-        let dome = Semicircle::<()>::new(Vec2::new(0.0, 0.0), 10.0);
+        let dome = Semicircle::<()>::new(Vec2::ZERO, 10.0);
         let side = dome.inscribed_square_side();
         // Top corners rest on the arc: (s/2)^2 + s^2 = r^2.
         assert!((side.powi(2) / 4.0 + side.powi(2) - 100.0).abs() < 1e-9);
-        let back = Semicircle::<()>::with_inscribed_square(Vec2::new(0.0, 0.0), side);
+        let back = Semicircle::<()>::with_inscribed_square(Vec2::ZERO, side);
         assert!((back.radius - 10.0).abs() < 1e-9);
     }
 
     /// Support reaches `r` upward and `r|cos|` along the flat edge.
     #[test]
     fn support_follows_the_dome_side() {
-        let dome = Semicircle::<()>::new(Vec2::new(0.0, 0.0), 10.0);
+        let dome = Semicircle::<()>::new(Vec2::ZERO, 10.0);
         assert!((dome.support(RotationRad::new(-std::f64::consts::FRAC_PI_2)) - 10.0).abs() < 1e-9);
         assert!((dome.support(RotationRad::ZERO) - 10.0).abs() < 1e-9);
         assert!(dome.support(RotationRad::QUARTER_TURN).abs() < 1e-9);
