@@ -120,7 +120,7 @@ fn blurred_read(view: BufferView<'_, Rgba>, uv: Vec2<()>, radius: f64, texel: Ve
     let mut acc = [0.0; 4];
     for i in 0..13usize {
         let off = if i == 0 {
-            Vec2::<()>::new(0.0, 0.0)
+            Vec2::<()>::ZERO
         } else {
             let k = (i - 1) as f64;
             let ang = k * std::f64::consts::FRAC_PI_6 + if k < 6.0 { 0.0 } else { std::f64::consts::FRAC_PI_6 * 0.5 };
@@ -150,7 +150,7 @@ fn luma(c: Color<f64>) -> f64 {
 /// `meltDir` - direction from the layer's own luminance gradient.
 /// Returns (direction, edge strength).
 fn melt_dir(view: BufferView<'_, Rgba>, uv: Vec2<()>, texel: Vec2<()>, surface: bool) -> (Vec2<()>, f64) {
-    let mut g = Vec2::<()>::new(0.0, 0.0);
+    let mut g = Vec2::<()>::ZERO;
     for k in 0..8 {
         let ang = k as f64 * std::f64::consts::FRAC_PI_4;
         let dir = Vec2::<()>::new(ang.cos(), ang.sin());
@@ -164,7 +164,7 @@ fn melt_dir(view: BufferView<'_, Rgba>, uv: Vec2<()>, texel: Vec2<()>, surface: 
     g = g * 0.25;
     let len = (g.x * g.x + g.y * g.y).sqrt();
     if len < 1e-4 {
-        return (Vec2::<()>::new(0.0, 0.0), 0.0);
+        return (Vec2::<()>::ZERO, 0.0);
     }
     let strength = crate::smoothstep(0.02, 0.25, len);
     let n = Vec2::<()>::new(g.x / len, g.y / len);
