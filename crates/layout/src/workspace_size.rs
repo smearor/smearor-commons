@@ -36,10 +36,7 @@ impl<U> WorkspaceSize<U> {
             Self::Fixed(size) => *size,
             Self::Infinite => return None,
         };
-        Some(Rect {
-            min: Vec2::new(0.0, 0.0),
-            size,
-        })
+        Some(Rect { min: Vec2::ZERO, size })
     }
 }
 
