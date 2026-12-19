@@ -965,7 +965,7 @@ mod tests {
     fn clamp_offset_keeps_min_visible() {
         let bounds = Rect::<Pixels>::from_xywh(0.0, 0.0, 1000.0, 800.0);
         let footprint = Rect::<Pixels>::from_xywh(100.0, 100.0, 200.0, 100.0);
-        assert_eq!(footprint.clamp_offset(&bounds, Pixels::new(40.0)), Vec2::new(0.0, 0.0));
+        assert_eq!(footprint.clamp_offset(&bounds, Pixels::new(40.0)), Vec2::ZERO);
         let footprint = Rect::<Pixels>::from_xywh(990.0, 100.0, 200.0, 100.0);
         let offset = footprint.clamp_offset(&bounds, Pixels::new(40.0));
         assert_eq!(offset.y, 0.0);
