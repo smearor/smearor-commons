@@ -152,7 +152,7 @@ mod tests {
 
     /// A right triangle, counter-clockwise (positive signed area).
     fn triangle() -> Triangle<Millimeters> {
-        Triangle::new(Vec2::new(0.0, 0.0), Vec2::new(6.0, 0.0), Vec2::new(0.0, 8.0))
+        Triangle::new(Vec2::ZERO, Vec2::new(6.0, 0.0), Vec2::new(0.0, 8.0))
     }
 
     #[test]
@@ -170,7 +170,7 @@ mod tests {
     fn segments_close_the_ring() {
         let segments: Vec<Segment<Millimeters>> = triangle().segments().collect();
         assert_eq!(segments.len(), 3);
-        assert_eq!(segments[2], Segment::new(Vec2::new(0.0, 8.0), Vec2::new(0.0, 0.0)));
+        assert_eq!(segments[2], Segment::new(Vec2::new(0.0, 8.0), Vec2::ZERO));
     }
 
     #[test]
@@ -200,7 +200,7 @@ mod tests {
 
     #[test]
     fn degenerate_triangle_has_no_circumcircle() {
-        let flat = Triangle::<Millimeters>::new(Vec2::new(0.0, 0.0), Vec2::new(1.0, 0.0), Vec2::new(2.0, 0.0));
+        let flat = Triangle::<Millimeters>::new(Vec2::ZERO, Vec2::new(1.0, 0.0), Vec2::new(2.0, 0.0));
         assert!(flat.is_degenerate());
         assert_eq!(flat.circumcircle(), None);
         assert_eq!(flat.barycentric(&Vec2::new(0.5, 0.0)), None);
@@ -208,7 +208,7 @@ mod tests {
 
     #[test]
     fn bounding_box_and_perimeter_match_the_vertices() {
-        assert_eq!(triangle().bounding_box(), Vec2::new(0.0, 0.0).rect(Vec2::new(6.0, 8.0)));
+        assert_eq!(triangle().bounding_box(), Vec2::ZERO.rect(Vec2::new(6.0, 8.0)));
         assert_eq!(triangle().perimeter(), 6.0 + 8.0 + 10.0);
     }
 
