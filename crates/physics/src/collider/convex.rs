@@ -115,7 +115,7 @@ mod tests {
     fn voronoi_cells_convert_into_convex_colliders() {
         // A 2x2 site grid partitions the rect into four convex
         // cells - every cell converts.
-        let bounds = Rect::<()>::new(Vec2::new(0.0, 0.0), Vec2::new(100.0, 100.0));
+        let bounds = Rect::<()>::new(Vec2::ZERO, Vec2::new(100.0, 100.0));
         let sites = vec![Vec2::new(25.0, 25.0), Vec2::new(75.0, 25.0), Vec2::new(25.0, 75.0), Vec2::new(75.0, 75.0)];
         for cell in &VoronoiDiagram::new(sites, bounds).cells {
             Convex::try_from(cell.polygon.clone()).expect("voronoi cells are convex");
@@ -125,7 +125,7 @@ mod tests {
     #[test]
     fn concave_polygon_is_rejected() {
         let concave = Polygon::new(vec![
-            Vec2::<()>::new(0.0, 0.0),
+            Vec2::<()>::ZERO,
             Vec2::new(4.0, 0.0),
             Vec2::new(4.0, 4.0),
             Vec2::new(2.0, 2.0),
@@ -136,7 +136,7 @@ mod tests {
 
     #[test]
     fn triangle_converts_into_a_three_vertex_collider() {
-        let triangle = Triangle::new(Vec2::<()>::new(0.0, 0.0), Vec2::new(4.0, 0.0), Vec2::new(0.0, 4.0));
+        let triangle = Triangle::new(Vec2::<()>::ZERO, Vec2::new(4.0, 0.0), Vec2::new(0.0, 4.0));
         let convex = Convex::try_from(triangle).expect("non-degenerate triangle");
         assert_eq!(convex.vertices.len(), 3);
     }
