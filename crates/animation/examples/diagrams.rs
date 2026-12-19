@@ -182,7 +182,7 @@ fn main() -> io::Result<()> {
     graph("Eased", &Eased::new(Span::new(0.0, 1.0), EasingFunction::Bounce), &f("eased"))?;
 
     // --- planar: path traces -------------------------------------
-    let c = Vec2::<()>::new(0.0, 0.0);
+    let c = Vec2::<()>::ZERO;
     let bezier_points = [
         Vec2::<()>::new(-1.0, -0.6),
         Vec2::<()>::new(-0.4, 1.0),
