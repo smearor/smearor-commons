@@ -86,7 +86,7 @@ mod tests {
         let surface = ImageSurface::create(Format::ARgb32, 10, 10).unwrap();
         let mut target = CairoTarget::new(&Context::new(&surface).unwrap(), size);
         target
-            .draw_progress_bar(ProgressBar::new(Fraction::new(0.5), Color::<f64>::new(1.0, 0.0, 0.0), Pixels::new(4.0)))
+            .draw_progress_bar(ProgressBar::new(Fraction::new(0.5), Color::<f64>::RED, Pixels::new(4.0)))
             .unwrap();
         drop(target);
 
