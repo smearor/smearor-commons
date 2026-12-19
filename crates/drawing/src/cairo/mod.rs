@@ -13,14 +13,16 @@
 //!   wave, band, rounded rect, tile fill)
 //! - `glyph_path`: crate-internal `ab_glyph` outline → cairo path
 //!   replay used by the icon and text capability impls
-//! - `<cap>_ops`: one file per capability trait — the cairo backend
-//!   has a single target type, so no per-target directory split
+//! - `clip`: the [`ClipOps`] impl + the [`ClipSizeOps`] context query
+//! - `text`: the [`DrawTextOps`] impl + text extras (`Text`, `ToyFont`,
+//!   `TextRing`)
+//! - `<cap>_ops`: one file per remaining capability trait — the cairo
+//!   backend has a single target type, so no per-target split
 //! - `error`: [`DrawingError`] for bridging failures outside cairo's
 //!   own status model
 
 mod blit_ops;
-mod clip_ops;
-mod clip_size;
+mod clip;
 mod diagram_ops;
 mod error;
 mod glyph_path;
@@ -34,15 +36,12 @@ mod snapshot_ops;
 mod surface;
 mod target;
 mod text;
-mod text_ops;
-mod text_ring;
-mod toy_font;
 mod widget_ops;
 
 use crate::ops::DrawTarget;
 use smearor_commons_geometry::Size;
 
-pub use clip_size::ClipSizeOps;
+pub use clip::ClipSizeOps;
 pub use error::DrawingError;
 pub use glyph_style::GlyphStyle;
 pub use surface::ViewSurface;
@@ -51,9 +50,9 @@ pub use surface::image_surface_from_buffer;
 pub use surface::pixel_buffer_from_surface;
 pub use target::CairoTarget;
 pub use text::Text;
+pub use text::TextRing;
+pub use text::ToyFont;
 pub use text::centered_text_path;
-pub use text_ring::TextRing;
-pub use toy_font::ToyFont;
 
 impl DrawTarget for CairoTarget {
     fn size(&self) -> Size<u32> {

@@ -19,11 +19,11 @@
 
 use crate::cairo::CairoTarget;
 use crate::cairo::Text;
+use crate::cairo::TextRing;
+use crate::cairo::ToyFont;
+use crate::cairo::centered_text_path;
 use crate::cairo::glyph_path::fill_glyph;
 use crate::cairo::glyph_style::GlyphStyle;
-use crate::cairo::text::centered_text_path;
-use crate::cairo::text_ring::TextRing;
-use crate::cairo::toy_font::ToyFont;
 use crate::ops::DrawTarget;
 use crate::ops::DrawTextOps;
 use ab_glyph::Font;
