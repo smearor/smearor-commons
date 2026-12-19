@@ -81,7 +81,7 @@ mod tests {
     /// Half a turn crosses the circle at half the `z` climb.
     #[test]
     fn half_a_turn_crosses_at_half_the_climb() {
-        let helix = Helix::new(Vec2::<()>::new(0.0, 0.0), 1.0, 0.0, 2.0);
+        let helix = Helix::new(Vec2::<()>::ZERO, 1.0, 0.0, 2.0);
         let point = helix.value_at(Fraction::HALF);
         assert!((point.x + 1.0).abs() < 1e-9);
         assert!(point.y.abs() < 1e-9);
