@@ -138,7 +138,7 @@ where
     let extent = t.text_extent(label_font(), c.text, Pixels::new((14.0 * z) as f32))?;
     let origin = Vec2::<Pixels>::new(10.0 * z, 46.0 * z);
     t.stroke_rect(StrokeRect::new(
-        Rect::new(origin - Vec2::<Pixels>::new(0.0, extent.y * 0.8), extent + Vec2::<Pixels>::new(4.0 * z, extent.y * 0.25)),
+        Rect::new(origin - Vec2::<Pixels>::y_axis(extent.y * 0.8), extent + Vec2::<Pixels>::new(4.0 * z, extent.y * 0.25)),
         TEAL,
         Pixels::new(z as f32),
         1.0,
@@ -423,7 +423,7 @@ pub fn render_sheet_raster(buffer: &mut PixelBuffer<BgraPremultiplied>, content:
             scene(&mut tile, content).map_err(|e| std::boxed::Box::<dyn Error>::from(format!("cell {col}: {e}")))?;
             cell.view_mut().draw_buffer(
                 &tile,
-                Rect::new(Vec2::<Pixels>::new(0.0, f64::from(band_px)), Vec2::<Pixels>::new(f64::from(cell_px), f64::from(tile_px))),
+                Rect::new(Vec2::<Pixels>::y_axis(f64::from(band_px)), Vec2::<Pixels>::new(f64::from(cell_px), f64::from(tile_px))),
             )?;
 
             let rect = cell_rect(col as u32, row as u32);
