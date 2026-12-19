@@ -114,7 +114,7 @@ mod tests {
                 Pixels::new(16.0),
                 Pixels::new(4.0),
                 Fraction::new(0.25),
-                Color::<f64>::new(1.0, 0.0, 0.0),
+                Color::<f64>::RED,
                 Color::<f64>::new(0.3, 0.3, 0.3),
             ))
             .unwrap();
