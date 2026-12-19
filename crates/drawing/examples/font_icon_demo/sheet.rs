@@ -459,7 +459,7 @@ pub fn render_sheet_cairo(target: &mut CairoTarget, content: &Content<'_>) -> Re
             // `fill_rect` on the cell rect — `fill_background` would
             // paint the whole sheet surface, erasing prior cells.
             cell.fill_rect(FillRect::new(
-                Rect::new(Vec2::<Pixels>::new(0.0, 0.0), Vec2::<Pixels>::new(f64::from(CELL), f64::from(CELL))),
+                Rect::new(Vec2::<Pixels>::ZERO, Vec2::<Pixels>::new(f64::from(CELL), f64::from(CELL))),
                 CELL_BG,
                 1.0,
             ))?;
