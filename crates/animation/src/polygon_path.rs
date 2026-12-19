@@ -54,8 +54,8 @@ mod tests {
     #[test]
     fn the_path_closes_onto_itself() {
         let triangle = PolygonPath::new([Vec2::<()>::new(0.0, 0.0), Vec2::<()>::new(1.0, 0.0), Vec2::<()>::new(0.5, 1.0)]);
-        assert_eq!(triangle.value_at(Fraction::ZERO), Vec2::<()>::new(0.0, 0.0));
-        assert_eq!(triangle.value_at(Fraction::ONE), Vec2::<()>::new(0.0, 0.0));
+        assert_eq!(triangle.value_at(Fraction::ZERO), Vec2::<()>::ZERO);
+        assert_eq!(triangle.value_at(Fraction::ONE), Vec2::<()>::ZERO);
     }
 
     /// Equal time per edge: the first third reaches vertex two.
