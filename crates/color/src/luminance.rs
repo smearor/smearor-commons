@@ -16,6 +16,9 @@ impl Luminance {
     /// Maximum luminance (white).
     pub const MAX: Self = Self(1.0);
 
+    /// Midpoint of the range - the light/dark split line.
+    pub const HALF: Self = Self(0.5);
+
     /// Creates a luminance value, clamped to `0.0-1.0`.
     pub fn new(value: f64) -> Self {
         Self(value.clamp(0.0, 1.0))
