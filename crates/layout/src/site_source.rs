@@ -373,7 +373,7 @@ mod tests {
     use super::*;
 
     fn bounds() -> Rect {
-        Rect::new(Vec2::new(0.0, 0.0), Vec2::new(200.0, 100.0))
+        Rect::new(Vec2::ZERO, Vec2::new(200.0, 100.0))
     }
 
     fn inside(bounds: Rect, site: Vec2) -> bool {
@@ -442,11 +442,11 @@ mod tests {
 
     #[test]
     fn morph_endpoints_match_the_sources() {
-        let from = SiteSource::<()>::from(vec![Vec2::new(0.0, 0.0), Vec2::new(10.0, 0.0)]);
+        let from = SiteSource::<()>::from(vec![Vec2::ZERO, Vec2::new(10.0, 0.0)]);
         let to = SiteSource::<()>::from(vec![Vec2::new(100.0, 50.0), Vec2::new(200.0, 50.0)]);
         let at_start = from.clone().morph_to(to.clone(), Fraction::ZERO).resolve(bounds(), 2);
         let at_end = from.clone().morph_to(to.clone(), Fraction::ONE).resolve(bounds(), 2);
-        assert_eq!(at_start[0], Vec2::new(0.0, 0.0));
+        assert_eq!(at_start[0], Vec2::ZERO);
         assert_eq!(at_end[1], Vec2::new(200.0, 50.0));
         let midway = from.morph_to(to, Fraction::HALF).resolve(bounds(), 2);
         assert_eq!(midway[0], Vec2::new(50.0, 25.0));
@@ -454,7 +454,7 @@ mod tests {
 
     #[test]
     fn morph_repeats_the_last_site_of_a_short_side() {
-        let from = SiteSource::<()>::from(vec![Vec2::new(0.0, 0.0)]);
+        let from = SiteSource::<()>::from(vec![Vec2::ZERO]);
         let to = SiteSource::<()>::from(vec![Vec2::new(10.0, 0.0), Vec2::new(20.0, 0.0)]);
         let sites = from.morph_to(to, Fraction::HALF).resolve(bounds(), 2);
         assert_eq!(sites.len(), 2);
