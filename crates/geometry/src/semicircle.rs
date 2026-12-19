@@ -70,7 +70,7 @@ impl<U> Semicircle<U, f64> {
     /// the full height, whichever is tighter. Inset the bound
     /// beforehand where a margin applies (`bounds.inset(...)`).
     pub fn inscribed_in(bounds: &Rect<U, f64>) -> Self {
-        Self::new(Vec2::new(bounds.center().x, bounds.min.y + bounds.height()), (bounds.width() / 2.0).min(bounds.height()))
+        Self::new(bounds.mid_bottom(), (bounds.width() / 2.0).min(bounds.height()))
     }
 
     /// diameter edge as its bottom side.
