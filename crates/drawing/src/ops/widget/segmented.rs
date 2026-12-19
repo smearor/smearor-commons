@@ -91,7 +91,7 @@ mod tests {
 
     fn control() -> SegmentedControl<'static> {
         SegmentedControl::new(
-            Rect::new(Vec2::<Pixels>::new(0.0, 0.0), Vec2::<Pixels>::new(122.0, 30.0)),
+            Rect::new(Vec2::<Pixels>::ZERO, Vec2::<Pixels>::new(122.0, 30.0)),
             Orientation::Horizontal,
             &["Low", "Mid", "High"],
             1,
