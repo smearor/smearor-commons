@@ -108,6 +108,26 @@ impl<U, T: Copy + Add<Output = T>> Rect<U, T> {
         Vec2::<U, T>::new(self.right(), self.bottom())
     }
 
+    /// Upper-left corner (`min`).
+    pub fn top_left(&self) -> Vec2<U, T> {
+        self.min
+    }
+
+    /// Upper-right corner (`right`, `min.y`).
+    pub fn top_right(&self) -> Vec2<U, T> {
+        Vec2::<U, T>::new(self.right(), self.min.y)
+    }
+
+    /// Lower-right corner (`max`) - the [`Self::bottom_right`] form.
+    pub fn bottom_right(&self) -> Vec2<U, T> {
+        self.max()
+    }
+
+    /// Lower-left corner (`min.x`, `bottom`).
+    pub fn bottom_left(&self) -> Vec2<U, T> {
+        Vec2::<U, T>::new(self.min.x, self.bottom())
+    }
+
     /// The rectangle translated by `delta`.
     pub fn translated(&self, delta: Vec2<U, T>) -> Self {
         Self::new(self.min + delta, self.size)
@@ -387,10 +407,10 @@ impl<U> Rect<U, f64> {
     /// rect's `min`).
     pub fn corners(&self) -> Corners<U> {
         Corners {
-            top_left: self.min,
-            top_right: Vec2::<U>::new(self.right(), self.min.y),
-            bottom_right: self.max(),
-            bottom_left: Vec2::<U>::new(self.min.x, self.bottom()),
+            top_left: self.top_left(),
+            top_right: self.top_right(),
+            bottom_right: self.bottom_right(),
+            bottom_left: self.bottom_left(),
         }
     }
 
