@@ -60,7 +60,7 @@ pub(super) fn glitch_row(
     let interference_strength = noise * strength.min(1.0);
     let mix_rgb = |a: f64, b: f64, t: f64| crate::mix(a, b, t);
     color = Color::<f64>::new_rgba(
-        mix_rgb(color.r, tint.r * Hash::<f64>::hash(&Vec2::<()>::new(y_pos * time, 0.0)), tint.a * interference_strength),
+        mix_rgb(color.r, tint.r * Hash::<f64>::hash(&Vec2::<()>::x_axis(y_pos * time)), tint.a * interference_strength),
         mix_rgb(color.g, tint.g * Hash::<f64>::hash(&Vec2::<()>::new(y_pos * time, 0.5)), tint.a * interference_strength),
         mix_rgb(color.b, tint.b * Hash::<f64>::hash(&Vec2::<()>::new(y_pos * time, 1.0)), tint.a * interference_strength),
         color.a,
