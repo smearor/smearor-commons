@@ -44,8 +44,8 @@ impl DrawPrimitiveOps for CairoTarget {
         // `fill` preserves the path — start fresh so stale subpaths
         // from earlier ops are not repainted.
         self.ctx.new_path();
-        if spec.corner_radius.as_raw() > 0.0 {
-            self.ctx.rounded_rect_path(spec.rect, spec.corner_radius.into());
+        if spec.corner_radius > Pixels::ZERO {
+            self.ctx.rounded_rect_path(spec.rect, spec.corner_radius);
         } else {
             self.ctx.rectangle(spec.rect.min.x, spec.rect.min.y, spec.rect.width(), spec.rect.height());
         }
@@ -56,7 +56,7 @@ impl DrawPrimitiveOps for CairoTarget {
     /// on the path, so the rectangle is emitted at `spec.rect` itself (the
     /// buffer impl needs the `inset(±w/2)` ring for its pixel scan).
     fn stroke_rect(&mut self, spec: StrokeRect) -> Result<(), Self::Error> {
-        if spec.line_width.as_raw() <= 0.0 {
+        if spec.line_width <= Pixels::ZERO {
             return Ok(());
         }
         spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
@@ -71,7 +71,7 @@ impl DrawPrimitiveOps for CairoTarget {
     }
 
     fn stroke_circle(&mut self, spec: StrokeCircle) -> Result<(), Self::Error> {
-        if spec.line_width.as_raw() <= 0.0 {
+        if spec.line_width <= Pixels::ZERO {
             return Ok(());
         }
         spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
@@ -82,7 +82,7 @@ impl DrawPrimitiveOps for CairoTarget {
     }
 
     fn stroke_polygon(&mut self, spec: StrokePolygon) -> Result<(), Self::Error> {
-        if spec.line_width.as_raw() <= 0.0 {
+        if spec.line_width <= Pixels::ZERO {
             return Ok(());
         }
         spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
@@ -99,12 +99,12 @@ impl DrawPrimitiveOps for CairoTarget {
         // each spec is a self-contained primitive like on the buffer
         // backend, so it starts on a fresh path.
         self.ctx.new_path();
-        self.ctx.arc(spec.circle.center.x, spec.circle.center.y, spec.circle.radius, 0.0, TAU);
+        self.arc(spec.circle.center, spec.circle.radius, Arc::FULL);
         self.ctx.fill()
     }
 
     fn stroke_arc(&mut self, spec: StrokeArc) -> Result<(), Self::Error> {
-        if spec.line_width.as_raw() <= 0.0 {
+        if spec.line_width <= Pixels::ZERO {
             return Ok(());
         }
         spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
@@ -132,7 +132,7 @@ impl DrawPrimitiveOps for CairoTarget {
     /// Stroke centered on the segments like cairo — the open path
     /// gets `line_width` symmetric around the vertex polyline.
     fn stroke_polyline(&mut self, spec: StrokePolyline) -> Result<(), Self::Error> {
-        if spec.line_width.as_raw() <= 0.0 {
+        if spec.line_width <= Pixels::ZERO {
             return Ok(());
         }
         spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
@@ -148,7 +148,7 @@ impl DrawPrimitiveOps for CairoTarget {
     /// equivalent cubic); higher-order curves flatten to the default
     /// polyline.
     fn stroke_bezier(&mut self, spec: StrokeBezier) -> Result<(), Self::Error> {
-        if spec.line_width.as_raw() <= 0.0 || spec.points.len() < 2 {
+        if spec.line_width <= Pixels::ZERO || spec.points.len() < 2 {
             return Ok(());
         }
         spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
@@ -218,7 +218,7 @@ impl DrawPrimitiveOps for CairoTarget {
     /// The sector outline: the same `arc`/`arc_negative` boundary as
     /// `fill_sector`, stroked instead of filled.
     fn stroke_sector(&mut self, spec: StrokeSector) -> Result<(), Self::Error> {
-        if spec.line_width.as_raw() <= 0.0 {
+        if spec.line_width <= Pixels::ZERO {
             return Ok(());
         }
         spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
@@ -255,6 +255,7 @@ mod tests {
     use cairo::Context;
     use cairo::Format;
     use cairo::ImageSurface;
+    use smearor_commons_color::Alpha;
     use smearor_commons_geometry::Circle;
     use smearor_commons_geometry::Pixels;
     use smearor_commons_geometry::Rect;
@@ -301,7 +302,7 @@ mod tests {
     fn fill_rect_covers_interior_only() {
         let size = Size::new(16, 16);
         let rect = Rect::<Pixels>::new(Vec2::new(4.0, 4.0), Vec2::new(8.0, 8.0));
-        let data = render(size, |t| t.fill_rect(FillRect::new(rect, Color::<f64>::new(0.0, 1.0, 0.0), Alpha::OPAQUE)));
+        let data = render(size, |t| t.fill_rect(FillRect::new(rect, Color::<f64>::GREEN, Alpha::OPAQUE)));
         assert_eq!(px(&data, size, 8, 8), [0, 255, 0, 255], "interior pixel");
         assert_eq!(px(&data, size, 0, 0), [0, 0, 0, 0], "outside corner");
         assert_eq!(px(&data, size, 15, 15), [0, 0, 0, 0], "outside edge");
@@ -312,7 +313,7 @@ mod tests {
         let size = Size::new(16, 16);
         let rect = Rect::<Pixels>::new(Vec2::new(2.0, 2.0), Vec2::new(12.0, 12.0));
         let data = render(size, |t| {
-            t.fill_rect(FillRect::new(rect, Color::<f64>::new(0.0, 1.0, 0.0), Alpha::OPAQUE).with_corner_radius(Pixels::new(5.0)))
+            t.fill_rect(FillRect::new(rect, Color::<f64>::GREEN, Alpha::OPAQUE).with_corner_radius(Pixels::new(5.0)))
         });
         assert_eq!(px(&data, size, 8, 8), [0, 255, 0, 255], "interior pixel");
         assert_eq!(px(&data, size, 2, 2)[3], 0, "rounded corner stays empty");
@@ -358,7 +359,7 @@ mod tests {
     fn fill_circle_covers_center_only() {
         let size = Size::new(16, 16);
         let circle = Circle::<Pixels>::new(Vec2::new(8.0, 8.0), 5.0);
-        let data = render(size, |t| t.fill_circle(FillCircle::new(circle, Color::<f64>::new(0.0, 0.0, 1.0), Alpha::OPAQUE)));
+        let data = render(size, |t| t.fill_circle(FillCircle::new(circle, Color::<f64>::BLUE, Alpha::OPAQUE)));
         assert_eq!(px(&data, size, 8, 8), [255, 0, 0, 255], "center pixel");
         assert_eq!(px(&data, size, 0, 0), [0, 0, 0, 0], "corner outside");
     }
@@ -366,8 +367,8 @@ mod tests {
     #[test]
     fn fill_rect_alpha_composites() {
         let size = Size::new(4, 4);
-        let rect = Rect::<Pixels>::new(Vec2::new(0.0, 0.0), Vec2::new(4.0, 4.0));
-        let data = render(size, |t| t.fill_rect(FillRect::new(rect, Color::<f64>::new(1.0, 0.0, 0.0), Alpha::new(0.5))));
+        let rect = Rect::<Pixels>::new(Vec2::ZERO, Vec2::new(4.0, 4.0));
+        let data = render(size, |t| t.fill_rect(FillRect::new(rect, Color::<f64>::RED, Alpha::new(0.5))));
         let pixel = px(&data, size, 2, 2);
         assert!((pixel[3] as i32 - 128).abs() <= 1, "alpha ~128, got {}", pixel[3]);
         assert!((pixel[2] as i32 - 128).abs() <= 1, "premultiplied red ~128, got {}", pixel[2]);
@@ -384,7 +385,9 @@ mod tests {
                 Vec2::<Pixels>::new(44.0, 40.0),
             ],
         ] {
-            let data = render(Size::new(48, 48), |target| target.stroke_bezier(StrokeBezier::new(points, orange, Pixels::new(2.0), 1.0)));
+            let data = render(Size::new(48, 48), |target| {
+                target.stroke_bezier(StrokeBezier::new(points, orange, Pixels::new(2.0), Alpha::OPAQUE))
+            });
             assert!(data.iter().any(|byte| *byte > 0));
         }
     }
@@ -393,18 +396,18 @@ mod tests {
     /// open a fresh one, or later fills repaint earlier shapes.
     #[test]
     fn ops_do_not_repaint_stale_paths() {
-        let red = Color::<f64>::new(1.0, 0.0, 0.0);
-        let green = Color::<f64>::new(0.0, 1.0, 0.0);
-        let blue = Color::<f64>::new(0.0, 0.0, 1.0);
+        let red = Color::<f64>::RED;
+        let green = Color::<f64>::GREEN;
+        let blue = Color::<f64>::BLUE;
         let data = render(Size::new(96, 48), |target| {
-            target.fill_circle(FillCircle::new(Circle::new(Vec2::<Pixels>::new(12.0, 12.0), 6.0), red, 1.0))?;
+            target.fill_circle(FillCircle::new(Circle::new(Vec2::<Pixels>::new(12.0, 12.0), 6.0), red, Alpha::OPAQUE))?;
             target.stroke_polyline(StrokePolyline::new(
                 smearor_commons_geometry::Polyline::new(vec![Vec2::<Pixels>::new(24.0, 24.0), Vec2::<Pixels>::new(36.0, 24.0)]),
                 red,
                 Pixels::new(3.0),
                 1.0,
             ))?;
-            target.fill_rect(FillRect::new(Rect::new(Vec2::<Pixels>::new(48.0, 8.0), Vec2::<Pixels>::new(12.0, 12.0)), blue, 1.0))?;
+            target.fill_rect(FillRect::new(Rect::new(Vec2::<Pixels>::new(48.0, 8.0), Vec2::<Pixels>::new(12.0, 12.0)), blue, Alpha::OPAQUE))?;
             target.fill_polygon(FillPolygon::new(
                 smearor_commons_geometry::Polygon::new(vec![Vec2::<Pixels>::new(70.0, 20.0), Vec2::<Pixels>::new(82.0, 20.0), Vec2::<Pixels>::new(76.0, 8.0)]),
                 green,
