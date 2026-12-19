@@ -294,16 +294,16 @@ mod tests {
 
     #[test]
     fn smoothing_keeps_endpoints_and_pinned_vertices() {
-        let polyline = Polyline::<Millimeters>::new(vec![Vec2::new(0.0, 0.0), Vec2::new(10.0, 0.0), Vec2::new(10.0, 10.0)]);
+        let polyline = Polyline::<Millimeters>::new(vec![Vec2::ZERO, Vec2::new(10.0, 0.0), Vec2::new(10.0, 10.0)]);
         let smoothed = polyline.smoothed(2, &[1]);
-        assert_eq!(smoothed.first().copied(), Some(Vec2::new(0.0, 0.0)));
+        assert_eq!(smoothed.first().copied(), Some(Vec2::ZERO));
         assert_eq!(smoothed.last().copied(), Some(Vec2::new(10.0, 10.0)));
         assert!(smoothed.contains(&Vec2::new(10.0, 0.0)), "pinned vertex survives");
     }
 
     #[test]
     fn arc_length_counts_full_and_fractional_segments() {
-        let polyline = Polyline::<Millimeters>::new(vec![Vec2::new(0.0, 0.0), Vec2::new(10.0, 0.0), Vec2::new(10.0, 10.0)]);
+        let polyline = Polyline::<Millimeters>::new(vec![Vec2::ZERO, Vec2::new(10.0, 0.0), Vec2::new(10.0, 10.0)]);
         assert_eq!(polyline.arc_length(1.0), Millimeters::new(10.0));
         assert_eq!(polyline.arc_length(1.5), Millimeters::new(15.0));
         assert_eq!(polyline.arc_length(2.0), Millimeters::new(20.0));
@@ -311,7 +311,7 @@ mod tests {
 
     #[test]
     fn arc_length_is_zero_on_a_degenerate_line() {
-        assert_eq!(Polyline::<Millimeters>::new(vec![Vec2::new(0.0, 0.0)]).arc_length(0.5), Millimeters::ZERO);
+        assert_eq!(Polyline::<Millimeters>::new(vec![Vec2::ZERO]).arc_length(0.5), Millimeters::ZERO);
     }
 
     #[test]
@@ -323,7 +323,7 @@ mod tests {
 
     #[test]
     fn smoothing_cuts_an_unpinned_corner() {
-        let polyline = Polyline::<Millimeters>::new(vec![Vec2::new(0.0, 0.0), Vec2::new(10.0, 0.0), Vec2::new(10.0, 10.0)]);
+        let polyline = Polyline::<Millimeters>::new(vec![Vec2::ZERO, Vec2::new(10.0, 0.0), Vec2::new(10.0, 10.0)]);
         let smoothed = polyline.smoothed(1, &[]);
         assert!(!smoothed.contains(&Vec2::new(10.0, 0.0)), "corner is cut");
         assert!(smoothed.len() > polyline.len());
@@ -331,14 +331,14 @@ mod tests {
 
     #[test]
     fn indices_within_finds_only_the_near_points() {
-        let polyline = Polyline::<Millimeters>::new(vec![Vec2::new(0.0, 0.0), Vec2::new(10.0, 0.0), Vec2::new(20.0, 0.0)]);
+        let polyline = Polyline::<Millimeters>::new(vec![Vec2::ZERO, Vec2::new(10.0, 0.0), Vec2::new(20.0, 0.0)]);
         assert_eq!(polyline.indices_within(&[Vec2::new(10.5, 0.4)], Millimeters::new(1.5)), vec![1]);
         assert!(polyline.indices_within(&[Vec2::new(50.0, 50.0)], Millimeters::new(1.5)).is_empty());
     }
 
     #[test]
     fn smoothed_anchored_pins_points_near_the_anchors() {
-        let polyline = Polyline::<Millimeters>::new(vec![Vec2::new(0.0, 0.0), Vec2::new(10.0, 0.0), Vec2::new(10.0, 10.0)]);
+        let polyline = Polyline::<Millimeters>::new(vec![Vec2::ZERO, Vec2::new(10.0, 0.0), Vec2::new(10.0, 10.0)]);
         let smoothed = polyline.smoothed_anchored(&[Vec2::new(10.0, 0.0)], Millimeters::new(1.5), 2);
         assert!(smoothed.contains(&Vec2::new(10.0, 0.0)), "anchored vertex survives");
     }
@@ -358,7 +358,7 @@ mod tests {
 
     #[test]
     fn crossings_detect_intersecting_lines_only() {
-        let river = Polyline::<Millimeters>::new(vec![Vec2::new(0.0, 0.0), Vec2::new(10.0, 10.0)]);
+        let river = Polyline::<Millimeters>::new(vec![Vec2::ZERO, Vec2::new(10.0, 10.0)]);
         let crossing = Polyline::<Millimeters>::new(vec![Vec2::new(0.0, 10.0), Vec2::new(10.0, 0.0)]);
         let parallel = Polyline::<Millimeters>::new(vec![Vec2::new(0.0, 1.0), Vec2::new(10.0, 11.0)]);
         assert!(river.crosses(&crossing));
@@ -367,15 +367,15 @@ mod tests {
 
     #[test]
     fn segments_yield_point_to_point_windows() {
-        let polyline = Polyline::<Millimeters>::new(vec![Vec2::new(0.0, 0.0), Vec2::new(10.0, 0.0), Vec2::new(10.0, 10.0)]);
+        let polyline = Polyline::<Millimeters>::new(vec![Vec2::ZERO, Vec2::new(10.0, 0.0), Vec2::new(10.0, 10.0)]);
         let segments: Vec<Segment<Millimeters>> = polyline.segments().collect();
         assert_eq!(segments.len(), 2);
-        assert_eq!(segments[0], Segment::new(Vec2::new(0.0, 0.0), Vec2::new(10.0, 0.0)));
+        assert_eq!(segments[0], Segment::new(Vec2::ZERO, Vec2::new(10.0, 0.0)));
     }
 
     #[test]
     fn offset_shifts_perpendicular() {
-        let polyline = Polyline::<Millimeters>::new(vec![Vec2::new(0.0, 0.0), Vec2::new(10.0, 0.0)]);
+        let polyline = Polyline::<Millimeters>::new(vec![Vec2::ZERO, Vec2::new(10.0, 0.0)]);
         let offset = polyline.offset(Millimeters::new(2.0));
         assert!((offset[0].y - 2.0).abs() < 1e-9, "left normal of +x is +y");
         assert!((offset[0].x).abs() < 1e-9);
@@ -385,10 +385,10 @@ mod tests {
     /// a bent path puts samples into both legs.
     #[test]
     fn resampled_spaces_points_along_the_arc() {
-        let polyline = Polyline::<Millimeters>::new(vec![Vec2::new(0.0, 0.0), Vec2::new(10.0, 0.0), Vec2::new(10.0, 10.0)]);
+        let polyline = Polyline::<Millimeters>::new(vec![Vec2::ZERO, Vec2::new(10.0, 0.0), Vec2::new(10.0, 10.0)]);
         let resampled = polyline.resampled(3);
         assert_eq!(resampled.len(), 3);
-        assert_eq!(resampled[0], Vec2::new(0.0, 0.0));
+        assert_eq!(resampled[0], Vec2::ZERO);
         assert_eq!(resampled[1], Vec2::new(10.0, 0.0));
         assert_eq!(resampled[2], Vec2::new(10.0, 10.0));
     }
@@ -401,9 +401,9 @@ mod tests {
         assert_eq!(single.resampled(8), single);
         let flat = Polyline::<Millimeters>::new(vec![Vec2::new(1.0, 1.0), Vec2::new(1.0, 1.0)]);
         assert_eq!(flat.resampled(8), flat);
-        let polyline = Polyline::<Millimeters>::new(vec![Vec2::new(0.0, 0.0), Vec2::new(10.0, 0.0)]);
+        let polyline = Polyline::<Millimeters>::new(vec![Vec2::ZERO, Vec2::new(10.0, 0.0)]);
         assert!(polyline.resampled(0).is_empty());
-        assert_eq!(polyline.resampled(1).points(), &[Vec2::new(0.0, 0.0)]);
+        assert_eq!(polyline.resampled(1).points(), &[Vec2::ZERO]);
     }
 
     /// The first point lands on the origin; the shape is unchanged.
