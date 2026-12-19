@@ -284,7 +284,7 @@ mod tests {
     #[test]
     fn nearest_edge_picks_closest_edge() {
         let bounds: Rect<Pixels> = Rect {
-            min: Vec2::new(0.0, 0.0),
+            min: Vec2::ZERO,
             size: Vec2::new(400.0, 300.0),
         };
         let cases = [
@@ -306,7 +306,7 @@ mod tests {
     #[test]
     fn nearest_edge_handles_outside_positions() {
         let bounds: Rect<Pixels> = Rect {
-            min: Vec2::new(0.0, 0.0),
+            min: Vec2::ZERO,
             size: Vec2::new(400.0, 300.0),
         };
         assert_eq!(TableSide::nearest_edge(Vec2::new(-10.0, 150.0), bounds), TableSide::Left);
@@ -318,7 +318,7 @@ mod tests {
     #[test]
     fn nearest_edge_tie_goes_to_first_in_order() {
         let square: Rect<Pixels> = Rect {
-            min: Vec2::new(0.0, 0.0),
+            min: Vec2::ZERO,
             size: Vec2::new(100.0, 100.0),
         };
         assert_eq!(TableSide::nearest_edge(Vec2::new(50.0, 50.0), square), TableSide::Bottom);
