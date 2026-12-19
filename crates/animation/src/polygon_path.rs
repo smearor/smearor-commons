@@ -53,7 +53,7 @@ mod tests {
     /// A triangle closes: start and end share the first vertex.
     #[test]
     fn the_path_closes_onto_itself() {
-        let triangle = PolygonPath::new([Vec2::<()>::new(0.0, 0.0), Vec2::<()>::new(1.0, 0.0), Vec2::<()>::new(0.5, 1.0)]);
+        let triangle = PolygonPath::new([Vec2::<()>::ZERO, Vec2::<()>::x_axis(1.0), Vec2::<()>::new(0.5, 1.0)]);
         assert_eq!(triangle.value_at(Fraction::ZERO), Vec2::<()>::ZERO);
         assert_eq!(triangle.value_at(Fraction::ONE), Vec2::<()>::ZERO);
     }
@@ -61,7 +61,7 @@ mod tests {
     /// Equal time per edge: the first third reaches vertex two.
     #[test]
     fn edges_get_equal_time() {
-        let triangle = PolygonPath::new([Vec2::<()>::new(0.0, 0.0), Vec2::<()>::new(1.0, 0.0), Vec2::<()>::new(0.5, 1.0)]);
-        assert_eq!(triangle.value_at(Fraction::new(1.0 / 3.0)), Vec2::<()>::new(1.0, 0.0));
+        let triangle = PolygonPath::new([Vec2::<()>::ZERO, Vec2::<()>::x_axis(1.0), Vec2::<()>::new(0.5, 1.0)]);
+        assert_eq!(triangle.value_at(Fraction::new(1.0 / 3.0)), Vec2::<()>::x_axis(1.0));
     }
 }
