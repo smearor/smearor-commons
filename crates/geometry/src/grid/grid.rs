@@ -283,7 +283,7 @@ mod tests {
     #[test]
     fn cell_at_rejects_outside_and_far_edge() {
         let grid = Grid::new(8, 8);
-        let frame = Rect::new(Vec2::<(), f64>::new(0.0, 0.0), Vec2::new(80.0, 80.0));
+        let frame = Rect::new(Vec2::<(), f64>::ZERO, Vec2::new(80.0, 80.0));
         assert_eq!(grid.cell_at(Vec2::new(-0.5, 40.0), frame), None);
         // Half-open far edge: 80.0 is on the frame's right/bottom edge.
         assert_eq!(grid.cell_at(Vec2::new(80.0, 40.0), frame), None);
@@ -303,19 +303,16 @@ mod tests {
 
     #[test]
     fn partition_row_major_into_rect_rings() {
-        let frame = Rect::new(Vec2::<()>::new(0.0, 0.0), Vec2::new(200.0, 100.0));
+        let frame = Rect::new(Vec2::<()>::ZERO, Vec2::new(200.0, 100.0));
         let cells = Grid::new(4, 2).partition(frame, 8);
         assert_eq!(cells.len(), 8);
-        assert_eq!(
-            cells[0].0,
-            vec![Vec2::<()>::new(0.0, 0.0), Vec2::new(50.0, 0.0), Vec2::new(50.0, 50.0), Vec2::new(0.0, 50.0),]
-        );
+        assert_eq!(cells[0].0, vec![Vec2::<()>::ZERO, Vec2::new(50.0, 0.0), Vec2::new(50.0, 50.0), Vec2::new(0.0, 50.0),]);
         assert_eq!(cells[4][0], Vec2::new(0.0, 50.0), "second row starts on the left");
     }
 
     #[test]
     fn partition_truncates_count_and_capacity_caps() {
-        let frame = Rect::new(Vec2::<()>::new(0.0, 0.0), Vec2::new(200.0, 100.0));
+        let frame = Rect::new(Vec2::<()>::ZERO, Vec2::new(200.0, 100.0));
         let grid = Grid::new(2, 2);
         assert_eq!(grid.partition(frame, 3).len(), 3, "truncates");
         assert_eq!(grid.partition(frame, 99).len(), 4, "grid capacity caps");
@@ -323,7 +320,7 @@ mod tests {
 
     #[test]
     fn partition_adjacent_cells_share_identical_boundaries() {
-        let frame = Rect::new(Vec2::<()>::new(0.0, 0.0), Vec2::new(200.0, 100.0));
+        let frame = Rect::new(Vec2::<()>::ZERO, Vec2::new(200.0, 100.0));
         let cells = Grid::new(2, 1).partition(frame, 2);
         // Cell 0's right edge equals cell 1's left edge bit-for-bit.
         assert_eq!(cells[0][1].x, cells[1][0].x);
