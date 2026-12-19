@@ -30,8 +30,8 @@ pub(crate) fn segment_rects(bounds: Rect<Pixels>, orientation: Orientation, coun
         .map(|i| {
             let offset = i as f64 * (segment + gap);
             match orientation {
-                Orientation::Horizontal => Rect::new(bounds.min + Vec2::<Pixels>::new(offset, 0.0), Vec2::<Pixels>::new(segment, cross)),
-                Orientation::Vertical => Rect::new(bounds.min + Vec2::<Pixels>::new(0.0, offset), Vec2::<Pixels>::new(cross, segment)),
+                Orientation::Horizontal => Rect::new(bounds.min + Vec2::<Pixels>::x_axis(offset), Vec2::<Pixels>::new(segment, cross)),
+                Orientation::Vertical => Rect::new(bounds.min + Vec2::<Pixels>::y_axis(offset), Vec2::<Pixels>::new(cross, segment)),
             }
         })
         .collect()
