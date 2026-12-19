@@ -80,7 +80,7 @@ mod tests {
     #[test]
     fn flatten_chains_segments_into_a_closed_ring() {
         let spec = FillBezier::new(
-            Vec2::new(0.0, 0.0),
+            Vec2::ZERO,
             vec![
                 vec![Vec2::new(10.0, 0.0)],
                 vec![Vec2::new(10.0, 5.0), Vec2::new(10.0, 10.0)],
@@ -99,7 +99,7 @@ mod tests {
 
     #[test]
     fn point_at_evaluates_the_cubic() {
-        let points = [Vec2::new(0.0, 0.0), Vec2::new(0.0, 1.0), Vec2::new(1.0, 1.0), Vec2::new(1.0, 0.0)];
+        let points = [Vec2::ZERO, Vec2::new(0.0, 1.0), Vec2::new(1.0, 1.0), Vec2::new(1.0, 0.0)];
         let mid = point_at(&points, 0.5);
         assert!((mid.x - 0.5).abs() < 1e-9);
         assert!((mid.y - 0.75).abs() < 1e-9);
