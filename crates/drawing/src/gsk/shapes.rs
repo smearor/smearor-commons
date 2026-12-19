@@ -36,6 +36,10 @@ pub trait AppendPrimitiveOps {
     /// [`AppendPrimitiveOps::append_disc`].
     fn append_ring(&self, center: Vec2<Pixels>, radius: Distance<Pixels>, width: Distance<Pixels>, color: Color<f64>);
 
+    /// [`AppendPrimitiveOps::append_ring`] with a dash pattern -
+    /// e.g. an orbit ring: `&[6.0, 6.0]` gives equal on/off runs.
+    fn append_ring_dashed(&self, center: Vec2<Pixels>, radius: Distance<Pixels>, width: Distance<Pixels>, dash: &[f32], color: Color<f64>);
+
     /// A stroked arc `a0..a1` around `center` - the cached
     /// [`PathShape::arc`] outline plus a `StrokeNode`. For strokes
     /// whose angles and radius never move between frames.
@@ -80,6 +84,15 @@ impl AppendPrimitiveOps for Snapshot {
     fn append_ring(&self, center: Vec2<Pixels>, radius: Distance<Pixels>, width: Distance<Pixels>, color: Color<f64>) {
         let Some(path) = PathShape::circle(radius) else { return };
         let stroke = Stroke::new(width.as_f64() as f32);
+        self.with_transform(&Transform::new().translate(&Point::new(center.x as f32, center.y as f32)), |snapshot| {
+            snapshot.append_stroke(&path, &stroke, &RGBA::from(color));
+        });
+    }
+
+    fn append_ring_dashed(&self, center: Vec2<Pixels>, radius: Distance<Pixels>, width: Distance<Pixels>, dash: &[f32], color: Color<f64>) {
+        let Some(path) = PathShape::circle(radius) else { return };
+        let stroke = Stroke::new(width.as_f64() as f32);
+        stroke.set_dash(dash);
         self.with_transform(&Transform::new().translate(&Point::new(center.x as f32, center.y as f32)), |snapshot| {
             snapshot.append_stroke(&path, &stroke, &RGBA::from(color));
         });
