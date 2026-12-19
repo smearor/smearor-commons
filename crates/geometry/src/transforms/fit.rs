@@ -31,7 +31,7 @@ impl FitTransform {
     pub const fn top_left(scale: ScaleFactor) -> Self {
         Self {
             scale,
-            offset: Vec2::<Pixels>::new(0.0, 0.0),
+            offset: Vec2::<Pixels>::ZERO,
         }
     }
 
@@ -79,7 +79,7 @@ mod tests {
     #[test]
     fn centered_pins_origin_when_child_overflows() {
         let fit = FitTransform::centered(Size::new(300.0, 200.0), Size::new(200.0, 100.0), ScaleFactor::ONE);
-        assert_eq!(fit.offset, Vec2::<Pixels>::new(0.0, 0.0));
+        assert_eq!(fit.offset, Vec2::<Pixels>::ZERO);
     }
 
     #[test]
