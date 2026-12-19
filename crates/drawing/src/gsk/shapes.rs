@@ -11,6 +11,7 @@ use gtk4::graphene::Point;
 use gtk4::graphene::Rect;
 use gtk4::gsk::FillRule;
 use gtk4::gsk::LineCap;
+use gtk4::gsk::Path;
 use gtk4::gsk::PathBuilder;
 use gtk4::gsk::Stroke;
 use gtk4::gsk::Transform;
@@ -67,6 +68,12 @@ pub trait AppendPrimitiveOps {
     /// and/or stroked with (`width`, `color`) when given. Nothing
     /// is cached: for dynamic geometry that changes every frame.
     fn append_polygon(&self, vertices: &[Vec2<Pixels>], fill: Option<Color<f64>>, stroke: Option<(Distance<Pixels>, Color<f64>)>);
+
+    /// A caller-built [`Path`] - filled with `fill` and/or stroked
+    /// with `stroke`'s pen in the stroke color when given. The
+    /// `Stroke` arrives configured (width, cap, join, dash); the
+    /// color stays a parameter because it varies per paint.
+    fn append_path(&self, path: &Path, fill: Option<Color<f64>>, stroke: Option<(&Stroke, Color<f64>)>);
 
     /// `paint` running under `transform` - the save/transform/
     /// restore idiom as one scoped call.
@@ -168,6 +175,15 @@ impl AppendPrimitiveOps for Snapshot {
         if let Some((width, color)) = stroke {
             let stroke = Stroke::new(width.as_f64() as f32);
             self.append_stroke(&path, &stroke, &RGBA::from(color));
+        }
+    }
+
+    fn append_path(&self, path: &Path, fill: Option<Color<f64>>, stroke: Option<(&Stroke, Color<f64>)>) {
+        if let Some(fill) = fill {
+            self.append_fill(path, FillRule::Winding, &RGBA::from(fill));
+        }
+        if let Some((stroke, color)) = stroke {
+            self.append_stroke(path, stroke, &RGBA::from(color));
         }
     }
 

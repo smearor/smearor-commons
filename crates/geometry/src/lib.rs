@@ -55,6 +55,7 @@ mod segment;
 mod semicircle;
 mod size;
 mod sphere;
+mod star;
 mod transforms;
 mod triangle;
 mod units;
@@ -106,6 +107,7 @@ pub use size::Size;
 #[cfg(feature = "gtk4")]
 pub use size::WidgetSizeExt;
 pub use sphere::Sphere;
+pub use star::Star;
 #[cfg(feature = "gtk4")]
 pub use transforms::CenteredTransform;
 pub use transforms::FitTransform;
