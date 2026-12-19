@@ -225,7 +225,7 @@ impl WindowEffect for Incinerate {
             if (!opening && g > hide_threshold) || (opening && g < hide_threshold) {
                 // Scorch-zone heat distortion - forward differences of
                 // the gradient replace `dFdx`/`dFdy`.
-                let mut distort = Vec2::<()>::new(0.0, 0.0);
+                let mut distort = Vec2::<()>::ZERO;
                 if scorch_range.0 < g && g < scorch_range.1 {
                     let dgx = gradient(Vec2::<()>::new(uv.x + 1.0 / size_px.x, uv.y)) - g;
                     let dgy = gradient(Vec2::<()>::new(uv.x, uv.y + 1.0 / size_px.y)) - g;
