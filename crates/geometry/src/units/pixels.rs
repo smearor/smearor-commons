@@ -183,6 +183,13 @@ impl From<Pixels<f64>> for f64 {
     }
 }
 
+/// Widens the wrapped scalar - mirrors `From<f32> for f64`.
+impl From<Pixels<f32>> for Pixels<f64> {
+    fn from(pixels: Pixels<f32>) -> Self {
+        Self(pixels.0.into())
+    }
+}
+
 impl<T: Display> Display for Pixels<T> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         self.0.fmt(f)

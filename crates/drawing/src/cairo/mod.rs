@@ -35,6 +35,7 @@ mod snapshot_ops;
 mod surface;
 mod target;
 mod text;
+mod tile_fill;
 mod widget_ops;
 
 use crate::ops::DrawTarget;
@@ -43,6 +44,7 @@ use smearor_commons_geometry::Size;
 pub use clip::ClipSizeOps;
 pub use error::DrawingError;
 pub use glyph::GlyphStyle;
+pub use path::PathOps;
 pub use surface::ViewSurface;
 pub use surface::copy_region_to_surface;
 pub use surface::image_surface_from_buffer;
@@ -52,6 +54,7 @@ pub use text::Text;
 pub use text::TextRing;
 pub use text::ToyFont;
 pub use text::centered_text_path;
+pub use tile_fill::TileFillOps;
 
 impl DrawTarget for CairoTarget {
     fn size(&self) -> Size<u32> {

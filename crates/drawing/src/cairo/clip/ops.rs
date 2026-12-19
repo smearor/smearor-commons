@@ -2,7 +2,7 @@
 //! `save`/`clip`/`restore` stack.
 
 use crate::cairo::CairoTarget;
-use crate::cairo::path::rounded_rect_path;
+use crate::cairo::path::PathOps;
 use crate::ops::ClipOps;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Rect;
@@ -37,7 +37,7 @@ impl CairoTarget {
         let ctx = &self.ctx;
         ctx.save()?;
         ctx.new_path();
-        rounded_rect_path(ctx, bounds, radius);
+        ctx.rounded_rect_path(bounds, radius);
         ctx.clip();
         ctx.new_path();
         Ok(())

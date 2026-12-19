@@ -51,9 +51,13 @@ pub use cairo::DrawingError;
 #[cfg(feature = "cairo")]
 pub use cairo::GlyphStyle;
 #[cfg(feature = "cairo")]
+pub use cairo::PathOps;
+#[cfg(feature = "cairo")]
 pub use cairo::Text;
 #[cfg(feature = "cairo")]
 pub use cairo::TextRing;
+#[cfg(feature = "cairo")]
+pub use cairo::TileFillOps;
 #[cfg(feature = "cairo")]
 pub use cairo::ToyFont;
 #[cfg(feature = "cairo")]

@@ -4,8 +4,7 @@
 //! backend there is no second packed-view target to delegate to.
 
 use crate::cairo::CairoTarget;
-use crate::cairo::path::polyline_path;
-use crate::cairo::path::rounded_rect_path;
+use crate::cairo::path::PathOps;
 use crate::ops::BEZIER_SUBDIVISIONS;
 use crate::ops::DrawPrimitiveOps;
 use crate::ops::FillBezier;
@@ -20,9 +19,9 @@ use crate::ops::StrokePolygon;
 use crate::ops::StrokePolyline;
 use crate::ops::StrokeRect;
 use crate::ops::StrokeSector;
+use cairo::Operator;
 use smearor_commons_color::Alpha;
 use smearor_commons_color::Color;
-use smearor_commons_geometry::Pixels;
 use std::f64::consts::TAU;
 
 impl DrawPrimitiveOps for CairoTarget {
@@ -34,7 +33,7 @@ impl DrawPrimitiveOps for CairoTarget {
         let color: Color<u8> = color.into();
         color.apply_alpha(&self.ctx, Alpha::from(color.a));
         self.ctx.save()?;
-        self.ctx.set_operator(cairo::Operator::Source);
+        self.ctx.set_operator(Operator::Source);
         let result = self.ctx.paint();
         self.ctx.restore()?;
         result
@@ -46,7 +45,7 @@ impl DrawPrimitiveOps for CairoTarget {
         // from earlier ops are not repainted.
         self.ctx.new_path();
         if spec.corner_radius.as_raw() > 0.0 {
-            rounded_rect_path(&self.ctx, spec.rect, Pixels::new(f64::from(spec.corner_radius.as_raw())));
+            self.ctx.rounded_rect_path(spec.rect, spec.corner_radius.into());
         } else {
             self.ctx.rectangle(spec.rect.min.x, spec.rect.min.y, spec.rect.width(), spec.rect.height());
         }
@@ -63,7 +62,7 @@ impl DrawPrimitiveOps for CairoTarget {
         spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
         self.ctx.new_path();
         if spec.corner_radius.as_raw() > 0.0 {
-            rounded_rect_path(&self.ctx, spec.rect, Pixels::new(f64::from(spec.corner_radius.as_raw())));
+            self.ctx.rounded_rect_path(spec.rect, spec.corner_radius.into());
         } else {
             self.ctx.rectangle(spec.rect.min.x, spec.rect.min.y, spec.rect.width(), spec.rect.height());
         }
@@ -88,7 +87,7 @@ impl DrawPrimitiveOps for CairoTarget {
         }
         spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
         self.ctx.new_path();
-        polyline_path(&self.ctx, &spec.polygon);
+        self.ctx.polyline_path(&spec.polygon);
         self.ctx.close_path();
         self.ctx.set_line_width(f64::from(spec.line_width.as_raw()));
         self.ctx.stroke()
@@ -125,7 +124,7 @@ impl DrawPrimitiveOps for CairoTarget {
     fn fill_polygon(&mut self, spec: FillPolygon) -> Result<(), Self::Error> {
         spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
         self.ctx.new_path();
-        polyline_path(&self.ctx, &spec.polygon);
+        self.ctx.polyline_path(&spec.polygon);
         self.ctx.close_path();
         self.ctx.fill()
     }
@@ -138,7 +137,7 @@ impl DrawPrimitiveOps for CairoTarget {
         }
         spec.color.apply_alpha(&self.ctx, spec.alpha * spec.color.a);
         self.ctx.new_path();
-        polyline_path(&self.ctx, spec.polyline.points());
+        self.ctx.polyline_path(spec.polyline.points());
         self.ctx.set_line_width(f64::from(spec.line_width.as_raw()));
         self.ctx.set_line_cap(spec.cap.into());
         self.ctx.stroke()
