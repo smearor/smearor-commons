@@ -141,11 +141,11 @@ mod tests {
 
     #[test]
     fn primaries_have_full_saturation_at_half_lightness() {
-        let red = Hsl::from(Color::<u8>::new(255, 0, 0));
+        let red = Hsl::from(Color::<u8>::RED);
         assert_eq!(red.h.as_f64(), 0.0);
         assert_eq!(red.s.as_f64(), 1.0);
         assert_eq!(red.l.as_f64(), 0.5);
-        assert_eq!(Hsl::from(Color::<u8>::new(0, 0, 255)).h.as_f64(), 240.0);
+        assert_eq!(Hsl::from(Color::<u8>::BLUE).h.as_f64(), 240.0);
     }
 
     #[test]
@@ -157,7 +157,7 @@ mod tests {
 
     #[test]
     fn round_trip_keeps_the_color() {
-        for color in [Color::<u8>::new(255, 0, 0), Color::<u8>::new(18, 130, 200), Color::<u8>::new(200, 40, 180)] {
+        for color in [Color::<u8>::RED, Color::<u8>::new(18, 130, 200), Color::<u8>::new(200, 40, 180)] {
             let back = Color::<u8>::from(Hsl::from(color));
             assert!((i32::from(back.r) - i32::from(color.r)).abs() <= 1);
             assert!((i32::from(back.g) - i32::from(color.g)).abs() <= 1);
