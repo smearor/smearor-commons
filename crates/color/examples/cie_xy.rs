@@ -540,7 +540,7 @@ fn main() -> glib::ExitCode {
                 if syncing.get() {
                     return;
                 }
-                let xy = selected.get().unwrap_or(Vec2::new(0.0, 0.0));
+                let xy = selected.get().unwrap_or(Vec2::ZERO);
                 let xy = Vec2::new(slider.value(), xy.y);
                 selected.set(Some(xy));
                 canvas.queue_draw();
@@ -556,7 +556,7 @@ fn main() -> glib::ExitCode {
                 if syncing.get() {
                     return;
                 }
-                let xy = selected.get().unwrap_or(Vec2::new(0.0, 0.0));
+                let xy = selected.get().unwrap_or(Vec2::ZERO);
                 let xy = Vec2::new(xy.x, slider.value());
                 selected.set(Some(xy));
                 canvas.queue_draw();
