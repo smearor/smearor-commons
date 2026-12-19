@@ -131,7 +131,7 @@ mod tests {
 
     #[test]
     fn srgb_primaries_have_the_documented_lab_coordinates() {
-        let red = Lab::from(Color::<u8>::new(255, 0, 0));
+        let red = Lab::from(Color::<u8>::RED);
         assert!((red.l.as_f64() - 53.24).abs() < 0.1 && (red.a - 80.09).abs() < 0.1 && (red.b - 67.20).abs() < 0.1);
     }
 
