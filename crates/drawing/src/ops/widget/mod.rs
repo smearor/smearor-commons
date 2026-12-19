@@ -767,7 +767,7 @@ mod tests {
     #[test]
     fn degenerate_specs_render_nothing() {
         let mut buffer = buffer();
-        let zero = Rect::new(Vec2::<Pixels>::new(10.0, 10.0), Vec2::<Pixels>::new(0.0, 0.0));
+        let zero = Rect::new(Vec2::<Pixels>::new(10.0, 10.0), Vec2::<Pixels>::ZERO);
         buffer.draw_panel(Panel::new(zero, accent())).unwrap();
         buffer.draw_button(Button::new(zero, "x", ControlState::Normal, accent())).unwrap();
         buffer
