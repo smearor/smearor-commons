@@ -2,6 +2,7 @@
 //! series.
 
 use smearor_commons_color::Color;
+use smearor_commons_geometry::Interval;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Polygon;
 use smearor_commons_geometry::Polyline;
@@ -26,8 +27,8 @@ pub struct Sparkline<'a> {
     pub color: Color<f64>,
     /// Stroke width in pixels.
     pub line_width: Pixels<f32>,
-    /// Explicit `(min, max)` value range overriding auto-derivation.
-    pub range: Option<(f64, f64)>,
+    /// Explicit value range overriding auto-derivation.
+    pub range: Option<Interval>,
     /// Optional area fill color under the curve.
     pub fill: Option<Color<f64>>,
 }
@@ -45,10 +46,9 @@ impl<'a> Sparkline<'a> {
         }
     }
 
-    /// Pins the value range to `(min, max)` instead of deriving it
-    /// from `samples`.
-    pub fn with_range(mut self, min: f64, max: f64) -> Self {
-        self.range = Some((min, max));
+    /// Pins the value range instead of deriving it from `samples`.
+    pub fn with_range(mut self, range: impl Into<Interval>) -> Self {
+        self.range = Some(range.into());
         self
     }
 
@@ -58,26 +58,16 @@ impl<'a> Sparkline<'a> {
         self
     }
 
-    /// The effective `(min, max)` — `range` if pinned, else derived
-    /// from `samples`. A flat or inverted range widens to a unit
-    /// band around its center so the curve lands on the midline
-    /// (flat guard, never a division by zero).
-    pub fn effective_range(&self) -> (f64, f64) {
-        let (mut min, mut max) = match self.range {
-            Some(range) => range,
-            None => (
-                self.samples.iter().copied().fold(f64::INFINITY, f64::min),
-                self.samples.iter().copied().fold(f64::NEG_INFINITY, f64::max),
-            ),
-        };
-        if !min.is_finite() || !max.is_finite() {
-            return (0.0, 1.0);
-        }
-        if (max - min).abs() < f64::EPSILON {
-            let center = (min + max) / 2.0;
-            (min, max) = (center - 0.5, center + 0.5);
-        }
-        (min, max)
+    /// The effective [`Interval`] — `range` if pinned, else derived
+    /// from `samples`. A flat range widens to a unit band around its
+    /// center so the curve lands on the midline (flat guard, never a
+    /// division by zero).
+    pub fn effective_range(&self) -> Interval {
+        self.range
+            .filter(|range| range.is_finite())
+            .or_else(|| Interval::of(self.samples.iter().copied()))
+            .unwrap_or(Interval::UNIT)
+            .widen_if_flat(1.0)
     }
 
     /// The curve points mapped into `bounds` — `x` spread evenly,
@@ -88,13 +78,12 @@ impl<'a> Sparkline<'a> {
         if n < 2 || self.bounds.is_degenerate() {
             return Vec::new();
         }
-        let (min, max) = self.effective_range();
-        let span = max - min;
+        let range = self.effective_range();
         self.samples
             .iter()
             .enumerate()
             .map(|(i, &sample)| {
-                let t = (sample - min) / span;
+                let t = range.normalize(sample).as_f64();
                 Vec2::<Pixels>::new(
                     self.bounds.min.x + self.bounds.width() * i as f64 / (n - 1) as f64,
                     self.bounds.min.y + self.bounds.height() * (1.0 - t),
@@ -160,7 +149,7 @@ mod tests {
     #[test]
     fn with_range_pins_the_mapping() {
         let samples = [0.0, 10.0];
-        let sparkline = Sparkline::new(bounds(), &samples, Color::<f64>::new(1.0, 1.0, 1.0), Pixels::new(1.5)).with_range(-10.0, 10.0);
+        let sparkline = Sparkline::new(bounds(), &samples, Color::<f64>::new(1.0, 1.0, 1.0), Pixels::new(1.5)).with_range(-10.0..10.0);
         let points = sparkline.points();
         assert!((points[0].y - 20.0).abs() < 1e-9); // 0 is mid of -10..10
         assert!((points[1].y - 0.0).abs() < 1e-9);

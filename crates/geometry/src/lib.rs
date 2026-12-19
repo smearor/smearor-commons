@@ -93,6 +93,7 @@ pub use quantities::AspectRatio;
 pub use quantities::EighthTurn;
 pub use quantities::Factor;
 pub use quantities::Fraction;
+pub use quantities::Interval;
 pub use quantities::QuarterTurn;
 pub use quantities::Rotation;
 pub use quantities::RotationDirection;

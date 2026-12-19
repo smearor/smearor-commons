@@ -9,6 +9,7 @@
 
 use crate::PenetrationDepth;
 use smearor_commons_geometry::Distance;
+use smearor_commons_geometry::Interval;
 use smearor_commons_geometry::Polygon;
 use smearor_commons_geometry::Vec2;
 
@@ -31,23 +32,6 @@ pub(crate) struct PolygonContact<U> {
     /// How many entries of `points`/`features` are valid — 1–2 by
     /// convention.
     pub(crate) count: usize,
-}
-
-/// The scalar interval a polygon covers on a SAT axis — in unit `U`,
-/// the axis coordinate of the lowest/highest vertex projection.
-struct Interval<U> {
-    /// The lowest vertex projection on the axis.
-    min: Distance<U>,
-    /// The highest vertex projection on the axis.
-    max: Distance<U>,
-}
-
-impl<U> Interval<U> {
-    /// The length both intervals share on the axis — negative when
-    /// the projections are separated.
-    fn overlap(&self, other: &Self) -> Distance<U> {
-        self.max.min(other.max) - self.min.max(other.min)
-    }
 }
 
 /// The separating-axis test of two CCW world polygons with centers
@@ -141,7 +125,9 @@ pub(crate) fn circle_polygon<U: Copy>(center: Vec2<U>, radius: f64, polygon: &Po
 }
 
 /// The projection interval of a polygon on an axis.
-fn project<U>(polygon: &Polygon<U>, axis: Vec2<U>) -> Interval<U> {
+fn project<U>(polygon: &Polygon<U>, axis: Vec2<U>) -> Interval<Distance<U>> {
+    // Inverted sentinel: an empty polygon stays "separated" (`new`
+    // would swap the seeds into an all-covering interval).
     let mut interval = Interval {
         min: Distance::new(f64::INFINITY),
         max: Distance::new(f64::NEG_INFINITY),
