@@ -57,6 +57,9 @@ impl<T: Copy + Into<f64>> Pixels<T> {
 }
 
 impl Pixels<f64> {
+    /// Zero pixels - the `Distance::ZERO` convention.
+    pub const ZERO: Self = Self::new(0.0);
+
     /// The value as `f32` for `f32`-based framework APIs (ab_glyph
     /// scales and pen positions, GTK4) - may lose precision.
     pub fn as_f32(self) -> f32 {
