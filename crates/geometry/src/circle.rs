@@ -322,7 +322,7 @@ mod tests {
         let circle = Circle::<()>::new(Vec2::ZERO, 10.0);
         let side = circle.inscribed_square_side();
         // Corner distance: sqrt(2) * side/2 = radius.
-        assert!((side * std::f64::consts::FRAC_1_SQRT_2 - 10.0).abs() < 1e-9);
+        assert!((side * FRAC_1_SQRT_2 - 10.0).abs() < 1e-9);
         let back = Circle::<()>::with_inscribed_square(Vec2::ZERO, side);
         assert!((back.radius - 10.0).abs() < 1e-9);
     }
