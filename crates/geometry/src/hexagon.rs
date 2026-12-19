@@ -258,11 +258,11 @@ mod tests {
     /// and `PointyTop` vertices sit on it offset by `30°`.
     #[test]
     fn vertices_follow_the_orientation() {
-        let flat = Hexagon::<()>::flat_top(Vec2::new(0.0, 0.0), 10.0).vertices();
+        let flat = Hexagon::<()>::flat_top(Vec2::ZERO, 10.0).vertices();
         assert!((flat[0].x - 10.0).abs() < 1e-9 && flat[0].y.abs() < 1e-9, "flat-top vertex at 0 degrees");
         assert!(flat.iter().all(|v| v.magnitude_f64() - 10.0 < 1e-9), "all on the circumcircle");
 
-        let pointy = Hexagon::<()>::pointy_top(Vec2::new(0.0, 0.0), 10.0).vertices();
+        let pointy = Hexagon::<()>::pointy_top(Vec2::ZERO, 10.0).vertices();
         assert!((pointy[1].x.abs() < 1e-9) && (pointy[1].y - 10.0).abs() < 1e-9, "pointy-top vertex at 90 degrees");
         assert!(pointy.iter().all(|v| v.magnitude_f64() - 10.0 < 1e-9), "all on the circumcircle");
     }
@@ -271,8 +271,8 @@ mod tests {
     /// rejects points outside the strips both orientations span.
     #[test]
     fn contains_the_strips() {
-        let hex = Hexagon::<()>::flat_top(Vec2::new(0.0, 0.0), 10.0);
-        assert!(hex.contains(&Vec2::new(0.0, 0.0)));
+        let hex = Hexagon::<()>::flat_top(Vec2::ZERO, 10.0);
+        assert!(hex.contains(&Vec2::ZERO));
         assert!(hex.contains(&Vec2::new(10.0, 0.0)), "vertex counts as inside");
         assert!(!hex.contains(&Vec2::new(10.1, 0.0)));
         let inradius = hex.inradius();
@@ -284,7 +284,7 @@ mod tests {
         assert!(!hex.contains(&Vec2::new(7.0, 5.5)));
         assert!(!hex.contains(&Vec2::new(9.0, inradius - 1.0)));
 
-        let pointy = Hexagon::<()>::pointy_top(Vec2::new(0.0, 0.0), 10.0);
+        let pointy = Hexagon::<()>::pointy_top(Vec2::ZERO, 10.0);
         assert!(pointy.contains(&Vec2::new(0.0, 10.0)), "top vertex inside");
         assert!(!pointy.contains(&Vec2::new(0.0, 10.1)));
         assert!(pointy.contains(&Vec2::new(pointy.inradius(), 0.0)), "right edge midpoint inside");
@@ -294,7 +294,7 @@ mod tests {
     /// extents.
     #[test]
     fn bounding_box_covers_the_vertices() {
-        let flat = Hexagon::<()>::flat_top(Vec2::new(0.0, 0.0), 10.0);
+        let flat = Hexagon::<()>::flat_top(Vec2::ZERO, 10.0);
         let bbox = flat.bounding_box();
         assert!((bbox.size.x - 20.0).abs() < 1e-9);
         assert!((bbox.size.y - 20.0 * super::SIN_60).abs() < 1e-9);
@@ -305,7 +305,7 @@ mod tests {
             "vertices inside the bbox (float boundary tolerance)"
         );
 
-        let pointy = Hexagon::<()>::pointy_top(Vec2::new(0.0, 0.0), 10.0).bounding_box();
+        let pointy = Hexagon::<()>::pointy_top(Vec2::ZERO, 10.0).bounding_box();
         assert!((pointy.size.x - 20.0 * super::SIN_60).abs() < 1e-9);
         assert!((pointy.size.y - 20.0).abs() < 1e-9);
     }
@@ -314,7 +314,7 @@ mod tests {
     /// the inradius along edge normals.
     #[test]
     fn support_reaches_the_outline() {
-        let flat = Hexagon::<()>::flat_top(Vec2::new(0.0, 0.0), 10.0);
+        let flat = Hexagon::<()>::flat_top(Vec2::ZERO, 10.0);
         assert!((flat.support(RotationRad::new(0.0)) - 10.0).abs() < 1e-9, "vertex direction");
         assert!((flat.support(RotationRad::from_degrees(90.0)) - flat.inradius()).abs() < 1e-9, "edge normal");
         assert!((flat.support(RotationRad::from_degrees(30.0)) - flat.inradius()).abs() < 1e-9, "upper-right edge normal");
@@ -323,20 +323,20 @@ mod tests {
     /// `to_polygon` hands the vertices to the generic ring.
     #[test]
     fn to_polygon_yields_the_ring() {
-        let hex = Hexagon::<()>::flat_top(Vec2::new(0.0, 0.0), 10.0);
+        let hex = Hexagon::<()>::flat_top(Vec2::ZERO, 10.0);
         let polygon = hex.to_polygon();
         assert_eq!(polygon.0.len(), 6);
-        assert!(polygon.contains(&Vec2::new(0.0, 0.0)));
+        assert!(polygon.contains(&Vec2::ZERO));
     }
 
     /// The flat-top inscribed square: `(3 - sqrt(3)) * R`, and its
     /// inverse constructor agrees.
     #[test]
     fn inscribed_square_roundtrips() {
-        let hexagon = Hexagon::flat_top(Vec2::<()>::new(0.0, 0.0), 100.0);
+        let hexagon = Hexagon::flat_top(Vec2::<()>::ZERO, 100.0);
         let side = hexagon.inscribed_square_side();
         assert!((side - 100.0 * (3.0 - 3.0_f64.sqrt())).abs() < 1e-9);
-        let back = Hexagon::with_inscribed_square(Vec2::<()>::new(0.0, 0.0), side, PolygonOrientation::FlatTop);
+        let back = Hexagon::with_inscribed_square(Vec2::<()>::ZERO, side, PolygonOrientation::FlatTop);
         assert!((back.circumradius - 100.0).abs() < 1e-9);
         // The square's corners rest on the slanted edges.
         let half = side / 2.0;
