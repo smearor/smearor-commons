@@ -151,6 +151,24 @@ impl Div<f64> for Pixels<f64> {
     }
 }
 
+/// Scalar scaling for the `f32`-based glyph/layout domain - mirrors
+/// the `f64` impls.
+impl Mul<f32> for Pixels<f32> {
+    type Output = Self;
+
+    fn mul(self, factor: f32) -> Self {
+        Self(self.0 * factor)
+    }
+}
+
+impl Div<f32> for Pixels<f32> {
+    type Output = Self;
+
+    fn div(self, divisor: f32) -> Self {
+        Self(self.0 / divisor)
+    }
+}
+
 impl<T: Neg<Output = T>> Neg for Pixels<T> {
     type Output = Self;
 
@@ -216,7 +234,7 @@ mod tests {
 
     #[test]
     fn ops_work() {
-        let px = Pixels::new(4.0);
+        let px = Pixels::new(4.0f64);
         assert_eq!((-px).as_f64(), -4.0);
         assert_eq!((px / 2.0).as_f64(), 2.0);
         assert_eq!((2.0 * px).as_f64(), 8.0);
