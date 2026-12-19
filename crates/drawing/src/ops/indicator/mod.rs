@@ -37,6 +37,7 @@ use crate::ops::FillSector;
 use crate::ops::StrokeArc;
 use crate::ops::StrokePolyline;
 use crate::ops::widget::geometry::centered_pen;
+use smearor_commons_color::Alpha;
 use smearor_commons_geometry::Arc;
 use smearor_commons_geometry::Circle;
 use smearor_commons_geometry::Fraction;
@@ -141,9 +142,9 @@ pub trait DrawIndicatorOps: DrawBackend {
 }
 
 fn default_segment_gauge<T: DrawIndicatorOps + DrawPrimitiveOps + ?Sized>(target: &mut T, gauge: SegmentGauge) -> Result<(), T::Error> {
-    target.fill_sector(FillSector::new(gauge.annulus, gauge.arc, gauge.track, 1.0))?;
+    target.fill_sector(FillSector::new(gauge.annulus, gauge.arc, gauge.track, Alpha::OPAQUE))?;
     for arc in gauge.arc.segments(gauge.count, gauge.gap).iter().take(gauge.filled_segments()) {
-        target.fill_sector(FillSector::new(gauge.annulus, *arc, gauge.color, 1.0))?;
+        target.fill_sector(FillSector::new(gauge.annulus, *arc, gauge.color, Alpha::OPAQUE))?;
     }
     Ok(())
 }
@@ -151,10 +152,10 @@ fn default_segment_gauge<T: DrawIndicatorOps + DrawPrimitiveOps + ?Sized>(target
 fn default_meter<T: DrawIndicatorOps + DrawPrimitiveOps + ?Sized>(target: &mut T, meter: Meter) -> Result<(), T::Error> {
     let cells = crate::ops::segments::segment_rects(meter.bounds, meter.orientation, meter.segments, meter.gap);
     for cell in &cells {
-        target.fill_rect(FillRect::new(*cell, meter.track, 1.0))?;
+        target.fill_rect(FillRect::new(*cell, meter.track, Alpha::OPAQUE))?;
     }
     for cell in cells.iter().take(meter.filled_segments()) {
-        target.fill_rect(FillRect::new(*cell, meter.color, 1.0))?;
+        target.fill_rect(FillRect::new(*cell, meter.color, Alpha::OPAQUE))?;
     }
     Ok(())
 }
@@ -164,16 +165,16 @@ fn default_spinner<T: DrawIndicatorOps + DrawPrimitiveOps + ?Sized>(target: &mut
         return Ok(());
     }
     if let Some(track) = spinner.track {
-        target.stroke_arc(StrokeArc::new(spinner.circle, Arc::FULL, track, spinner.line_width, 1.0))?;
+        target.stroke_arc(StrokeArc::new(spinner.circle, Arc::FULL, track, spinner.line_width, Alpha::OPAQUE))?;
     }
-    target.stroke_arc(StrokeArc::new(spinner.circle, spinner.arc(), spinner.color, spinner.line_width, 1.0))
+    target.stroke_arc(StrokeArc::new(spinner.circle, spinner.arc(), spinner.color, spinner.line_width, Alpha::OPAQUE))
 }
 
 fn default_status_dot<T: DrawIndicatorOps + DrawPrimitiveOps + ?Sized>(target: &mut T, dot: StatusDot) -> Result<(), T::Error> {
     if let Some(halo) = dot.halo {
-        target.fill_circle(FillCircle::new(dot.halo_circle(), halo, 1.0))?;
+        target.fill_circle(FillCircle::new(dot.halo_circle(), halo, Alpha::OPAQUE))?;
     }
-    target.fill_circle(FillCircle::new(dot.circle, dot.color, 1.0))
+    target.fill_circle(FillCircle::new(dot.circle, dot.color, Alpha::OPAQUE))
 }
 
 fn default_page_dots<T: DrawIndicatorOps + DrawPrimitiveOps + ?Sized>(target: &mut T, dots: PageDots) -> Result<(), T::Error> {
@@ -184,7 +185,7 @@ fn default_page_dots<T: DrawIndicatorOps + DrawPrimitiveOps + ?Sized>(target: &m
     let lit = dots.index_clamped();
     for i in 0..dots.count {
         let color = if Some(i) == lit { dots.color } else { dots.track };
-        target.fill_circle(FillCircle::new(Circle::new(dots.dot_center(i), radius), color, 1.0))?;
+        target.fill_circle(FillCircle::new(Circle::new(dots.dot_center(i), radius), color, Alpha::OPAQUE))?;
     }
     Ok(())
 }
@@ -193,7 +194,7 @@ fn default_badge<T: DrawIndicatorOps + DrawPrimitiveOps + DrawTextOps + ?Sized>(
     if badge.circle.radius <= 0.0 {
         return Ok(());
     }
-    target.fill_circle(FillCircle::new(badge.circle, badge.color, 1.0))?;
+    target.fill_circle(FillCircle::new(badge.circle, badge.color, Alpha::OPAQUE))?;
     if !badge.label.is_empty() {
         let font_size = badge.font_size();
         let pen = centered_pen(badge.circle.center, badge.label, badge.font, font_size.as_raw());
@@ -207,9 +208,9 @@ fn default_sparkline<T: DrawIndicatorOps + DrawPrimitiveOps + ?Sized>(target: &m
         return Ok(());
     }
     if let Some(fill) = sparkline.fill {
-        target.fill_polygon(FillPolygon::new(sparkline.fill_polygon(), fill, 1.0))?;
+        target.fill_polygon(FillPolygon::new(sparkline.fill_polygon(), fill, Alpha::OPAQUE))?;
     }
-    target.stroke_polyline(StrokePolyline::new(sparkline.polyline(), sparkline.color, sparkline.line_width, 1.0))
+    target.stroke_polyline(StrokePolyline::new(sparkline.polyline(), sparkline.color, sparkline.line_width, Alpha::OPAQUE))
 }
 
 impl<T: DrawIndicatorOps + ?Sized> DrawIndicatorOps for &mut T {
