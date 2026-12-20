@@ -15,6 +15,13 @@ mod segment_gauge;
 mod sparkline;
 mod spinner;
 mod status_dot;
+mod status_tile;
+mod tile_cell;
+mod tile_grid;
+mod tile_icon;
+mod tile_layout;
+mod tile_lines;
+mod tile_text;
 
 pub use badge::Badge;
 pub use gauge::Gauge;
@@ -26,9 +33,30 @@ pub use segment_gauge::SegmentGauge;
 pub use sparkline::Sparkline;
 pub use spinner::Spinner;
 pub use status_dot::StatusDot;
+pub use status_tile::STATUS_TILE_ICON_ANCHOR;
+pub use status_tile::STATUS_TILE_ICON_MAX;
+pub use status_tile::STATUS_TILE_INFO_ANCHOR;
+pub use status_tile::STATUS_TILE_MAIN_ANCHOR;
+pub use status_tile::StatusTile;
+pub use tile_cell::TileCell;
+pub use tile_grid::TILE_GRID_ICON_FILL;
+pub use tile_grid::TILE_GRID_STACK_ICON_ANCHOR;
+pub use tile_grid::TILE_GRID_STACK_ICON_FILL;
+pub use tile_grid::TILE_GRID_STACK_TEXT_ANCHOR;
+pub use tile_grid::TILE_GRID_STACK_TEXT_SCALE;
+pub use tile_grid::TILE_GRID_TEXT_ANCHOR;
+pub use tile_grid::TILE_GRID_TEXT_SCALE;
+pub use tile_grid::TileGrid;
+pub use tile_icon::TileIcon;
+pub use tile_layout::TileLayout;
+pub use tile_lines::TILE_MAX_LINES;
+pub use tile_lines::TileLines;
+pub use tile_text::TileText;
 
+use crate::ops::Codepoint;
 use crate::ops::DrawBackend;
 use crate::ops::DrawPrimitiveOps;
+use crate::ops::DrawTarget;
 use crate::ops::DrawTextOps;
 use crate::ops::FillCircle;
 use crate::ops::FillPolygon;
@@ -38,9 +66,12 @@ use crate::ops::StrokeArc;
 use crate::ops::StrokePolyline;
 use crate::ops::widget::geometry::centered_pen;
 use smearor_commons_color::Alpha;
+use smearor_commons_color::Color;
 use smearor_commons_geometry::Arc;
 use smearor_commons_geometry::Circle;
 use smearor_commons_geometry::Fraction;
+use smearor_commons_geometry::Pixels;
+use smearor_commons_geometry::Vec2;
 
 /// Fraction-based indicator drawing operations: progress bars,
 /// circular gauges and discrete or sweeping value displays. Values
@@ -139,6 +170,26 @@ pub trait DrawIndicatorOps: DrawBackend {
     {
         default_sparkline(self, sparkline)
     }
+
+    /// Draw `tile`: the status-button composition — an icon slot over
+    /// a main line over an info line, each optional, anchored as
+    /// fractions of `tile.bounds`.
+    fn draw_status_tile(&mut self, tile: StatusTile<'_>) -> Result<(), Self::Error>
+    where
+        Self: DrawTarget,
+    {
+        default_status_tile(self, tile)
+    }
+
+    /// Draw `tile_grid`: `tile_grid.bounds` partitioned by its
+    /// [`smearor_commons_geometry::Grid`], each cell rendering its
+    /// [`TileCell`] content.
+    fn draw_tile_grid(&mut self, tile_grid: TileGrid<'_>) -> Result<(), Self::Error>
+    where
+        Self: DrawTarget,
+    {
+        default_tile_grid(self, tile_grid)
+    }
 }
 
 fn default_segment_gauge<T: DrawIndicatorOps + DrawPrimitiveOps + ?Sized>(target: &mut T, gauge: SegmentGauge) -> Result<(), T::Error> {
@@ -213,6 +264,91 @@ fn default_sparkline<T: DrawIndicatorOps + DrawPrimitiveOps + ?Sized>(target: &m
     target.stroke_polyline(StrokePolyline::new(sparkline.polyline(), sparkline.color, sparkline.line_width, Alpha::OPAQUE))
 }
 
+fn default_status_tile<T: DrawTarget + ?Sized>(target: &mut T, tile: StatusTile<'_>) -> Result<(), T::Error> {
+    if tile.bounds.is_degenerate() {
+        return Ok(());
+    }
+    if let Some(icon) = tile.icon {
+        match icon.font {
+            Some(font) => {
+                let center = Vec2::<Pixels, f32>::new(
+                    (tile.bounds.min.x + tile.bounds.size.x * 0.5) as f32,
+                    (tile.bounds.min.y + tile.bounds.size.y * tile.icon_anchor().0) as f32,
+                );
+                let color: Color<u8> = icon.color.map(|c| c.into()).unwrap_or_else(|| target.default_text_color(tile.is_active));
+                target.draw_codepoint(Codepoint::new(font, icon.codepoint, center, tile.icon_size(), color))?;
+            }
+            None => target.draw_icon_placeholder(tile.is_active, icon.color)?,
+        }
+    }
+    for (index, line) in tile.lines.iter().enumerate() {
+        if line.text.is_empty() {
+            continue;
+        }
+        let baseline = (tile.bounds.min.y + tile.bounds.size.y * tile.line_anchor(index).0) as f32;
+        target.draw_text_centered(line.font, line.text, Pixels::new(baseline), tile.line_size(index), line.color)?;
+    }
+    Ok(())
+}
+
+fn default_tile_grid<T: DrawTarget + ?Sized>(target: &mut T, tile_grid: TileGrid<'_>) -> Result<(), T::Error> {
+    if tile_grid.bounds.is_degenerate() {
+        return Ok(());
+    }
+    for (index, cell) in tile_grid.cells.iter().enumerate() {
+        let Some(rect) = tile_grid.cell_rect(index as u32) else { break };
+        let (w, h) = (rect.size.x as f32, rect.size.y as f32);
+        let cell_x = |anchor: f64| (rect.min.x + rect.size.x * anchor) as f32;
+        let cell_y = |anchor: f64| (rect.min.y + rect.size.y * anchor) as f32;
+        match cell {
+            TileCell::Empty => {}
+            TileCell::Icon(icon) => {
+                let center = Vec2::<Pixels, f32>::new(cell_x(0.5), cell_y(icon.anchor.map(|a| a.0 as f32).unwrap_or(0.5) as f64));
+                draw_cell_icon(target, *icon, center, Pixels::new(w.min(h) * TILE_GRID_ICON_FILL), tile_grid.is_active)?;
+            }
+            TileCell::Text(line) => {
+                if line.text.is_empty() {
+                    continue;
+                }
+                let baseline = cell_y(line.anchor.map(|a| a.0).unwrap_or(TILE_GRID_TEXT_ANCHOR.0));
+                let size = line.size.unwrap_or_else(|| TILE_GRID_TEXT_SCALE.resolve(Pixels::new(h)));
+                target.draw_text_centered(line.font, line.text, Pixels::new(baseline), size, line.color)?;
+            }
+            TileCell::Stack { icon, text } => {
+                let center = Vec2::<Pixels, f32>::new(cell_x(0.5), cell_y(icon.anchor.map(|a| a.0).unwrap_or(TILE_GRID_STACK_ICON_ANCHOR.0)));
+                draw_cell_icon(target, *icon, center, Pixels::new(w.min(h) * TILE_GRID_STACK_ICON_FILL), tile_grid.is_active)?;
+                if !text.text.is_empty() {
+                    let baseline = cell_y(text.anchor.map(|a| a.0).unwrap_or(TILE_GRID_STACK_TEXT_ANCHOR.0));
+                    let size = text.size.unwrap_or_else(|| TILE_GRID_STACK_TEXT_SCALE.resolve(Pixels::new(h)));
+                    target.draw_text_centered(text.font, text.text, Pixels::new(baseline), size, text.color)?;
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+/// An icon slot inside a grid cell: the font glyph via
+/// [`DrawIconOps::draw_codepoint`], or a small centered disc as the
+/// cell-local placeholder when no font is attached.
+fn draw_cell_icon<T: DrawTarget + ?Sized>(
+    target: &mut T,
+    icon: TileIcon,
+    center: Vec2<Pixels, f32>,
+    size: Pixels<f32>,
+    is_active: bool,
+) -> Result<(), T::Error> {
+    let color: Color<u8> = icon.color.map(|c| c.into()).unwrap_or_else(|| target.default_text_color(is_active));
+    match icon.font {
+        Some(font) => target.draw_codepoint(Codepoint::new(font, icon.codepoint, center, icon.size.unwrap_or(size), color)),
+        None => target.fill_circle(FillCircle::new(
+            Circle::new(Vec2::<Pixels>::new(center.x.into(), center.y.into()), f64::from(size.0) / 2.0),
+            color,
+            Alpha::OPAQUE,
+        )),
+    }
+}
+
 impl<T: DrawIndicatorOps + ?Sized> DrawIndicatorOps for &mut T {
     fn draw_progress_bar(&mut self, bar: ProgressBar) -> Result<(), Self::Error> {
         (**self).draw_progress_bar(bar)
@@ -270,6 +406,20 @@ impl<T: DrawIndicatorOps + ?Sized> DrawIndicatorOps for &mut T {
     {
         default_sparkline(self, sparkline)
     }
+
+    fn draw_status_tile(&mut self, tile: StatusTile<'_>) -> Result<(), Self::Error>
+    where
+        Self: DrawTarget,
+    {
+        default_status_tile(self, tile)
+    }
+
+    fn draw_tile_grid(&mut self, tile_grid: TileGrid<'_>) -> Result<(), Self::Error>
+    where
+        Self: DrawTarget,
+    {
+        default_tile_grid(self, tile_grid)
+    }
 }
 
 #[cfg(test)]
@@ -282,6 +432,7 @@ mod tests {
     use smearor_commons_geometry::Annulus;
     use smearor_commons_geometry::Arc;
     use smearor_commons_geometry::Circle;
+    use smearor_commons_geometry::Grid;
     use smearor_commons_geometry::Pixels;
     use smearor_commons_geometry::Rect;
     use smearor_commons_geometry::RotationRad;
@@ -366,6 +517,37 @@ mod tests {
     }
 
     #[test]
+    fn draw_tile_grid_renders_cell_contents() {
+        let mut buffer = buffer();
+        let bounds = Rect::new(Vec2::<Pixels>::new(0.0, 0.0), Vec2::<Pixels>::new(160.0, 120.0));
+        let cells = [
+            TileCell::Text(TileText::new("a", accent())),
+            TileCell::Stack {
+                icon: TileIcon::new('x'),
+                text: TileText::new("b", accent()),
+            },
+            TileCell::Empty,
+            TileCell::Icon(TileIcon::new('y')),
+        ];
+        let tile_grid = TileGrid::new(bounds, Grid::new(2, 2)).with_cells(&cells).with_active(true);
+        buffer.draw_tile_grid(tile_grid).unwrap();
+        assert!(painted(&buffer) > 0);
+        // Cell rects partition the bounds — adjacent edges coincide.
+        assert_eq!(tile_grid.cell_rect(0).unwrap(), Rect::new(Vec2::<Pixels>::new(0.0, 0.0), Vec2::<Pixels>::new(80.0, 60.0)));
+        assert!(tile_grid.cell_rect(4).is_none());
+    }
+
+    #[test]
+    fn draw_tile_grid_empty_cells_still_paint_nothing() {
+        let mut buffer = buffer();
+        let bounds = Rect::new(Vec2::<Pixels>::new(0.0, 0.0), Vec2::<Pixels>::new(160.0, 120.0));
+        buffer
+            .draw_tile_grid(TileGrid::new(bounds, Grid::new(2, 2)).with_cells(&[TileCell::Empty]))
+            .unwrap();
+        assert_eq!(painted(&buffer), 0);
+    }
+
+    #[test]
     fn draw_page_dots_lits_index_dot() {
         let mut buffer = buffer();
         buffer
@@ -419,5 +601,24 @@ mod tests {
             .draw_status_dot(StatusDot::new(Circle::new(Vec2::<Pixels>::new(80.0, 60.0), 8.0), accent()).with_halo(accent().fade(0.3)))
             .unwrap();
         assert!(painted(&buffer) > 0);
+    }
+
+    #[test]
+    fn draw_status_tile_renders_main_line_without_font() {
+        let mut buffer = buffer();
+        let tile = StatusTile::new(Rect::new(Vec2::<Pixels>::new(0.0, 0.0), Vec2::<Pixels>::new(160.0, 120.0)))
+            .with_line(TileText::new("42%", accent()))
+            .with_line(TileText::new("label", accent()).with_anchor(Fraction::HALF));
+        buffer.draw_status_tile(tile).unwrap();
+        assert!(painted(&buffer) > 0);
+    }
+
+    #[test]
+    fn draw_status_tile_empty_is_noop() {
+        let mut buffer = buffer();
+        buffer
+            .draw_status_tile(StatusTile::new(Rect::new(Vec2::<Pixels>::new(0.0, 0.0), Vec2::<Pixels>::new(160.0, 120.0))))
+            .unwrap();
+        assert_eq!(painted(&buffer), 0);
     }
 }

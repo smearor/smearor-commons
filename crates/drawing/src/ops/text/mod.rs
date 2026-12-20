@@ -1,5 +1,10 @@
 //! The [`DrawTextOps`] capability trait.
 
+mod font_scale;
+
+pub use font_scale::FontScale;
+pub use font_scale::ScaleScalar;
+
 use crate::ops::DrawBackend;
 use ab_glyph::FontVec;
 use smearor_commons_color::Color;
