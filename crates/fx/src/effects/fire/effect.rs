@@ -4,7 +4,6 @@ use super::ramp::DEFAULT_RAMP;
 use super::ramp::fire_ramp;
 use crate::FxContext;
 use crate::FxError;
-use crate::ParamKind;
 use crate::ParamSpec;
 use crate::ParamValue;
 use crate::WindowEffect;
@@ -17,6 +16,7 @@ use smearor_commons_color::Palette;
 use smearor_commons_geometry::Factor;
 use smearor_commons_geometry::Interval;
 use smearor_commons_geometry::ScaleFactor;
+use smearor_commons_geometry::Step;
 use smearor_commons_geometry::Vec2;
 use smearor_commons_geometry::Vec3;
 use smearor_commons_noise::Field;
@@ -123,69 +123,17 @@ impl Default for Fire {
 }
 
 const PARAMS: &[ParamSpec] = &[
-    ParamSpec {
-        key: "scale",
-        label: "Scale",
-        kind: ParamKind::Float {
-            range: Interval::new(0.1, 10.0),
-            step: 0.1,
-            default: 1.0,
-        },
-    },
-    ParamSpec {
-        key: "movement_speed",
-        label: "Movement Speed",
-        kind: ParamKind::Float {
-            range: Interval::new(-2.0, 2.0),
-            step: 0.1,
-            default: 0.5,
-        },
-    },
-    ParamSpec {
-        key: "random_color",
-        label: "Random Color",
-        kind: ParamKind::Toggle { default: false },
-    },
-    ParamSpec {
-        key: "noise_3d",
-        label: "3D Noise",
-        kind: ParamKind::Toggle { default: false },
-    },
-    ParamSpec {
-        key: "closing_bottom_to_top",
-        label: "Closing Bottom To Top",
-        kind: ParamKind::Toggle { default: false },
-    },
-    ParamSpec {
-        key: "opening_bottom_to_top",
-        label: "Opening Bottom To Top",
-        kind: ParamKind::Toggle { default: false },
-    },
-    ParamSpec {
-        key: "colors.ember",
-        label: "Ember",
-        kind: ParamKind::Color { default: DEFAULT_RAMP[0].1 },
-    },
-    ParamSpec {
-        key: "colors.red",
-        label: "Red",
-        kind: ParamKind::Color { default: DEFAULT_RAMP[1].1 },
-    },
-    ParamSpec {
-        key: "colors.orange",
-        label: "Orange",
-        kind: ParamKind::Color { default: DEFAULT_RAMP[2].1 },
-    },
-    ParamSpec {
-        key: "colors.yellow",
-        label: "Yellow",
-        kind: ParamKind::Color { default: DEFAULT_RAMP[3].1 },
-    },
-    ParamSpec {
-        key: "colors.white",
-        label: "White",
-        kind: ParamKind::Color { default: DEFAULT_RAMP[4].1 },
-    },
+    ParamSpec::float("scale", "Scale", Interval::new(0.1, 10.0), Step::new(0.1), 1.0),
+    ParamSpec::float("movement_speed", "Movement Speed", Interval::new(-2.0, 2.0), Step::new(0.1), 0.5),
+    ParamSpec::toggle("random_color", "Random Color", false),
+    ParamSpec::toggle("noise_3d", "3D Noise", false),
+    ParamSpec::toggle("closing_bottom_to_top", "Closing Bottom To Top", false),
+    ParamSpec::toggle("opening_bottom_to_top", "Opening Bottom To Top", false),
+    ParamSpec::color("colors.ember", "Ember", DEFAULT_RAMP[0].1),
+    ParamSpec::color("colors.red", "Red", DEFAULT_RAMP[1].1),
+    ParamSpec::color("colors.orange", "Orange", DEFAULT_RAMP[2].1),
+    ParamSpec::color("colors.yellow", "Yellow", DEFAULT_RAMP[3].1),
+    ParamSpec::color("colors.white", "White", DEFAULT_RAMP[4].1),
 ];
 
 impl WindowEffect for Fire {

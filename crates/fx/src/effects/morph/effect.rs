@@ -3,7 +3,6 @@ use crate::FxError;
 use crate::Layer;
 use crate::Layers;
 use crate::MorphStyle;
-use crate::ParamKind;
 use crate::ParamSpec;
 use crate::ParamValue;
 use crate::Phase;
@@ -18,6 +17,7 @@ use smearor_commons_color::Color;
 use smearor_commons_geometry::Factor;
 use smearor_commons_geometry::Interval;
 use smearor_commons_geometry::Pixels;
+use smearor_commons_geometry::Step;
 use smearor_commons_geometry::Vec2;
 use smearor_commons_noise::Field;
 use smearor_commons_noise::Hash;
@@ -177,23 +177,8 @@ fn melt_dir(view: BufferView<'_, Rgba>, uv: Vec2<()>, texel: Vec2<()>, surface: 
 
 /// The morph's per-frame geometry shared by all styles.
 const PARAMS: &[ParamSpec] = &[
-    ParamSpec {
-        key: "style",
-        label: "Style",
-        kind: ParamKind::Int {
-            range: Interval::new(0, 2),
-            default: 0,
-        },
-    },
-    ParamSpec {
-        key: "strength",
-        label: "Strength",
-        kind: ParamKind::Float {
-            range: Interval::new(0.0, 3.0),
-            step: 0.05,
-            default: 1.0,
-        },
-    },
+    ParamSpec::int("style", "Style", Interval::new(0, 2), 0),
+    ParamSpec::float("strength", "Strength", Interval::new(0.0, 3.0), Step::new(0.05), 1.0),
 ];
 impl WindowEffect for Morph {
     fn nick(&self) -> &'static str {

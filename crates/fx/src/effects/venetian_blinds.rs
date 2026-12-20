@@ -1,6 +1,5 @@
 use crate::FxContext;
 use crate::FxError;
-use crate::ParamKind;
 use crate::ParamSpec;
 use crate::ParamValue;
 use crate::SlatCount;
@@ -14,6 +13,7 @@ use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Fraction;
 use smearor_commons_geometry::Interval;
+use smearor_commons_geometry::Step;
 use smearor_commons_geometry::Vec2;
 
 /// Horizontal slats turn shut like a venetian blind - or fold up to
@@ -130,33 +130,10 @@ fn slat_color(window: BufferView<'_, Rgba>, x: f64, slats: f64, index: f64, loca
 }
 
 const PARAMS: &[ParamSpec] = &[
-    ParamSpec {
-        key: "slats",
-        label: "Slats",
-        kind: ParamKind::Int {
-            range: Interval::new(1, 15),
-            default: 9,
-        },
-    },
-    ParamSpec {
-        key: "delay",
-        label: "Delay",
-        kind: ParamKind::Float {
-            range: Interval::new(0.0, 1.0),
-            step: 0.05,
-            default: 0.4,
-        },
-    },
-    ParamSpec {
-        key: "perspective",
-        label: "Perspective",
-        kind: ParamKind::Toggle { default: false },
-    },
-    ParamSpec {
-        key: "pull_up",
-        label: "Pull Up",
-        kind: ParamKind::Toggle { default: false },
-    },
+    ParamSpec::int("slats", "Slats", Interval::new(1, 15), 9),
+    ParamSpec::float("delay", "Delay", Interval::new(0.0, 1.0), Step::new(0.05), 0.4),
+    ParamSpec::toggle("perspective", "Perspective", false),
+    ParamSpec::toggle("pull_up", "Pull Up", false),
 ];
 
 impl WindowEffect for VenetianBlinds {

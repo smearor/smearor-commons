@@ -1,6 +1,5 @@
 use crate::FxContext;
 use crate::FxError;
-use crate::ParamKind;
 use crate::ParamSpec;
 use crate::ParamValue;
 use crate::SpokeCount;
@@ -11,6 +10,7 @@ use smearor_commons_buffer::BufferViewMut;
 use smearor_commons_buffer::Rgba;
 use smearor_commons_geometry::Interval;
 use smearor_commons_geometry::Pixels;
+use smearor_commons_geometry::Step;
 use smearor_commons_geometry::Vec2;
 use std::f64::consts::PI;
 
@@ -54,23 +54,8 @@ impl Default for PixelWheel {
 }
 
 const PARAMS: &[ParamSpec] = &[
-    ParamSpec {
-        key: "spoke_count",
-        label: "Spoke Count",
-        kind: ParamKind::Int {
-            range: Interval::new(1, 64),
-            default: 12,
-        },
-    },
-    ParamSpec {
-        key: "pixel_size",
-        label: "Pixel Size",
-        kind: ParamKind::Float {
-            range: Interval::new(1.0, 64.0),
-            step: 1.0,
-            default: 10.0,
-        },
-    },
+    ParamSpec::int("spoke_count", "Spoke Count", Interval::new(1, 64), 12),
+    ParamSpec::float("pixel_size", "Pixel Size", Interval::new(1.0, 64.0), Step::new(1.0), 10.0),
 ];
 
 impl WindowEffect for PixelWheel {

@@ -1,6 +1,5 @@
 use crate::FxContext;
 use crate::FxError;
-use crate::ParamKind;
 use crate::ParamSpec;
 use crate::ParamValue;
 use crate::WindowEffect;
@@ -11,6 +10,7 @@ use smearor_commons_buffer::Rgba;
 use smearor_commons_geometry::Factor;
 use smearor_commons_geometry::Interval;
 use smearor_commons_geometry::Pixels;
+use smearor_commons_geometry::Step;
 use smearor_commons_geometry::Vec2;
 use smearor_commons_noise::Field;
 use smearor_commons_noise::Simplex2DFractal;
@@ -67,32 +67,9 @@ impl Default for Doom {
 }
 
 const PARAMS: &[ParamSpec] = &[
-    ParamSpec {
-        key: "horizontal_scale",
-        label: "Horizontal Scale",
-        kind: ParamKind::Float {
-            range: Interval::new(0.1, 50.0),
-            step: 1.0,
-            default: 10.0,
-        },
-    },
-    ParamSpec {
-        key: "vertical_scale",
-        label: "Vertical Scale",
-        kind: ParamKind::Float {
-            range: Interval::new(0.1, 50.0),
-            step: 1.0,
-            default: 10.0,
-        },
-    },
-    ParamSpec {
-        key: "pixel_size",
-        label: "Pixel Size",
-        kind: ParamKind::Int {
-            range: Interval::new(1, 50),
-            default: 10,
-        },
-    },
+    ParamSpec::float("horizontal_scale", "Horizontal Scale", Interval::new(0.1, 50.0), Step::new(1.0), 10.0),
+    ParamSpec::float("vertical_scale", "Vertical Scale", Interval::new(0.1, 50.0), Step::new(1.0), 10.0),
+    ParamSpec::int("pixel_size", "Pixel Size", Interval::new(1, 50), 10),
 ];
 
 impl WindowEffect for Doom {

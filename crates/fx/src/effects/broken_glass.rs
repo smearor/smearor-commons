@@ -1,6 +1,5 @@
 use crate::FxContext;
 use crate::FxError;
-use crate::ParamKind;
 use crate::ParamSpec;
 use crate::ParamValue;
 use crate::WindowEffect;
@@ -11,6 +10,7 @@ use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Factor;
 use smearor_commons_geometry::Interval;
+use smearor_commons_geometry::Step;
 use smearor_commons_geometry::Vec2;
 use smearor_commons_noise::Hash;
 
@@ -70,38 +70,10 @@ impl Default for BrokenGlass {
 }
 
 const PARAMS: &[ParamSpec] = &[
-    ParamSpec {
-        key: "scale",
-        label: "Scale",
-        kind: ParamKind::Float {
-            range: Interval::new(0.1, 5.0),
-            step: 0.1,
-            default: 1.0,
-        },
-    },
-    ParamSpec {
-        key: "gravity",
-        label: "Gravity",
-        kind: ParamKind::Float {
-            range: Interval::new(-5.0, 5.0),
-            step: 0.1,
-            default: -1.0,
-        },
-    },
-    ParamSpec {
-        key: "blow_force",
-        label: "Blow Force",
-        kind: ParamKind::Float {
-            range: Interval::new(0.0, 2.0),
-            step: 0.1,
-            default: 0.5,
-        },
-    },
-    ParamSpec {
-        key: "use_pointer",
-        label: "Use Pointer",
-        kind: ParamKind::Toggle { default: false },
-    },
+    ParamSpec::float("scale", "Scale", Interval::new(0.1, 5.0), Step::new(0.1), 1.0),
+    ParamSpec::float("gravity", "Gravity", Interval::new(-5.0, 5.0), Step::new(0.1), -1.0),
+    ParamSpec::float("blow_force", "Blow Force", Interval::new(0.0, 2.0), Step::new(0.1), 0.5),
+    ParamSpec::toggle("use_pointer", "Use Pointer", false),
 ];
 
 const SHARD_LAYERS: usize = 5;

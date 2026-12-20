@@ -2,7 +2,6 @@ use crate::FxContext;
 use crate::FxError;
 use crate::Layer;
 use crate::Layers;
-use crate::ParamKind;
 use crate::ParamSpec;
 use crate::ParamValue;
 use crate::Phase;
@@ -15,6 +14,7 @@ use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Factor;
 use smearor_commons_geometry::Interval;
+use smearor_commons_geometry::Step;
 use smearor_commons_geometry::Vec2;
 
 /// The desktop is a rubber sheet that gets sucked into the screen
@@ -220,42 +220,10 @@ fn read_window(view: BufferView<'_, Rgba>, uv: Vec2<()>) -> Color<f64> {
 }
 
 const PARAMS: &[ParamSpec] = &[
-    ParamSpec {
-        key: "void_size",
-        label: "Void Size",
-        kind: ParamKind::Float {
-            range: Interval::new(0.05, 2.0),
-            step: 0.05,
-            default: 0.65,
-        },
-    },
-    ParamSpec {
-        key: "tunnel_depth",
-        label: "Tunnel Depth",
-        kind: ParamKind::Float {
-            range: Interval::new(0.05, 4.0),
-            step: 0.05,
-            default: 1.0,
-        },
-    },
-    ParamSpec {
-        key: "funnel_size",
-        label: "Funnel Size",
-        kind: ParamKind::Float {
-            range: Interval::new(0.5, 4.0),
-            step: 0.05,
-            default: 1.35,
-        },
-    },
-    ParamSpec {
-        key: "bounce",
-        label: "Bounce",
-        kind: ParamKind::Float {
-            range: Interval::new(0.0, 0.95),
-            step: 0.05,
-            default: 0.5,
-        },
-    },
+    ParamSpec::float("void_size", "Void Size", Interval::new(0.05, 2.0), Step::new(0.05), 0.65),
+    ParamSpec::float("tunnel_depth", "Tunnel Depth", Interval::new(0.05, 4.0), Step::new(0.05), 1.0),
+    ParamSpec::float("funnel_size", "Funnel Size", Interval::new(0.5, 4.0), Step::new(0.05), 1.35),
+    ParamSpec::float("bounce", "Bounce", Interval::new(0.0, 0.95), Step::new(0.05), 0.5),
 ];
 
 impl WindowEffect for Wormhole {

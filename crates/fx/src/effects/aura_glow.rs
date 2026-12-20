@@ -1,7 +1,6 @@
 use crate::CycleSpeed;
 use crate::FxContext;
 use crate::FxError;
-use crate::ParamKind;
 use crate::ParamSpec;
 use crate::ParamValue;
 use crate::WindowEffect;
@@ -16,6 +15,7 @@ use smearor_commons_color::Saturation;
 use smearor_commons_geometry::Fraction;
 use smearor_commons_geometry::Interval;
 use smearor_commons_geometry::Pixels;
+use smearor_commons_geometry::Step;
 use smearor_commons_geometry::Vec2;
 use smearor_commons_noise::Field;
 use smearor_commons_noise::Hash;
@@ -103,65 +103,13 @@ impl Default for AuraGlow {
 }
 
 const PARAMS: &[ParamSpec] = &[
-    ParamSpec {
-        key: "speed",
-        label: "Speed",
-        kind: ParamKind::Float {
-            range: Interval::new(0.0, 10.0),
-            step: 0.1,
-            default: 2.5,
-        },
-    },
-    ParamSpec {
-        key: "random_color",
-        label: "Random Color",
-        kind: ParamKind::Toggle { default: false },
-    },
-    ParamSpec {
-        key: "start_hue",
-        label: "Start Hue",
-        kind: ParamKind::Float {
-            range: Interval::new(0.0, 1.0),
-            step: 0.05,
-            default: 0.0,
-        },
-    },
-    ParamSpec {
-        key: "saturation",
-        label: "Saturation",
-        kind: ParamKind::Float {
-            range: Interval::new(0.0, 1.0),
-            step: 0.05,
-            default: 0.75,
-        },
-    },
-    ParamSpec {
-        key: "edge_size",
-        label: "Edge Size",
-        kind: ParamKind::Float {
-            range: Interval::new(0.0, 1.0),
-            step: 0.05,
-            default: 0.75,
-        },
-    },
-    ParamSpec {
-        key: "edge_hardness",
-        label: "Edge Hardness",
-        kind: ParamKind::Float {
-            range: Interval::new(0.0, 1.0),
-            step: 0.05,
-            default: 0.25,
-        },
-    },
-    ParamSpec {
-        key: "blur",
-        label: "Blur",
-        kind: ParamKind::Float {
-            range: Interval::new(0.0, 50.0),
-            step: 1.0,
-            default: 15.0,
-        },
-    },
+    ParamSpec::float("speed", "Speed", Interval::new(0.0, 10.0), Step::new(0.1), 2.5),
+    ParamSpec::toggle("random_color", "Random Color", false),
+    ParamSpec::float("start_hue", "Start Hue", Interval::new(0.0, 1.0), Step::new(0.05), 0.0),
+    ParamSpec::float("saturation", "Saturation", Interval::new(0.0, 1.0), Step::new(0.05), 0.75),
+    ParamSpec::float("edge_size", "Edge Size", Interval::new(0.0, 1.0), Step::new(0.05), 0.75),
+    ParamSpec::float("edge_hardness", "Edge Hardness", Interval::new(0.0, 1.0), Step::new(0.05), 0.25),
+    ParamSpec::float("blur", "Blur", Interval::new(0.0, 50.0), Step::new(1.0), 15.0),
 ];
 
 impl WindowEffect for AuraGlow {

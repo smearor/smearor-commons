@@ -1,6 +1,5 @@
 use crate::FxContext;
 use crate::FxError;
-use crate::ParamKind;
 use crate::ParamSpec;
 use crate::ParamValue;
 use crate::WindowEffect;
@@ -53,14 +52,7 @@ impl Default for PixelWipe {
 /// Width of the radial transition band - `FADE_WIDTH`.
 const FADE_WIDTH: f64 = 1.0;
 
-const PARAMS: &[ParamSpec] = &[ParamSpec {
-    key: "pixel_size",
-    label: "Pixel Size",
-    kind: ParamKind::Int {
-        range: Interval::new(1, 50),
-        default: 10,
-    },
-}];
+const PARAMS: &[ParamSpec] = &[ParamSpec::int("pixel_size", "Pixel Size", Interval::new(1, 50), 10)];
 
 impl WindowEffect for PixelWipe {
     fn nick(&self) -> &'static str {

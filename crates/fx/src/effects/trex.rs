@@ -1,6 +1,5 @@
 use crate::FxContext;
 use crate::FxError;
-use crate::ParamKind;
 use crate::ParamSpec;
 use crate::ParamValue;
 use crate::ScratchCount;
@@ -13,6 +12,7 @@ use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Factor;
 use smearor_commons_geometry::Interval;
+use smearor_commons_geometry::Step;
 use smearor_commons_geometry::Vec2;
 use smearor_commons_noise::Hash;
 
@@ -75,39 +75,10 @@ impl Default for Trex {
 }
 
 const PARAMS: &[ParamSpec] = &[
-    ParamSpec {
-        key: "color",
-        label: "Scratch Color",
-        kind: ParamKind::Color {
-            default: Trex::default_color(),
-        },
-    },
-    ParamSpec {
-        key: "scale",
-        label: "Scale",
-        kind: ParamKind::Float {
-            range: Interval::new(0.1, 5.0),
-            step: 0.1,
-            default: 1.0,
-        },
-    },
-    ParamSpec {
-        key: "warp",
-        label: "Warp",
-        kind: ParamKind::Float {
-            range: Interval::new(0.0, 1.0),
-            step: 0.05,
-            default: 0.15,
-        },
-    },
-    ParamSpec {
-        key: "count",
-        label: "Claw Count",
-        kind: ParamKind::Int {
-            range: Interval::new(1, 10),
-            default: 5,
-        },
-    },
+    ParamSpec::color("color", "Scratch Color", Trex::default_color()),
+    ParamSpec::float("scale", "Scale", Interval::new(0.1, 5.0), Step::new(0.1), 1.0),
+    ParamSpec::float("warp", "Warp", Interval::new(0.0, 1.0), Step::new(0.05), 0.15),
+    ParamSpec::int("count", "Claw Count", Interval::new(1, 10), 5),
 ];
 
 const FLASH_INTENSITY: f64 = 0.1;

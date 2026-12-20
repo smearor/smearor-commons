@@ -1,7 +1,6 @@
 use crate::BrushSize;
 use crate::FxContext;
 use crate::FxError;
-use crate::ParamKind;
 use crate::ParamSpec;
 use crate::ParamValue;
 use crate::WindowEffect;
@@ -45,14 +44,7 @@ impl Default for PaintBrush {
     }
 }
 
-const PARAMS: &[ParamSpec] = &[ParamSpec {
-    key: "size",
-    label: "Brush Size",
-    kind: ParamKind::Int {
-        range: Interval::new(1, 4),
-        default: 3,
-    },
-}];
+const PARAMS: &[ParamSpec] = &[ParamSpec::int("size", "Brush Size", Interval::new(1, 4), 3)];
 
 const SHADOW_WIDTH: f64 = 0.03;
 const SHADOW_STEPS: usize = 10;

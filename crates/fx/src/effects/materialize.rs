@@ -1,6 +1,5 @@
 use crate::FxContext;
 use crate::FxError;
-use crate::ParamKind;
 use crate::ParamSpec;
 use crate::ParamValue;
 use crate::StepCount;
@@ -13,6 +12,7 @@ use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Fraction;
 use smearor_commons_geometry::Interval;
+use smearor_commons_geometry::Step;
 use smearor_commons_geometry::Vec2;
 
 /// A flat tinted panel grows into the window - like a slow computer
@@ -75,30 +75,9 @@ const FADE_TIME: f64 = 0.15;
 const PANEL_OPACITY: f64 = 0.6;
 
 const PARAMS: &[ParamSpec] = &[
-    ParamSpec {
-        key: "color",
-        label: "Panel Color",
-        kind: ParamKind::Color {
-            default: Materialize::default_color(),
-        },
-    },
-    ParamSpec {
-        key: "start_scale",
-        label: "Start Scale",
-        kind: ParamKind::Float {
-            range: Interval::new(0.0, 1.0),
-            step: 0.05,
-            default: 0.6,
-        },
-    },
-    ParamSpec {
-        key: "steps",
-        label: "Steps",
-        kind: ParamKind::Int {
-            range: Interval::new(0, 10),
-            default: 4,
-        },
-    },
+    ParamSpec::color("color", "Panel Color", Materialize::default_color()),
+    ParamSpec::float("start_scale", "Start Scale", Interval::new(0.0, 1.0), Step::new(0.05), 0.6),
+    ParamSpec::int("steps", "Steps", Interval::new(0, 10), 4),
 ];
 
 impl WindowEffect for Materialize {

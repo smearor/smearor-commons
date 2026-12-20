@@ -2,7 +2,6 @@ use crate::FxContext;
 use crate::FxError;
 use crate::Layer;
 use crate::Layers;
-use crate::ParamKind;
 use crate::ParamSpec;
 use crate::ParamValue;
 use crate::WindowEffect;
@@ -130,50 +129,12 @@ impl Default for AperturePanels {
 }
 
 const PARAMS: &[ParamSpec] = &[
-    ParamSpec {
-        key: "panel_size",
-        label: "Panel Size",
-        kind: ParamKind::Int {
-            range: Interval::new(8, 512),
-            default: 88,
-        },
-    },
-    ParamSpec {
-        key: "wave_shape",
-        label: "Wave Shape",
-        kind: ParamKind::Int {
-            range: Interval::new(0, 5),
-            default: 4,
-        },
-    },
-    ParamSpec {
-        key: "flip_axis",
-        label: "Flip Axis",
-        kind: ParamKind::Int {
-            range: Interval::new(0, 2),
-            default: 0,
-        },
-    },
-    ParamSpec {
-        key: "border_style",
-        label: "Border Style",
-        kind: ParamKind::Int {
-            range: Interval::new(0, 4),
-            default: 4,
-        },
-    },
-    ParamSpec {
-        key: "border_color",
-        label: "Border Color",
-        kind: ParamKind::Color {
-            default: AperturePanels::default_border_color(),
-        },
-    },
-    ParamSpec {
-        key: "easter_egg",
-        label: "Easter Egg",
-        kind: ParamKind::Toggle { default: true },
-    },
+    ParamSpec::int("panel_size", "Panel Size", Interval::new(8, 512), 88),
+    ParamSpec::int("wave_shape", "Wave Shape", Interval::new(0, 5), 4),
+    ParamSpec::int("flip_axis", "Flip Axis", Interval::new(0, 2), 0),
+    ParamSpec::int("border_style", "Border Style", Interval::new(0, 4), 4),
+    ParamSpec::color("border_color", "Border Color", AperturePanels::default_border_color()),
+    ParamSpec::toggle("easter_egg", "Easter Egg", true),
 ];
 
 impl WindowEffect for AperturePanels {

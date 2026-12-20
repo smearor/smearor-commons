@@ -1,6 +1,5 @@
 use crate::FxContext;
 use crate::FxError;
-use crate::ParamKind;
 use crate::ParamSpec;
 use crate::ParamValue;
 use crate::WindowEffect;
@@ -11,6 +10,7 @@ use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Factor;
 use smearor_commons_geometry::Interval;
+use smearor_commons_geometry::Step;
 use smearor_commons_geometry::Vec2;
 use smearor_commons_noise::Field;
 use smearor_commons_noise::Hash;
@@ -60,22 +60,8 @@ impl Default for Snap {
 }
 
 const PARAMS: &[ParamSpec] = &[
-    ParamSpec {
-        key: "scale",
-        label: "Scale",
-        kind: ParamKind::Float {
-            range: Interval::new(0.5, 10.0),
-            step: 0.5,
-            default: 3.0,
-        },
-    },
-    ParamSpec {
-        key: "color",
-        label: "Color",
-        kind: ParamKind::Color {
-            default: Snap::default_color(),
-        },
-    },
+    ParamSpec::float("scale", "Scale", Interval::new(0.5, 10.0), Step::new(0.5), 3.0),
+    ParamSpec::color("color", "Color", Snap::default_color()),
 ];
 
 const DUST_LAYERS: f64 = 4.0;

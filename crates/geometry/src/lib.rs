@@ -101,6 +101,7 @@ pub use quantities::RotationRad;
 pub use quantities::ScaleFactor;
 pub use quantities::SixthTurn;
 pub use quantities::SmoothingAlpha;
+pub use quantities::Step;
 pub use rect::Rect;
 pub use rectangle::Rectangle;
 pub use scanline::Scanline;

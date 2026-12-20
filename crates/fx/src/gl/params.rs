@@ -8,6 +8,7 @@ use crate::ParamSpec;
 use crate::ParamValue;
 use crate::gl::GlError;
 use smearor_commons_geometry::Interval;
+use smearor_commons_geometry::Step;
 
 /// The reset currency: every spec's declared default, in order.
 /// `set_params` on a missing/`null` `params` object restores
@@ -95,23 +96,8 @@ mod tests {
 
     fn specs() -> &'static [ParamSpec] {
         const SPECS: &[ParamSpec] = &[
-            ParamSpec {
-                key: "density",
-                label: "Density",
-                kind: ParamKind::Float {
-                    range: Interval::new(0.0, 1.0),
-                    step: 0.05,
-                    default: 0.5,
-                },
-            },
-            ParamSpec {
-                key: "mode",
-                label: "Mode",
-                kind: ParamKind::Choice {
-                    options: &["a", "b"],
-                    default: 0,
-                },
-            },
+            ParamSpec::float("density", "Density", Interval::new(0.0, 1.0), Step::new(0.05), 0.5),
+            ParamSpec::choice("mode", "Mode", &["a", "b"], 0),
         ];
         SPECS
     }

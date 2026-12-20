@@ -1,6 +1,5 @@
 use crate::FxContext;
 use crate::FxError;
-use crate::ParamKind;
 use crate::ParamSpec;
 use crate::ParamValue;
 use crate::WindowEffect;
@@ -13,6 +12,7 @@ use smearor_commons_color::Color;
 use smearor_commons_geometry::Factor;
 use smearor_commons_geometry::Fraction;
 use smearor_commons_geometry::Interval;
+use smearor_commons_geometry::Step;
 use smearor_commons_geometry::Vec2;
 use smearor_commons_noise::Field;
 use smearor_commons_noise::Simplex2D;
@@ -99,40 +99,10 @@ const PORTAL_CLOSE_TIME: f64 = 0.4;
 const WINDOW_OPEN_TIME: f64 = 0.35;
 
 const PARAMS: &[ParamSpec] = &[
-    ParamSpec {
-        key: "color",
-        label: "Portal Color",
-        kind: ParamKind::Color {
-            default: Portal::default_color(),
-        },
-    },
-    ParamSpec {
-        key: "rotation_speed",
-        label: "Rotation Speed",
-        kind: ParamKind::Float {
-            range: Interval::new(-2.0, 2.0),
-            step: 0.05,
-            default: 0.3,
-        },
-    },
-    ParamSpec {
-        key: "whirling",
-        label: "Whirling",
-        kind: ParamKind::Float {
-            range: Interval::new(0.0, 2.0),
-            step: 0.05,
-            default: 1.0,
-        },
-    },
-    ParamSpec {
-        key: "details",
-        label: "Details",
-        kind: ParamKind::Float {
-            range: Interval::new(1.0, 20.0),
-            step: 0.5,
-            default: 15.0,
-        },
-    },
+    ParamSpec::color("color", "Portal Color", Portal::default_color()),
+    ParamSpec::float("rotation_speed", "Rotation Speed", Interval::new(-2.0, 2.0), Step::new(0.05), 0.3),
+    ParamSpec::float("whirling", "Whirling", Interval::new(0.0, 2.0), Step::new(0.05), 1.0),
+    ParamSpec::float("details", "Details", Interval::new(1.0, 20.0), Step::new(0.5), 15.0),
 ];
 
 impl WindowEffect for Portal {

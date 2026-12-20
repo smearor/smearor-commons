@@ -1,6 +1,5 @@
 use crate::FxContext;
 use crate::FxError;
-use crate::ParamKind;
 use crate::ParamSpec;
 use crate::ParamValue;
 use crate::WindowEffect;
@@ -11,6 +10,7 @@ use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Factor;
 use smearor_commons_geometry::Interval;
+use smearor_commons_geometry::Step;
 use smearor_commons_geometry::Vec2;
 use smearor_commons_noise::Field;
 use smearor_commons_noise::Hash;
@@ -90,36 +90,10 @@ impl Default for Incinerate {
 }
 
 const PARAMS: &[ParamSpec] = &[
-    ParamSpec {
-        key: "scale",
-        label: "Scale",
-        kind: ParamKind::Float {
-            range: Interval::new(0.1, 5.0),
-            step: 0.1,
-            default: 1.0,
-        },
-    },
-    ParamSpec {
-        key: "turbulence",
-        label: "Turbulence",
-        kind: ParamKind::Float {
-            range: Interval::new(0.0, 1.0),
-            step: 0.05,
-            default: 0.3,
-        },
-    },
-    ParamSpec {
-        key: "color",
-        label: "Color",
-        kind: ParamKind::Color {
-            default: Incinerate::default_color(),
-        },
-    },
-    ParamSpec {
-        key: "use_pointer",
-        label: "Use Pointer",
-        kind: ParamKind::Toggle { default: true },
-    },
+    ParamSpec::float("scale", "Scale", Interval::new(0.1, 5.0), Step::new(0.1), 1.0),
+    ParamSpec::float("turbulence", "Turbulence", Interval::new(0.0, 1.0), Step::new(0.05), 0.3),
+    ParamSpec::color("color", "Color", Incinerate::default_color()),
+    ParamSpec::toggle("use_pointer", "Use Pointer", true),
 ];
 
 /// `getFireColor` - tritone through `black -> uColor -> white`,

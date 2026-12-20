@@ -1,7 +1,6 @@
 use super::grid::hex_cell;
 use crate::FxContext;
 use crate::FxError;
-use crate::ParamKind;
 use crate::ParamSpec;
 use crate::ParamValue;
 use crate::WindowEffect;
@@ -12,6 +11,7 @@ use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Factor;
 use smearor_commons_geometry::Interval;
+use smearor_commons_geometry::Step;
 use smearor_commons_geometry::Vec2;
 use smearor_commons_noise::Field;
 use smearor_commons_noise::Simplex2D;
@@ -76,43 +76,11 @@ impl Default for Hexagon {
 }
 
 const PARAMS: &[ParamSpec] = &[
-    ParamSpec {
-        key: "scale",
-        label: "Scale",
-        kind: ParamKind::Float {
-            range: Interval::new(0.1, 10.0),
-            step: 0.1,
-            default: 3.0,
-        },
-    },
-    ParamSpec {
-        key: "line_width",
-        label: "Line Width",
-        kind: ParamKind::Float {
-            range: Interval::new(0.0, 10.0),
-            step: 0.1,
-            default: 2.0,
-        },
-    },
-    ParamSpec {
-        key: "line_color",
-        label: "Line Color",
-        kind: ParamKind::Color {
-            default: Hexagon::default_line_color(),
-        },
-    },
-    ParamSpec {
-        key: "glow_color",
-        label: "Glow Color",
-        kind: ParamKind::Color {
-            default: Hexagon::default_glow_color(),
-        },
-    },
-    ParamSpec {
-        key: "additive_blending",
-        label: "Additive Blending",
-        kind: ParamKind::Toggle { default: true },
-    },
+    ParamSpec::float("scale", "Scale", Interval::new(0.1, 10.0), Step::new(0.1), 3.0),
+    ParamSpec::float("line_width", "Line Width", Interval::new(0.0, 10.0), Step::new(0.1), 2.0),
+    ParamSpec::color("line_color", "Line Color", Hexagon::default_line_color()),
+    ParamSpec::color("glow_color", "Glow Color", Hexagon::default_glow_color()),
+    ParamSpec::toggle("additive_blending", "Additive Blending", true),
 ];
 
 impl WindowEffect for Hexagon {

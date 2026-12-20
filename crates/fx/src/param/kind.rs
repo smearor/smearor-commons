@@ -1,5 +1,6 @@
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Interval;
+use smearor_commons_geometry::Step;
 
 /// The widget/kind of a parameter, carrying the schema default.
 #[derive(Debug, Clone, PartialEq)]
@@ -10,7 +11,7 @@ pub enum ParamKind {
         /// The slider's `[min, max]` value range.
         range: Interval,
         /// Step granularity (drives slider digits).
-        step: f64,
+        step: Step,
         /// The schema default.
         default: f64,
     },

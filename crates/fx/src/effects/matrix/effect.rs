@@ -3,7 +3,6 @@ use super::ProceduralGlyphAtlas;
 use super::rain;
 use crate::FxContext;
 use crate::FxError;
-use crate::ParamKind;
 use crate::ParamSpec;
 use crate::ParamValue;
 use crate::WindowEffect;
@@ -15,6 +14,7 @@ use smearor_commons_color::Color;
 use smearor_commons_geometry::Fraction;
 use smearor_commons_geometry::Interval;
 use smearor_commons_geometry::Pixels;
+use smearor_commons_geometry::Step;
 use smearor_commons_geometry::Vec2;
 use smearor_commons_noise::Hash;
 
@@ -141,46 +141,11 @@ impl Default for Matrix {
 }
 
 const PARAMS: &[ParamSpec] = &[
-    ParamSpec {
-        key: "scale",
-        label: "Scale",
-        kind: ParamKind::Int {
-            range: Interval::new(8, 64),
-            default: 20,
-        },
-    },
-    ParamSpec {
-        key: "randomness",
-        label: "Randomness",
-        kind: ParamKind::Float {
-            range: Interval::new(0.0, 1.0),
-            step: 0.05,
-            default: 1.0,
-        },
-    },
-    ParamSpec {
-        key: "tip_color",
-        label: "Tip Color",
-        kind: ParamKind::Color {
-            default: Matrix::default_tip_color(),
-        },
-    },
-    ParamSpec {
-        key: "trail_color",
-        label: "Trail Color",
-        kind: ParamKind::Color {
-            default: Matrix::default_trail_color(),
-        },
-    },
-    ParamSpec {
-        key: "overshoot",
-        label: "Overshoot",
-        kind: ParamKind::Float {
-            range: Interval::new(0.0, 1.0),
-            step: 0.05,
-            default: 0.25,
-        },
-    },
+    ParamSpec::int("scale", "Scale", Interval::new(8, 64), 20),
+    ParamSpec::float("randomness", "Randomness", Interval::new(0.0, 1.0), Step::new(0.05), 1.0),
+    ParamSpec::color("tip_color", "Tip Color", Matrix::default_tip_color()),
+    ParamSpec::color("trail_color", "Trail Color", Matrix::default_trail_color()),
+    ParamSpec::float("overshoot", "Overshoot", Interval::new(0.0, 1.0), Step::new(0.05), 0.25),
 ];
 
 impl WindowEffect for Matrix {

@@ -1,6 +1,5 @@
 use crate::FxContext;
 use crate::FxError;
-use crate::ParamKind;
 use crate::ParamSpec;
 use crate::ParamValue;
 use crate::WindowEffect;
@@ -12,6 +11,7 @@ use smearor_commons_color::Color;
 use smearor_commons_color::Palette;
 use smearor_commons_geometry::Factor;
 use smearor_commons_geometry::Interval;
+use smearor_commons_geometry::Step;
 use smearor_commons_geometry::Vec2;
 
 use super::color::StarColor;
@@ -134,101 +134,20 @@ impl Default for Mushroom {
 }
 
 const PARAMS: &[ParamSpec] = &[
-    ParamSpec {
-        key: "scale_style",
-        label: "8-bit Scale",
-        kind: ParamKind::Float {
-            range: Interval::new(0.0, 1.0),
-            step: 0.05,
-            default: 1.0,
-        },
-    },
-    ParamSpec {
-        key: "spark_count",
-        label: "Spark Count",
-        kind: ParamKind::Int {
-            range: Interval::new(0, 20),
-            default: 4,
-        },
-    },
-    ParamSpec {
-        key: "spark_color",
-        label: "Spark Color",
-        kind: ParamKind::Color {
-            default: Mushroom::default_spark_color(),
-        },
-    },
-    ParamSpec {
-        key: "spark_rotation",
-        label: "Spark Rotation",
-        kind: ParamKind::Float {
-            range: Interval::new(-2.0, 2.0),
-            step: 0.05,
-            default: 0.3,
-        },
-    },
-    ParamSpec {
-        key: "rays_color",
-        label: "Rays Color",
-        kind: ParamKind::Color {
-            default: Mushroom::default_rays_color(),
-        },
-    },
-    ParamSpec {
-        key: "ring_count",
-        label: "Ring Count",
-        kind: ParamKind::Int {
-            range: Interval::new(0, 10),
-            default: 3,
-        },
-    },
-    ParamSpec {
-        key: "ring_rotation",
-        label: "Ring Rotation",
-        kind: ParamKind::Float {
-            range: Interval::new(-5.0, 5.0),
-            step: 0.05,
-            default: 1.33,
-        },
-    },
-    ParamSpec {
-        key: "star_count",
-        label: "Star Count",
-        kind: ParamKind::Int {
-            range: Interval::new(0, 15),
-            default: 5,
-        },
-    },
-    ParamSpec {
-        key: "star_colors.star-0",
-        label: "Star Color 1",
-        kind: ParamKind::Color { default: DEFAULT_RAMP[0].1 },
-    },
-    ParamSpec {
-        key: "star_colors.star-1",
-        label: "Star Color 2",
-        kind: ParamKind::Color { default: DEFAULT_RAMP[1].1 },
-    },
-    ParamSpec {
-        key: "star_colors.star-2",
-        label: "Star Color 3",
-        kind: ParamKind::Color { default: DEFAULT_RAMP[2].1 },
-    },
-    ParamSpec {
-        key: "star_colors.star-3",
-        label: "Star Color 4",
-        kind: ParamKind::Color { default: DEFAULT_RAMP[3].1 },
-    },
-    ParamSpec {
-        key: "star_colors.star-4",
-        label: "Star Color 5",
-        kind: ParamKind::Color { default: DEFAULT_RAMP[4].1 },
-    },
-    ParamSpec {
-        key: "star_colors.star-5",
-        label: "Star Color 6",
-        kind: ParamKind::Color { default: DEFAULT_RAMP[5].1 },
-    },
+    ParamSpec::float("scale_style", "8-bit Scale", Interval::new(0.0, 1.0), Step::new(0.05), 1.0),
+    ParamSpec::int("spark_count", "Spark Count", Interval::new(0, 20), 4),
+    ParamSpec::color("spark_color", "Spark Color", Mushroom::default_spark_color()),
+    ParamSpec::float("spark_rotation", "Spark Rotation", Interval::new(-2.0, 2.0), Step::new(0.05), 0.3),
+    ParamSpec::color("rays_color", "Rays Color", Mushroom::default_rays_color()),
+    ParamSpec::int("ring_count", "Ring Count", Interval::new(0, 10), 3),
+    ParamSpec::float("ring_rotation", "Ring Rotation", Interval::new(-5.0, 5.0), Step::new(0.05), 1.33),
+    ParamSpec::int("star_count", "Star Count", Interval::new(0, 15), 5),
+    ParamSpec::color("star_colors.star-0", "Star Color 1", DEFAULT_RAMP[0].1),
+    ParamSpec::color("star_colors.star-1", "Star Color 2", DEFAULT_RAMP[1].1),
+    ParamSpec::color("star_colors.star-2", "Star Color 3", DEFAULT_RAMP[2].1),
+    ParamSpec::color("star_colors.star-3", "Star Color 4", DEFAULT_RAMP[3].1),
+    ParamSpec::color("star_colors.star-4", "Star Color 5", DEFAULT_RAMP[4].1),
+    ParamSpec::color("star_colors.star-5", "Star Color 6", DEFAULT_RAMP[5].1),
 ];
 
 impl WindowEffect for Mushroom {

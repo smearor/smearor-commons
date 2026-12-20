@@ -1,6 +1,5 @@
 use crate::FxContext;
 use crate::FxError;
-use crate::ParamKind;
 use crate::ParamSpec;
 use crate::ParamValue;
 use crate::WindowEffect;
@@ -57,11 +56,7 @@ const FF_TIME: f64 = 0.1;
 /// Vertical squash target - `SCALING`.
 const SCALING: f64 = 0.5;
 
-const PARAMS: &[ParamSpec] = &[ParamSpec {
-    key: "color",
-    label: "Effect Color",
-    kind: ParamKind::Color { default: Tv::default_color() },
-}];
+const PARAMS: &[ParamSpec] = &[ParamSpec::color("color", "Effect Color", Tv::default_color())];
 
 impl WindowEffect for Tv {
     fn nick(&self) -> &'static str {

@@ -26,6 +26,7 @@ use smearor_commons_geometry::Fraction;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::Rect;
 use smearor_commons_geometry::Size;
+use smearor_commons_geometry::Step;
 use smearor_commons_geometry::Vec2;
 use std::cell::Cell;
 use std::cell::RefCell;
@@ -183,8 +184,8 @@ pub fn paned_view(canvas: &impl IsA<gtk4::Widget>, controls: &GtkBox) -> gtk4::P
 
 /// The slider's display digits implied by a `step` - `0.01` reads
 /// two decimals, `0.5` one, `1.0` none.
-fn step_digits(step: f64) -> i32 {
-    ((-step.log10()).ceil().max(0.0) as i32).min(6)
+fn step_digits(step: Step) -> i32 {
+    ((-step.as_f64().log10()).ceil().max(0.0) as i32).min(6)
 }
 
 /// One generated parameter row's widget - a `ParamValue` source and
@@ -290,17 +291,17 @@ impl ParamWidgets {
 /// widget mapping of the experimenter grammar.
 pub fn param_row(parent: &GtkBox, spec: &ParamSpec) -> ParamWidget {
     match &spec.kind {
-        ParamKind::Float { min, max, step, default } => {
-            let (_, scale) = slider(parent, spec.label, *min, *max, *default, step_digits(*step));
-            scale.set_increments(*step, *step * 10.0);
+        ParamKind::Float { range, step, default } => {
+            let (_, scale) = slider(parent, spec.label, range.min, range.max, *default, step_digits(*step));
+            scale.set_increments(step.as_f64(), step.as_f64() * 10.0);
             ParamWidget::Float(scale)
         }
-        ParamKind::Int { min, max, default } => {
+        ParamKind::Int { range, default } => {
             let row = GtkBox::new(Orientation::Horizontal, 8);
             let text = Label::new(Some(spec.label));
             text.set_width_chars(11);
             text.set_halign(gtk4::Align::Start);
-            let spin = gtk4::SpinButton::with_range(*min as f64, *max as f64, 1.0);
+            let spin = gtk4::SpinButton::with_range(range.min as f64, range.max as f64, 1.0);
             spin.set_digits(0);
             spin.set_value(*default as f64);
             spin.set_hexpand(true);

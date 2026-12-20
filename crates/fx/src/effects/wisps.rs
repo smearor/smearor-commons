@@ -1,6 +1,5 @@
 use crate::FxContext;
 use crate::FxError;
-use crate::ParamKind;
 use crate::ParamSpec;
 use crate::ParamValue;
 use crate::WindowEffect;
@@ -12,6 +11,7 @@ use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Factor;
 use smearor_commons_geometry::Interval;
+use smearor_commons_geometry::Step;
 use smearor_commons_geometry::Vec2;
 use smearor_commons_noise::Field;
 use smearor_commons_noise::Hash;
@@ -72,36 +72,10 @@ impl Default for Wisps {
 }
 
 const PARAMS: &[ParamSpec] = &[
-    ParamSpec {
-        key: "scale",
-        label: "Scale",
-        kind: ParamKind::Float {
-            range: Interval::new(0.1, 5.0),
-            step: 0.1,
-            default: 1.0,
-        },
-    },
-    ParamSpec {
-        key: "color1",
-        label: "Color 1",
-        kind: ParamKind::Color {
-            default: Wisps::default_color1(),
-        },
-    },
-    ParamSpec {
-        key: "color2",
-        label: "Color 2",
-        kind: ParamKind::Color {
-            default: Wisps::default_color2(),
-        },
-    },
-    ParamSpec {
-        key: "color3",
-        label: "Color 3",
-        kind: ParamKind::Color {
-            default: Wisps::default_color3(),
-        },
-    },
+    ParamSpec::float("scale", "Scale", Interval::new(0.1, 5.0), Step::new(0.1), 1.0),
+    ParamSpec::color("color1", "Color 1", Wisps::default_color1()),
+    ParamSpec::color("color2", "Color 2", Wisps::default_color2()),
+    ParamSpec::color("color3", "Color 3", Wisps::default_color3()),
 ];
 
 /// Wisp grid constants from the shader.

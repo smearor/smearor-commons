@@ -5,6 +5,7 @@ use crate::ParamSpec;
 use crate::gl::Palette;
 use crate::gl::palette::PALETTE_OPTIONS;
 use smearor_commons_geometry::Interval;
+use smearor_commons_geometry::Step;
 use smearor_commons_timing::FrameRate;
 
 /// Which glyph repertoire fills the atlas.
@@ -44,63 +45,13 @@ impl GlyphSet {
 /// defaults in [`MatrixParams`] field order. The default-parity
 /// test guards this against the `Default` impl.
 pub static PARAMS: &[ParamSpec] = &[
-    ParamSpec {
-        key: "glyph_set",
-        label: "Glyph Set",
-        kind: ParamKind::Choice {
-            options: GLYPH_SET_OPTIONS,
-            default: 0,
-        },
-    },
-    ParamSpec {
-        key: "density",
-        label: "Column Density",
-        kind: ParamKind::Float {
-            range: Interval::new(0.1, 5.0),
-            step: 0.1,
-            default: 1.0,
-        },
-    },
-    ParamSpec {
-        key: "speed",
-        label: "Fall Speed",
-        kind: ParamKind::Float {
-            range: Interval::new(0.0, 5.0),
-            step: 0.05,
-            default: 0.25,
-        },
-    },
-    ParamSpec {
-        key: "palette",
-        label: "Palette",
-        kind: ParamKind::Choice {
-            options: PALETTE_OPTIONS,
-            default: 1,
-        },
-    },
-    ParamSpec {
-        key: "max_fps",
-        label: "Max FPS",
-        kind: ParamKind::Float {
-            range: Interval::new(1.0, 240.0),
-            step: 5.0,
-            default: 30.0,
-        },
-    },
-    ParamSpec {
-        key: "font",
-        label: "Font Path",
-        kind: ParamKind::Text { default: "" },
-    },
-    ParamSpec {
-        key: "rows",
-        label: "Rows",
-        kind: ParamKind::Float {
-            range: Interval::new(4.0, 96.0),
-            step: 1.0,
-            default: 24.0,
-        },
-    },
+    ParamSpec::choice("glyph_set", "Glyph Set", GLYPH_SET_OPTIONS, 0),
+    ParamSpec::float("density", "Column Density", Interval::new(0.1, 5.0), Step::new(0.1), 1.0),
+    ParamSpec::float("speed", "Fall Speed", Interval::new(0.0, 5.0), Step::new(0.05), 0.25),
+    ParamSpec::choice("palette", "Palette", PALETTE_OPTIONS, 1),
+    ParamSpec::float("max_fps", "Max FPS", Interval::new(1.0, 240.0), Step::new(5.0), 30.0),
+    ParamSpec::text("font", "Font Path", ""),
+    ParamSpec::float("rows", "Rows", Interval::new(4.0, 96.0), Step::new(1.0), 24.0),
 ];
 
 /// Tunables of [`crate::gl::Matrix`]; keys and defaults live in

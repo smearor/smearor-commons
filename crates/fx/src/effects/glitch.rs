@@ -1,7 +1,6 @@
 use crate::CycleSpeed;
 use crate::FxContext;
 use crate::FxError;
-use crate::ParamKind;
 use crate::ParamSpec;
 use crate::ParamValue;
 use crate::WindowEffect;
@@ -16,6 +15,7 @@ use smearor_commons_geometry::Factor;
 use smearor_commons_geometry::Fraction;
 use smearor_commons_geometry::Interval;
 use smearor_commons_geometry::ScaleFactor;
+use smearor_commons_geometry::Step;
 use smearor_commons_geometry::Vec2;
 use smearor_commons_noise::Field;
 use smearor_commons_noise::Hash;
@@ -153,40 +153,10 @@ impl Default for Glitch {
 }
 
 const PARAMS: &[ParamSpec] = &[
-    ParamSpec {
-        key: "color",
-        label: "Effect Color",
-        kind: ParamKind::Color {
-            default: Glitch::default_color(),
-        },
-    },
-    ParamSpec {
-        key: "scale",
-        label: "Scale",
-        kind: ParamKind::Float {
-            range: Interval::new(0.1, 10.0),
-            step: 0.1,
-            default: 1.0,
-        },
-    },
-    ParamSpec {
-        key: "strength",
-        label: "Strength",
-        kind: ParamKind::Float {
-            range: Interval::new(0.0, 10.0),
-            step: 0.1,
-            default: 2.0,
-        },
-    },
-    ParamSpec {
-        key: "speed",
-        label: "Speed",
-        kind: ParamKind::Float {
-            range: Interval::new(0.0, 10.0),
-            step: 0.1,
-            default: 2.0,
-        },
-    },
+    ParamSpec::color("color", "Effect Color", Glitch::default_color()),
+    ParamSpec::float("scale", "Scale", Interval::new(0.1, 10.0), Step::new(0.1), 1.0),
+    ParamSpec::float("strength", "Strength", Interval::new(0.0, 10.0), Step::new(0.1), 2.0),
+    ParamSpec::float("speed", "Speed", Interval::new(0.0, 10.0), Step::new(0.1), 2.0),
 ];
 
 impl WindowEffect for Glitch {

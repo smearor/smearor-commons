@@ -25,7 +25,6 @@ use crate::BlurQuality;
 use crate::Direction;
 use crate::FxContext;
 use crate::Layers;
-use crate::ParamKind;
 use crate::ParamSpec;
 use crate::ParamValue;
 use crate::WindowEffect;
@@ -78,22 +77,8 @@ impl Focus {
 }
 
 const PARAMS: &[ParamSpec] = &[
-    ParamSpec {
-        key: "blur_amount",
-        label: "Blur Amount",
-        kind: ParamKind::Int {
-            range: Interval::new(0, 100),
-            default: 50,
-        },
-    },
-    ParamSpec {
-        key: "blur_quality",
-        label: "Blur Quality",
-        kind: ParamKind::Int {
-            range: Interval::new(1, 10),
-            default: 3,
-        },
-    },
+    ParamSpec::int("blur_amount", "Blur Amount", Interval::new(0, 100), 50),
+    ParamSpec::int("blur_quality", "Blur Quality", Interval::new(1, 10), 3),
 ];
 
 impl WindowEffect for Focus {

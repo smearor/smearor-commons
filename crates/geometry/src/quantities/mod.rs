@@ -19,6 +19,7 @@ mod rotation_rad;
 mod scale_factor;
 mod sixth_turn;
 mod smoothing_alpha;
+mod step;
 
 pub use aspect_ratio::AspectRatio;
 pub use eighth_turn::EighthTurn;
@@ -32,3 +33,4 @@ pub use rotation_rad::RotationRad;
 pub use scale_factor::ScaleFactor;
 pub use sixth_turn::SixthTurn;
 pub use smoothing_alpha::SmoothingAlpha;
+pub use step::Step;

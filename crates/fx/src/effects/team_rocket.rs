@@ -1,6 +1,5 @@
 use crate::FxContext;
 use crate::FxError;
-use crate::ParamKind;
 use crate::ParamSpec;
 use crate::ParamValue;
 use crate::WindowEffect;
@@ -13,6 +12,7 @@ use smearor_commons_color::Color;
 use smearor_commons_geometry::Factor;
 use smearor_commons_geometry::Fraction;
 use smearor_commons_geometry::Interval;
+use smearor_commons_geometry::Step;
 use smearor_commons_geometry::Vec2;
 use smearor_commons_geometry::Vec3;
 use smearor_commons_noise::Hash;
@@ -82,56 +82,12 @@ impl Default for TeamRocket {
 }
 
 const PARAMS: &[ParamSpec] = &[
-    ParamSpec {
-        key: "animation_split",
-        label: "Animation Split",
-        kind: ParamKind::Float {
-            range: Interval::new(0.0, 1.0),
-            step: 0.05,
-            default: 0.5,
-        },
-    },
-    ParamSpec {
-        key: "horizontal_sparkle_position",
-        label: "Sparkle X",
-        kind: ParamKind::Float {
-            range: Interval::new(-1.0, 1.0),
-            step: 0.05,
-            default: 0.0,
-        },
-    },
-    ParamSpec {
-        key: "vertical_sparkle_position",
-        label: "Sparkle Y",
-        kind: ParamKind::Float {
-            range: Interval::new(-1.0, 1.0),
-            step: 0.05,
-            default: 0.5,
-        },
-    },
-    ParamSpec {
-        key: "sparkle_rot",
-        label: "Sparkle Rotation",
-        kind: ParamKind::Float {
-            range: Interval::new(0.0, 1.0),
-            step: 0.05,
-            default: 0.33,
-        },
-    },
-    ParamSpec {
-        key: "sparkle_size",
-        label: "Sparkle Size",
-        kind: ParamKind::Float {
-            range: Interval::new(0.0, 1.0),
-            step: 0.05,
-            default: 0.75,
-        },
-    },
-    ParamSpec {
-        key: "window_rotation",
-        label: "Window Rotation",
-        kind: ParamKind::Toggle { default: true },
-    },
+    ParamSpec::float("animation_split", "Animation Split", Interval::new(0.0, 1.0), Step::new(0.05), 0.5),
+    ParamSpec::float("horizontal_sparkle_position", "Sparkle X", Interval::new(-1.0, 1.0), Step::new(0.05), 0.0),
+    ParamSpec::float("vertical_sparkle_position", "Sparkle Y", Interval::new(-1.0, 1.0), Step::new(0.05), 0.5),
+    ParamSpec::float("sparkle_rot", "Sparkle Rotation", Interval::new(0.0, 1.0), Step::new(0.05), 0.33),
+    ParamSpec::float("sparkle_size", "Sparkle Size", Interval::new(0.0, 1.0), Step::new(0.05), 0.75),
+    ParamSpec::toggle("window_rotation", "Window Rotation", true),
 ];
 
 const TAU: f64 = std::f64::consts::TAU;

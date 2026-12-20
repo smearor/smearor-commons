@@ -1,6 +1,5 @@
 use crate::FxContext;
 use crate::FxError;
-use crate::ParamKind;
 use crate::ParamSpec;
 use crate::ParamValue;
 use crate::StripCount;
@@ -12,6 +11,7 @@ use smearor_commons_buffer::Rgba;
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Factor;
 use smearor_commons_geometry::Interval;
+use smearor_commons_geometry::Step;
 use smearor_commons_geometry::Vec2;
 use smearor_commons_noise::Field;
 use smearor_commons_noise::Simplex2D;
@@ -82,28 +82,9 @@ const SOFT: f64 = 0.04;
 const ROUGH: f64 = 0.16;
 
 const PARAMS: &[ParamSpec] = &[
-    ParamSpec {
-        key: "strips",
-        label: "Strips",
-        kind: ParamKind::Int {
-            range: Interval::new(1, 100),
-            default: 20,
-        },
-    },
-    ParamSpec {
-        key: "randomness",
-        label: "Randomness",
-        kind: ParamKind::Float {
-            range: Interval::new(0.0, 1.0),
-            step: 0.05,
-            default: 0.7,
-        },
-    },
-    ParamSpec {
-        key: "rough_edges",
-        label: "Rough Edges",
-        kind: ParamKind::Toggle { default: true },
-    },
+    ParamSpec::int("strips", "Strips", Interval::new(1, 100), 20),
+    ParamSpec::float("randomness", "Randomness", Interval::new(0.0, 1.0), Step::new(0.05), 0.7),
+    ParamSpec::toggle("rough_edges", "Rough Edges", true),
 ];
 
 impl WindowEffect for Shredder {

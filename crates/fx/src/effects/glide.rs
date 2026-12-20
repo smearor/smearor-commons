@@ -1,6 +1,5 @@
 use crate::FxContext;
 use crate::FxError;
-use crate::ParamKind;
 use crate::ParamSpec;
 use crate::ParamValue;
 use crate::WindowEffect;
@@ -12,6 +11,7 @@ use smearor_commons_buffer::Rgba;
 use smearor_commons_geometry::Factor;
 use smearor_commons_geometry::Interval;
 use smearor_commons_geometry::ScaleFactor;
+use smearor_commons_geometry::Step;
 use smearor_commons_geometry::Vec2;
 
 /// The window glides away scaled, squished, tilted and vertically
@@ -69,42 +69,10 @@ impl Default for Glide {
 }
 
 const PARAMS: &[ParamSpec] = &[
-    ParamSpec {
-        key: "scale",
-        label: "Scale",
-        kind: ParamKind::Float {
-            range: Interval::new(0.5, 1.5),
-            step: 0.05,
-            default: 0.95,
-        },
-    },
-    ParamSpec {
-        key: "squish",
-        label: "Squish",
-        kind: ParamKind::Float {
-            range: Interval::new(0.0, 1.0),
-            step: 0.05,
-            default: 0.15,
-        },
-    },
-    ParamSpec {
-        key: "tilt",
-        label: "Tilt",
-        kind: ParamKind::Float {
-            range: Interval::new(-2.0, 2.0),
-            step: 0.1,
-            default: -0.3,
-        },
-    },
-    ParamSpec {
-        key: "shift",
-        label: "Shift",
-        kind: ParamKind::Float {
-            range: Interval::new(-1.0, 1.0),
-            step: 0.05,
-            default: -0.05,
-        },
-    },
+    ParamSpec::float("scale", "Scale", Interval::new(0.5, 1.5), Step::new(0.05), 0.95),
+    ParamSpec::float("squish", "Squish", Interval::new(0.0, 1.0), Step::new(0.05), 0.15),
+    ParamSpec::float("tilt", "Tilt", Interval::new(-2.0, 2.0), Step::new(0.1), -0.3),
+    ParamSpec::float("shift", "Shift", Interval::new(-1.0, 1.0), Step::new(0.05), -0.05),
 ];
 
 impl WindowEffect for Glide {

@@ -1,6 +1,5 @@
 use crate::FxContext;
 use crate::FxError;
-use crate::ParamKind;
 use crate::ParamSpec;
 use crate::ParamValue;
 use crate::WindowEffect;
@@ -10,6 +9,7 @@ use smearor_commons_buffer::BufferViewMut;
 use smearor_commons_buffer::Rgba;
 use smearor_commons_geometry::Factor;
 use smearor_commons_geometry::Interval;
+use smearor_commons_geometry::Step;
 use smearor_commons_geometry::Vec2;
 
 /// The window is sucked into a random center point - it shakes,
@@ -74,42 +74,10 @@ const ACTOR_SCALE: f64 = 2.0;
 const PADDING: f64 = ACTOR_SCALE / 2.0 - 0.5;
 
 const PARAMS: &[ParamSpec] = &[
-    ParamSpec {
-        key: "shake",
-        label: "Shake Intensity",
-        kind: ParamKind::Float {
-            range: Interval::new(0.0, 10.0),
-            step: 0.1,
-            default: 3.0,
-        },
-    },
-    ParamSpec {
-        key: "twirl",
-        label: "Twirl Intensity",
-        kind: ParamKind::Float {
-            range: Interval::new(0.0, 10.0),
-            step: 0.1,
-            default: 5.0,
-        },
-    },
-    ParamSpec {
-        key: "suction",
-        label: "Suction Intensity",
-        kind: ParamKind::Float {
-            range: Interval::new(0.0, 5.0),
-            step: 0.05,
-            default: 0.75,
-        },
-    },
-    ParamSpec {
-        key: "randomness",
-        label: "Randomness",
-        kind: ParamKind::Float {
-            range: Interval::new(0.0, 1.0),
-            step: 0.05,
-            default: 0.5,
-        },
-    },
+    ParamSpec::float("shake", "Shake Intensity", Interval::new(0.0, 10.0), Step::new(0.1), 3.0),
+    ParamSpec::float("twirl", "Twirl Intensity", Interval::new(0.0, 10.0), Step::new(0.1), 5.0),
+    ParamSpec::float("suction", "Suction Intensity", Interval::new(0.0, 5.0), Step::new(0.05), 0.75),
+    ParamSpec::float("randomness", "Randomness", Interval::new(0.0, 1.0), Step::new(0.05), 0.5),
 ];
 
 impl WindowEffect for Apparition {
