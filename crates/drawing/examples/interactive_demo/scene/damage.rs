@@ -192,6 +192,18 @@ pub(super) fn damage(prev: &SceneInput, next_secs: Duration, next: &Specs<'_>, d
         mark(prev_s.slider.bounds);
         mark(next.slider.bounds);
     }
+    if prev_s.fader != next.fader {
+        mark(prev_s.fader.bounds);
+        mark(next.fader.bounds);
+    }
+    if prev_s.drawbar != next.drawbar {
+        mark(prev_s.drawbar.bounds);
+        mark(next.drawbar.bounds);
+    }
+    if prev_s.wheel != next.wheel {
+        mark(prev_s.wheel.bounds);
+        mark(next.wheel.bounds);
+    }
     if prev_s.dial != next.dial {
         mark(bleed(prev_s.dial.circle.bounding_box(), prev_s.dial.line_width.as_f64()));
         mark(bleed(next.dial.circle.bounding_box(), next.dial.line_width.as_f64()));
@@ -256,4 +268,44 @@ pub(super) fn damage(prev: &SceneInput, next_secs: Duration, next: &Specs<'_>, d
         mark(progress_strip(next.progress.height.as_f64(), device));
     }
     dirty
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::CANVAS;
+    use crate::model::Demo;
+    use crate::sample_demo;
+    use smearor_commons_geometry::Fraction;
+    use smearor_commons_geometry::ScaleFactor;
+
+    /// Every spec a widget value can change must have a diff check —
+    /// otherwise the raster path leaves stale pixels. Each drag-widget
+    /// field is mutated in turn; its bounds must land inside the
+    /// damage union (couplings like the meter only enlarge it).
+    #[test]
+    fn changing_each_drag_widget_marks_its_region() {
+        let z = ScaleFactor::ONE;
+        let secs = Duration::from_secs_f64(1.0);
+        let prev = SceneInput { demo: sample_demo(), secs, z };
+
+        for (mutate, region) in [
+            (|d: &mut Demo| d.fader = Fraction::new(0.2), |s: &Specs<'_>| s.fader.bounds),
+            (|d: &mut Demo| d.drawbar = Fraction::new(0.1), |s: &Specs<'_>| s.drawbar.bounds),
+            (|d: &mut Demo| d.wheel = Fraction::new(0.9), |s: &Specs<'_>| s.wheel.bounds),
+        ] as [(fn(&mut Demo), fn(&Specs<'_>) -> Rect<Pixels>); 3]
+        {
+            let mut next_demo = sample_demo();
+            mutate(&mut next_demo);
+            let label = next_demo.pages.to_string();
+            let samples = sparkline_samples(secs.as_secs_f64());
+            let next = specs(&next_demo, secs, &label, &samples, z);
+            let dirty = damage(&prev, secs, &next, CANVAS).expect("a value change must damage a region");
+            let target = region(&next);
+            assert!(
+                dirty.min.x <= target.min.x && dirty.min.y <= target.min.y && dirty.max().x >= target.max().x && dirty.max().y >= target.max().y,
+                "{target:?} not covered by damage {dirty:?}"
+            );
+        }
+    }
 }

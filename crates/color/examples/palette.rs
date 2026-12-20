@@ -80,6 +80,7 @@ use smearor_commons_color::LA_MODE;
 use smearor_commons_color::LAND_ART;
 use smearor_commons_color::LATIN_FLAVORS;
 use smearor_commons_color::LEYENDECKER_MAN;
+use smearor_commons_color::Luminance;
 use smearor_commons_color::MAJORELLE_AND_MOROCCO;
 use smearor_commons_color::MEMPHIS_MICHAEL_AND_PHILIPPE;
 use smearor_commons_color::MIAMI_VICE;
