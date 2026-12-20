@@ -156,6 +156,9 @@ fn sample_demo() -> Demo {
     Demo {
         slider: Fraction::new(0.62),
         dial: Fraction::new(0.45),
+        fader: Fraction::new(0.65),
+        drawbar: Fraction::new(0.5),
+        wheel: Fraction::new(0.6),
         toggle: Fraction::new(0.7),
         toggle_on: true,
         checked: Fraction::ONE,

@@ -21,6 +21,7 @@ use smearor_commons_geometry::ScaleFactor;
 
 use crate::input::view_fit;
 use crate::model::CANVAS;
+use crate::model::Hit;
 use crate::scene::scene;
 use crate::ui::pointer::connect_pointer;
 use crate::ui::raster::RasterDraw;
@@ -63,7 +64,7 @@ pub fn build_ui(app: &Application) {
         .build();
     root.append(
         &Label::builder()
-            .label("click the toggle, checkbox, stepper and segments — drag slider and dial")
+            .label("click the toggle, checkbox, stepper and segments — drag slider, dial, fader, drawbar and wheel")
             .css_classes(["dim-label"])
             .halign(Align::Center)
             .build(),
@@ -85,6 +86,9 @@ pub fn build_ui(app: &Application) {
             let mut d = demo.borrow_mut();
             d.toggle = Fraction::new(d.toggle.as_f64() + (f64::from(u8::from(d.toggle_on)) - d.toggle.as_f64()) * 0.18);
             d.checked = Fraction::new(d.checked.as_f64() + (f64::from(u8::from(d.check_on)) - d.checked.as_f64()) * 0.18);
+            if d.pressed != Some(Hit::Wheel) {
+                d.wheel = Fraction::new(d.wheel.as_f64() + (0.5 - d.wheel.as_f64()) * 0.22);
+            }
             drop(d);
             area.queue_draw();
             glib::ControlFlow::Continue

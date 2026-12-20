@@ -26,7 +26,9 @@ use smearor_commons_drawing::StatusDot;
 use smearor_commons_drawing::Stepper;
 use smearor_commons_drawing::StrokeBezier;
 use smearor_commons_drawing::StrokeSectors;
+use smearor_commons_drawing::ThumbShape;
 use smearor_commons_drawing::Toggle;
+use smearor_commons_drawing::Wheel;
 use smearor_commons_drawing::prelude::*;
 use smearor_commons_geometry::Annulus;
 use smearor_commons_geometry::Arc;
@@ -61,6 +63,9 @@ pub struct Specs<'a> {
     pub stepper: Stepper<'a>,
     pub slider: Slider,
     pub dial: Dial,
+    pub fader: Slider,
+    pub drawbar: Slider,
+    pub wheel: Wheel,
     pub scrollbar: ScrollBar,
     pub meter: Meter,
     pub segment_gauge: SegmentGauge,
@@ -146,6 +151,27 @@ pub fn specs<'a>(demo: &Demo, secs: Duration, badge_label: &'a str, samples: &'a
             color(DemoColor::Track),
             px(4.0),
         ),
+        fader: Slider::new(
+            r(700.0, 226.0, 48.0, 84.0),
+            Orientation::Vertical,
+            demo.fader,
+            state_of(Hit::Fader),
+            accent,
+            color(DemoColor::Track),
+        )
+        .with_thumb(ThumbShape::Grip)
+        .with_inverted(true),
+        drawbar: Slider::new(
+            r(760.0, 226.0, 36.0, 84.0),
+            Orientation::Vertical,
+            demo.drawbar,
+            state_of(Hit::Drawbar),
+            accent,
+            color(DemoColor::Track),
+        )
+        .with_thumb(ThumbShape::Grip)
+        .with_notches(9),
+        wheel: Wheel::new(r(812.0, 226.0, 36.0, 84.0), demo.wheel, state_of(Hit::Wheel), accent, color(DemoColor::Track)).with_detent(true),
         scrollbar: ScrollBar::new(
             r(460.0, 175.0, 220.0, 12.0),
             Orientation::Horizontal,
@@ -155,26 +181,24 @@ pub fn specs<'a>(demo: &Demo, secs: Duration, badge_label: &'a str, samples: &'a
             accent,
             color(DemoColor::Track),
         ),
-        meter: Meter::new(
-            r(40.0, 256.0, 180.0, 18.0),
-            Orientation::Horizontal,
-            16,
-            px(2.0),
-            demo.slider,
-            accent,
-            color(DemoColor::Track),
-        ),
+        meter: Meter::new(r(40.0, 256.0, 180.0, 18.0), Orientation::Horizontal, 16, px(2.0), demo.fader, accent, color(DemoColor::Track)),
         segment_gauge: SegmentGauge::new(
             ann(300.0, 264.0, 15.0, 27.0),
             Arc::FULL,
-            14,
+            1 + (demo.drawbar.as_f64() * 8.0).round() as usize,
             RotationRad::new(0.06),
             demo.dial,
             accent,
             color(DemoColor::Track),
         ),
-        spinner: Spinner::new(c(375.0, 264.0, 14.0), RotationRad::new(secs.as_secs_f64() * 2.4), Fraction::new(0.28), accent, px(3.5))
-            .with_track(color(DemoColor::Track)),
+        spinner: Spinner::new(
+            c(375.0, 264.0, 14.0),
+            RotationRad::new(secs.as_secs_f64() * (0.4 + 4.0 * demo.wheel.as_f64())),
+            Fraction::new(0.28),
+            accent,
+            px(3.5),
+        )
+        .with_track(color(DemoColor::Track)),
         status_dot: StatusDot::new(c(445.0, 264.0, 8.0), if demo.status_on { accent } else { color(DemoColor::Track) }),
         page_dots: PageDots::new(r(480.0, 256.0, 90.0, 16.0), PAGES, demo.page(), accent, color(DemoColor::Track)),
         badge: Badge::new(c(615.0, 264.0, 13.0), badge_label, accent, color(DemoColor::OnAccent)),

@@ -40,6 +40,9 @@ impl Ui {
             demo: Rc::new(RefCell::new(Demo {
                 slider: Fraction::new(0.62),
                 dial: Fraction::new(0.45),
+                fader: Fraction::new(0.65),
+                drawbar: Fraction::new(0.375),
+                wheel: Fraction::HALF,
                 toggle: Fraction::ZERO,
                 toggle_on: false,
                 checked: Fraction::ZERO,

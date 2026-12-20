@@ -129,10 +129,16 @@ fn draw_all<T: DrawOps>(t: &mut T, s: Specs<'_>, demo: &Demo, t_secs: f64, z: Sc
     timed(t, "draw_dial", |t| t.draw_dial(s.dial))?;
     timed(t, "draw_scrollbar", |t| t.draw_scrollbar(s.scrollbar))?;
     timed(t, "draw_callout", |t| t.draw_callout(s.callout))?;
+    timed(t, "draw_slider", |t| t.draw_slider(s.fader))?;
+    timed(t, "draw_slider", |t| t.draw_slider(s.drawbar))?;
+    timed(t, "draw_wheel", |t| t.draw_wheel(s.wheel))?;
     timed(t, "tag", |t| tag(t, "slider", pos(180.0, 208.0), z))?;
     timed(t, "tag", |t| tag(t, "dial", pos(395.0, 216.0), z))?;
     timed(t, "tag", |t| tag(t, "scroll bar", pos(570.0, 208.0), z))?;
     timed(t, "tag", |t| tag(t, "callout", pos(770.0, 216.0), z))?;
+    timed(t, "tag", |t| tag(t, "fader", pos(724.0, 322.0), z))?;
+    timed(t, "tag", |t| tag(t, "drawbar", pos(778.0, 322.0), z))?;
+    timed(t, "tag", |t| tag(t, "wheel", pos(830.0, 322.0), z))?;
 
     timed(t, "caption", |t| caption(t, "indicators", pos(40.0, 240.0), z))?;
     timed(t, "draw_meter", |t| t.draw_meter(s.meter))?;

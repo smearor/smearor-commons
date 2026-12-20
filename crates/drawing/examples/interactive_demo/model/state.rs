@@ -20,6 +20,9 @@ pub enum Hit {
     Plus,
     Slider,
     Dial,
+    Fader,
+    Drawbar,
+    Wheel,
 }
 
 /// The live dashboard state — pointer status plus the values the
@@ -30,6 +33,12 @@ pub struct Demo {
     pub slider: Fraction,
     /// Dial value driving the segment gauge.
     pub dial: Fraction,
+    /// Console fader value.
+    pub fader: Fraction,
+    /// Drawbar value — snapped to `0..=8` steps.
+    pub drawbar: Fraction,
+    /// Wheel value — springs back to center when released.
+    pub wheel: Fraction,
     /// Eased toggle position, moving toward `toggle_on`.
     pub toggle: Fraction,
     /// Whether the toggle is switched on — `toggle` eases toward it.

@@ -3,12 +3,14 @@
 
 use gtk4::DrawingArea;
 use smearor_commons_geometry::FitTransform;
+use smearor_commons_geometry::Fraction;
 use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::ScaleFactor;
 use smearor_commons_geometry::Vec2;
 use smearor_commons_geometry::WidgetSizeExt;
 
 use crate::model::CANVAS;
+use crate::model::Demo;
 use crate::model::Hit;
 use crate::scene::Specs;
 
@@ -32,6 +34,15 @@ pub fn hit_at(specs: &Specs<'_>, point: Vec2<Pixels>) -> Option<Hit> {
     if specs.dial.hit(point) {
         return Some(Hit::Dial);
     }
+    if specs.fader.hit(point) {
+        return Some(Hit::Fader);
+    }
+    if specs.drawbar.hit(point) {
+        return Some(Hit::Drawbar);
+    }
+    if specs.wheel.hit(point) {
+        return Some(Hit::Wheel);
+    }
     if specs.button.hit(point) {
         return Some(Hit::Apply);
     }
@@ -51,4 +62,21 @@ pub fn hit_at(specs: &Specs<'_>, point: Vec2<Pixels>) -> Option<Hit> {
         return Some(Hit::Plus);
     }
     None
+}
+
+/// Applies the drag to the pressed widget — the hit spec's own
+/// geometry (`fraction_at`/`value_at`) maps the point back to a
+/// value, so rendering and input agree by construction.
+pub fn apply_drag(demo: &mut Demo, specs: &Specs<'_>, point: Vec2<Pixels>) {
+    match demo.pressed {
+        Some(Hit::Slider) => demo.slider = specs.slider.fraction_at(point).clamped(),
+        Some(Hit::Dial) => demo.dial = specs.dial.value_at(point).clamped(),
+        Some(Hit::Fader) => demo.fader = specs.fader.fraction_at(point).clamped(),
+        Some(Hit::Drawbar) => {
+            let snapped = (specs.drawbar.fraction_at(point).as_f64() * 8.0).round() / 8.0;
+            demo.drawbar = Fraction::new(snapped).clamped();
+        }
+        Some(Hit::Wheel) => demo.wheel = specs.wheel.value_at(point).clamped(),
+        _ => {}
+    }
 }

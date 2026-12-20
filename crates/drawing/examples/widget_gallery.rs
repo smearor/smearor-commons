@@ -40,7 +40,9 @@ use smearor_commons_drawing::Sparkline;
 use smearor_commons_drawing::Spinner;
 use smearor_commons_drawing::StatusDot;
 use smearor_commons_drawing::Stepper;
+use smearor_commons_drawing::ThumbShape;
 use smearor_commons_drawing::Toggle;
+use smearor_commons_drawing::Wheel;
 use smearor_commons_drawing::prelude::*;
 use smearor_commons_geometry::Annulus;
 use smearor_commons_geometry::Arc;
@@ -148,12 +150,60 @@ where
     Ok(())
 }
 
+fn scene_fader<T>(target: &mut T, state: ControlState) -> Result<(), Box<dyn Error>>
+where
+    T: DrawOps,
+    T::Error: Error + 'static,
+{
+    let bounds = Rect::new(Vec2::<Pixels>::new(60.0, 6.0), Vec2::<Pixels>::new(56.0, 44.0));
+    let slider = Slider::new(bounds, Orientation::Vertical, Fraction::new(0.65), state, ACCENT, TRACK)
+        .with_thumb(ThumbShape::Grip)
+        .with_inverted(true);
+    target.draw_slider(slider)?;
+    Ok(())
+}
+
+fn scene_drawbar<T>(target: &mut T, state: ControlState) -> Result<(), Box<dyn Error>>
+where
+    T: DrawOps,
+    T::Error: Error + 'static,
+{
+    let bounds = Rect::new(Vec2::<Pixels>::new(80.0, 6.0), Vec2::<Pixels>::new(40.0, 44.0));
+    let slider = Slider::new(bounds, Orientation::Vertical, Fraction::new(0.5), state, ACCENT, TRACK)
+        .with_thumb(ThumbShape::Grip)
+        .with_notches(9);
+    target.draw_slider(slider)?;
+    Ok(())
+}
+
+fn scene_wheel<T>(target: &mut T, state: ControlState) -> Result<(), Box<dyn Error>>
+where
+    T: DrawOps,
+    T::Error: Error + 'static,
+{
+    let bounds = Rect::new(Vec2::<Pixels>::new(70.0, 4.0), Vec2::<Pixels>::new(36.0, 48.0));
+    target.draw_wheel(Wheel::new(bounds, Fraction::new(0.6), state, ACCENT, TRACK).with_detent(true))?;
+    Ok(())
+}
+
 fn scene_stepper<T>(target: &mut T, state: ControlState) -> Result<(), Box<dyn Error>>
 where
     T: DrawOps,
     T::Error: Error + 'static,
 {
     let mut stepper = Stepper::new(cell_bounds(), 3, state, ACCENT);
+    stepper.font = label_font();
+    target.draw_stepper(stepper)?;
+    Ok(())
+}
+
+fn scene_stepper_vertical<T>(target: &mut T, state: ControlState) -> Result<(), Box<dyn Error>>
+where
+    T: DrawOps,
+    T::Error: Error + 'static,
+{
+    let bounds = Rect::new(Vec2::<Pixels>::new(70.0, 4.0), Vec2::<Pixels>::new(36.0, 48.0));
+    let mut stepper = Stepper::new(bounds, 3, state, ACCENT).with_orientation(Orientation::Vertical);
     stepper.font = label_font();
     target.draw_stepper(stepper)?;
     Ok(())
@@ -291,8 +341,12 @@ where
         ("toggle", scene_toggle),
         ("checkbox", scene_checkbox),
         ("slider", scene_slider),
+        ("fader", scene_fader),
+        ("drawbar", scene_drawbar),
+        ("wheel", scene_wheel),
         ("dial", scene_dial),
         ("stepper", scene_stepper),
+        ("stepper_v", scene_stepper_vertical),
         ("segmented", scene_segmented),
         ("scrollbar", scene_scrollbar),
         ("sector_button", scene_sector_button),
