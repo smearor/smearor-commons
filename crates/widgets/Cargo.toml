@@ -1,0 +1,18 @@
+[package]
+name = "smearor-commons-widgets"
+description = "Touch-first GTK4 control widgets rendering through smearor-commons drawing specs: knobs, faders, drawbars, wheels, toggle groups."
+edition.workspace = true
+rust-version.workspace = true
+version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[dependencies]
+smearor-commons-color = { workspace = true, features = ["gtk4"] }
+smearor-commons-drawing = { workspace = true, features = ["cairo", "gtk4"] }
+smearor-commons-geometry.workspace = true
+cairo-rs.workspace = true
+glib.workspace = true
+gtk4.workspace = true

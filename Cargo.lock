@@ -3725,6 +3725,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "smearor-commons-widgets"
+version = "0.1.0"
+dependencies = [
+ "cairo-rs",
+ "glib",
+ "gtk4",
+ "smearor-commons-color 0.1.0",
+ "smearor-commons-drawing",
+ "smearor-commons-geometry",
+]
+
+[[package]]
 name = "smearor-commons-xdg"
 version = "0.1.0"
 dependencies = [
