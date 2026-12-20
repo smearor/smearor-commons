@@ -27,7 +27,9 @@ mod slider;
 mod state;
 mod stem_side;
 mod stepper;
+mod thumb_shape;
 mod toggle;
+mod wheel;
 
 pub use button::Button;
 pub use button_shape::ButtonShape;
@@ -47,7 +49,9 @@ pub use state::ControlColors;
 pub use state::ControlState;
 pub use stem_side::StemSide;
 pub use stepper::Stepper;
+pub use thumb_shape::ThumbShape;
 pub use toggle::Toggle;
+pub use wheel::Wheel;
 
 use crate::ops::Codepoint;
 use crate::ops::DrawBackend;
@@ -124,6 +128,15 @@ pub trait DrawControlOps: DrawBackend {
         Self: DrawPrimitiveOps,
     {
         default_dial(self, dial)
+    }
+
+    /// Draw `wheel`: rounded body, value-phased grip stripes, the
+    /// accent band at [`Wheel::band_rect`], optional center detent.
+    fn draw_wheel(&mut self, wheel: Wheel) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps,
+    {
+        default_wheel(self, wheel)
     }
 
     /// Draw `sector_button`: filled wedge with stroke ring, label
@@ -282,14 +295,42 @@ fn default_slider<T: DrawControlOps + DrawPrimitiveOps + ?Sized>(target: &mut T,
     };
     target.fill_rect(FillRect::new(Rect::new(min, size), slider.track, Alpha::OPAQUE))?;
     let knob = slider.knob_center();
-    if slider.value.clamped() > Fraction::ZERO {
-        let fill_size = match slider.orientation {
-            Orientation::Horizontal => Vec2::<Pixels>::new((knob.x - slider.bounds.min.x).max(0.0), size.y),
-            Orientation::Vertical => Vec2::<Pixels>::new(size.x, (knob.y - slider.bounds.min.y).max(0.0)),
-        };
-        target.fill_rect(FillRect::new(Rect::new(min, fill_size), colors.stroke, Alpha::OPAQUE))?;
+    let anchor = slider.anchor();
+    let fill = match slider.orientation {
+        Orientation::Horizontal => Rect::new(Vec2::<Pixels>::new(anchor.x.min(knob.x), min.y), Vec2::<Pixels>::new((knob.x - anchor.x).abs(), size.y)),
+        Orientation::Vertical => Rect::new(Vec2::<Pixels>::new(min.x, anchor.y.min(knob.y)), Vec2::<Pixels>::new(size.x, (knob.y - anchor.y).abs())),
+    };
+    if fill.area() > 0.0 {
+        target.fill_rect(FillRect::new(fill, colors.stroke, Alpha::OPAQUE))?;
     }
-    target.fill_circle(FillCircle::new(Circle::new(knob, slider.knob_radius().as_f64()), colors.stroke, Alpha::OPAQUE))?;
+    for center in slider.notch_centers() {
+        let (from, to) = match slider.orientation {
+            Orientation::Horizontal => (Vec2::<Pixels>::new(center.x, min.y - 6.0), Vec2::<Pixels>::new(center.x, min.y - 2.0)),
+            Orientation::Vertical => (Vec2::<Pixels>::new(center.x - 6.0, center.y), Vec2::<Pixels>::new(center.x - 2.0, center.y)),
+        };
+        target.stroke_polyline(StrokePolyline::new(Polyline::new(vec![from, to]), colors.stroke, Pixels::new(1.5f32), Alpha::OPAQUE))?;
+    }
+    match slider.thumb {
+        ThumbShape::Round => {
+            target.fill_circle(FillCircle::new(Circle::new(knob, slider.knob_radius().as_f64()), colors.stroke, Alpha::OPAQUE))?;
+        }
+        ThumbShape::Grip => {
+            let grip = slider.grip_bounds();
+            let radius = Pixels::new((grip.height().min(grip.width()) / 2.0) as f32);
+            target.fill_rect(FillRect::new(grip, colors.stroke, Alpha::OPAQUE).with_corner_radius(radius))?;
+            let groove = match slider.orientation {
+                Orientation::Horizontal => Polyline::new(vec![
+                    Vec2::<Pixels>::new(knob.x, grip.min.y + grip.height() * 0.3),
+                    Vec2::<Pixels>::new(knob.x, grip.min.y + grip.height() * 0.7),
+                ]),
+                Orientation::Vertical => Polyline::new(vec![
+                    Vec2::<Pixels>::new(grip.min.x + grip.width() * 0.3, knob.y),
+                    Vec2::<Pixels>::new(grip.min.x + grip.width() * 0.7, knob.y),
+                ]),
+            };
+            target.stroke_polyline(StrokePolyline::new(groove, colors.ink, Pixels::new(2.5f32), Alpha::new(0.8)))?;
+        }
+    }
     Ok(())
 }
 
@@ -310,6 +351,33 @@ fn default_dial<T: DrawControlOps + DrawPrimitiveOps + ?Sized>(target: &mut T, d
         Vec2::<Pixels>::new(dial.circle.center.x + outer * angle.cos(), dial.circle.center.y + outer * angle.sin()),
     ]);
     target.stroke_polyline(StrokePolyline::new(tick, colors.stroke, dial.line_width, Alpha::OPAQUE))?;
+    Ok(())
+}
+
+fn default_wheel<T: DrawControlOps + DrawPrimitiveOps + ?Sized>(target: &mut T, wheel: Wheel) -> Result<(), T::Error> {
+    if wheel.bounds.is_degenerate() {
+        return Ok(());
+    }
+    let colors = wheel.state.derive(wheel.accent);
+    let radius = wheel.corner_radius();
+    let body = wheel.bounds.rounded_polygon(radius, CORNER_SEGMENTS);
+    target.fill_polygon(FillPolygon::new(body, colors.fill, Alpha::OPAQUE))?;
+    let stripe_width = Pixels::new((wheel.stripe_gap().as_f64() / 3.0).clamp(1.5, 3.0) as f32);
+    for stripe in wheel.stripes() {
+        target.stroke_polyline(StrokePolyline::new(Polyline::new(vec![stripe.from, stripe.to]), wheel.track, stripe_width, Alpha::OPAQUE))?;
+    }
+    let band_radius = Pixels::new((wheel.band_height().as_f64() / 2.0).min(4.0) as f32);
+    target.fill_rect(FillRect::new(wheel.band_rect(), colors.stroke, Alpha::OPAQUE).with_corner_radius(band_radius))?;
+    if wheel.detent {
+        let inset = wheel.bounds.inset(Pixels::new(4.0));
+        let center_y = wheel.bounds.center().y;
+        target.stroke_polyline(StrokePolyline::new(
+            Polyline::new(vec![Vec2::<Pixels>::new(inset.min.x, center_y), Vec2::<Pixels>::new(inset.right(), center_y)]),
+            colors.ink,
+            Pixels::new(1.5f32),
+            Alpha::new(0.35),
+        ))?;
+    }
     Ok(())
 }
 
@@ -384,14 +452,18 @@ fn default_stepper<T: DrawControlOps + DrawPrimitiveOps + DrawTextOps + ?Sized>(
     }
     let colors = stepper.state.derive(stepper.accent);
     target.draw_panel(Panel::new(stepper.bounds, colors.fill).with_border(colors.stroke, Pixels::new(1.5)))?;
-    let glyph_size = Pixels::new((stepper.bounds.height() * 0.5).max(8.0) as f32);
+    let cross = match stepper.orientation {
+        Orientation::Horizontal => stepper.bounds.height(),
+        Orientation::Vertical => stepper.bounds.width(),
+    };
+    let glyph_size = Pixels::new((cross * 0.5).max(8.0) as f32);
     for (sub, glyph) in [(stepper.minus_bounds(), "−"), (stepper.plus_bounds(), "+")] {
         let pen = centered_pen(sub.center(), glyph, stepper.font, glyph_size);
         target.draw_text(stepper.font, pen, glyph, glyph_size, colors.ink)?;
     }
     let label = stepper.label_bounds();
     if !label.is_degenerate() {
-        let font_size = Pixels::new((stepper.bounds.height() * 0.4).max(8.0) as f32);
+        let font_size = Pixels::new((cross * 0.4).max(8.0) as f32);
         let text = stepper.value.to_string();
         let pen = centered_pen(label.center(), &text, stepper.font, font_size);
         target.draw_text(stepper.font, pen, &text, font_size, colors.ink)?;

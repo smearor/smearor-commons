@@ -29,6 +29,7 @@ use crate::ops::SegmentedControl;
 use crate::ops::Slider;
 use crate::ops::Stepper;
 use crate::ops::Toggle;
+use crate::ops::Wheel;
 use ab_glyph::FontVec;
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Arc;
@@ -390,6 +391,15 @@ impl<'a, T: DrawTarget> RenderContext<'a, T> {
     {
         self.target
             .draw_dial(Dial::new(circle, arc, value, self.state, self.accent_color(), self.track_color(), line_width))
+    }
+
+    /// Draws a [`Wheel`] with the configured accent/state/track.
+    pub fn draw_wheel(&mut self, bounds: Rect<Pixels>, value: Fraction, detent: bool) -> Result<(), T::Error>
+    where
+        T: DrawControlOps + DrawPrimitiveOps,
+    {
+        self.target
+            .draw_wheel(Wheel::new(bounds, value, self.state, self.accent_color(), self.track_color()).with_detent(detent))
     }
 
     /// Draws a [`Stepper`] with the configured accent/state/label font.

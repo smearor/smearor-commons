@@ -107,7 +107,9 @@ pub use widget::SegmentedControl;
 pub use widget::Slider;
 pub use widget::StemSide;
 pub use widget::Stepper;
+pub use widget::ThumbShape;
 pub use widget::Toggle;
+pub use widget::Wheel;
 
 /// Umbrella trait bundling all drawing capability traits.
 ///

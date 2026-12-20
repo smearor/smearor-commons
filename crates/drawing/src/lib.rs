@@ -141,7 +141,9 @@ pub use ops::StrokePolyline;
 pub use ops::StrokeRect;
 pub use ops::StrokeSector;
 pub use ops::StrokeSectors;
+pub use ops::ThumbShape;
 pub use ops::Toggle;
+pub use ops::Wheel;
 pub use render_context::RenderContext;
 
 /// Re-exports all drawing capability traits — `use
@@ -196,5 +198,7 @@ pub mod prelude {
     pub use crate::ops::Stepper;
     pub use crate::ops::StrokePolyline;
     pub use crate::ops::StrokeRect;
+    pub use crate::ops::ThumbShape;
     pub use crate::ops::Toggle;
+    pub use crate::ops::Wheel;
 }
