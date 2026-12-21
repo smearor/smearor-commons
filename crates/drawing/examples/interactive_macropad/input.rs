@@ -1,19 +1,17 @@
 //! Pointer routing — canvas-coordinate hit-testing against the pad
-//! grid and the numpad's inner cell grid.
+//! grid and the span group's member keys.
 
 use gtk4::DrawingArea;
 use smearor_commons_geometry::FitTransform;
-use smearor_commons_geometry::Grid;
 use smearor_commons_geometry::Pixels;
-use smearor_commons_geometry::Rect;
 use smearor_commons_geometry::ScaleFactor;
 use smearor_commons_geometry::Vec2;
 use smearor_commons_geometry::WidgetSizeExt;
 
 use crate::layout::CANVAS;
 use crate::layout::KEYS;
+use crate::layout::SPAN_KEYS;
 use crate::layout::key_rect;
-use crate::model::NUMPAD_KEY;
 
 /// The canvas→widget fit for the current zoom — the same transform
 /// `draw_func` renders through, so input and output never diverge.
@@ -27,15 +25,10 @@ pub fn key_at(point: Vec2<Pixels>) -> Option<usize> {
     (0..KEYS).find(|&i| key_rect(i).is_some_and(|r| r.contains(&point)))
 }
 
-/// The inner numpad cell under `point` — `Grid::index` over the
-/// numpad key's own sub-grid, the hit-test counterpart of the
-/// renderer's `Grid::cell`.
-pub fn numpad_cell_at(point: Vec2<Pixels>) -> Option<u32> {
-    let key = key_rect(NUMPAD_KEY)?;
-    let local = Vec2::<Pixels>::new(point.x - key.min.x, point.y - key.min.y);
-    let inner = Grid::new(3, 3);
-    (0..inner.capacity())
-        .filter_map(|i| inner.cell(i))
-        .find(|cell| inner.rect_within(*cell, Rect::new(Vec2::<Pixels>::default(), key.size)).contains(&local))
-        .and_then(|cell| inner.index(cell))
+/// The span member under `point` — the input-side mirror of the head
+/// member's combined render: a pad hit resolves to the member's
+/// `span_index`, which `SpanGrid::cells_of_key` maps onto cells.
+pub fn span_index_at(point: Vec2<Pixels>) -> Option<u32> {
+    let key = key_at(point)?;
+    SPAN_KEYS.iter().position(|&i| i == key).map(|i| i as u32)
 }

@@ -3,6 +3,7 @@
 
 mod grids;
 mod meters;
+mod span;
 mod tiles;
 
 use smearor_commons_buffer::BgraPremultiplied;
@@ -21,6 +22,8 @@ use std::time::Duration;
 
 use crate::layout::KEY;
 use crate::layout::KEYS;
+use crate::layout::SPAN_KEYS;
+use crate::layout::SPAN_SHAPE;
 use crate::layout::key_rect;
 use crate::model::Pad;
 use crate::palette::PadColor;
@@ -35,13 +38,13 @@ const SCENES: [Scene; KEYS] = [
     tiles::tile_2l,
     tiles::mute_toggle,
     tiles::mpris_key,
-    tiles::tile_4l,
-    tiles::clock_key,
+    span::span_member,
+    span::span_member,
     grids::grid_stacks,
     grids::grid_icons,
     grids::grid_mixed,
-    grids::numpad,
-    grids::icongrid,
+    span::span_member,
+    span::span_member,
     meters::gauge_key,
     meters::meter_key,
     meters::badge_key,
@@ -70,15 +73,58 @@ pub fn render_pad(pad_buffer: &mut PixelBuffer<BgraPremultiplied>, pad: &Pad, se
     pad_buffer.fill_background(color(PadColor::SheetBg))?;
     let key_px = (KEY.as_f64() * z.as_f64()) as u32;
     for (index, scene) in SCENES.iter().enumerate() {
+        if SPAN_KEYS.contains(&index) {
+            // The head member renders the whole span group — its
+            // siblings' slots are `span_member` no-ops.
+            if index == SPAN_KEYS[0] {
+                render_span_group(pad_buffer, pad, secs, z)?;
+            }
+            continue;
+        }
         let mut key = PixelBuffer::new(Size::new(key_px, key_px));
         key_bg(&mut key, pad, index, z)?;
         scene(&mut key, pad, secs.as_secs_f64(), z)?;
-        let cell = key_rect(index).expect("index < capacity");
-        let dest = Rect::new(
-            Vec2::<Pixels>::new(cell.min.x * z.as_f64(), cell.min.y * z.as_f64()),
-            Vec2::<Pixels>::new(cell.size.x * z.as_f64(), cell.size.y * z.as_f64()),
-        );
-        pad_buffer.draw_buffer(&key, dest)?;
+        blit_key(pad_buffer, &key, index, z)?;
+    }
+    Ok(())
+}
+
+/// Blits one rendered key buffer onto its bezel rect in the sheet.
+fn blit_key(pad_buffer: &mut PixelBuffer<BgraPremultiplied>, key: &PixelBuffer, index: usize, z: ScaleFactor) -> Result<(), Box<dyn Error>> {
+    let cell = key_rect(index).expect("index < capacity");
+    let dest = Rect::new(
+        Vec2::<Pixels>::new(cell.min.x * z.as_f64(), cell.min.y * z.as_f64()),
+        Vec2::<Pixels>::new(cell.size.x * z.as_f64(), cell.size.y * z.as_f64()),
+    );
+    pad_buffer.draw_buffer(key, dest)?;
+    Ok(())
+}
+
+/// Renders the span group — the head member produces one combined
+/// buffer across `SPAN_SHAPE` keys, then each member's LCD shows its
+/// `Grid::rect_within` slice. Hover/press tint lands on top of the
+/// slice so members stay individually hit-able keys.
+fn render_span_group(pad_buffer: &mut PixelBuffer<BgraPremultiplied>, pad: &Pad, secs: Duration, z: ScaleFactor) -> Result<(), Box<dyn Error>> {
+    let key_px = (KEY.as_f64() * z.as_f64()) as u32;
+    let mut combined = PixelBuffer::new(Size::new(key_px * SPAN_SHAPE.cols(), key_px * SPAN_SHAPE.rows()));
+    span::span_quadrant(&mut combined, pad, secs.as_secs_f64(), z)?;
+    let frame = Rect::new(
+        Vec2::<Pixels>::new(0.0, 0.0),
+        Vec2::<Pixels>::new(f64::from(combined.width().0), f64::from(combined.height().0)),
+    );
+    for (member, &index) in SPAN_KEYS.iter().enumerate() {
+        let mut key = PixelBuffer::new(Size::new(key_px, key_px));
+        key_bg(&mut key, pad, index, z)?;
+        if let Some(cell) = SPAN_SHAPE.cell(member as u32) {
+            let slice = combined.cropped(SPAN_SHAPE.rect_within(cell, frame).to_i32_enclosing());
+            key.draw_buffer(&slice, bounds(z))?;
+        }
+        if pad.pressed == Some(index) {
+            key.fill_rect(FillRect::new(bounds(z), color(PadColor::KeyPressBg), Alpha::new(0.55)))?;
+        } else if pad.hover == Some(index) {
+            key.fill_rect(FillRect::new(bounds(z), color(PadColor::Hover), Alpha::new(0.08)))?;
+        }
+        blit_key(pad_buffer, &key, index, z)?;
     }
     Ok(())
 }

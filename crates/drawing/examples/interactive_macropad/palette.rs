@@ -77,11 +77,6 @@ pub fn tile_icon(name: &str, active: bool) -> TileIcon<'static> {
         .with_color(if active { color(PadColor::Accent) } else { color(PadColor::Text) })
 }
 
-/// Primary line slot.
-pub fn line(text: &str) -> TileText<'_> {
-    TileText::new(text, color(PadColor::Text)).with_font(label())
-}
-
 /// Dimmed line slot.
 pub fn dim(text: &str) -> TileText<'_> {
     TileText::new(text, color(PadColor::Dim)).with_font(label())

@@ -38,3 +38,11 @@ pub fn key_rect(index: usize) -> Option<Rect<Pixels>> {
         )
     })
 }
+
+/// Key indices of the 2×2 span group, row-major over its key grid —
+/// the head member (`span_index` 0) renders one combined buffer and
+/// each member's LCD shows its `rect_within` slice, like the
+/// launcher's `span_group` config.
+pub const SPAN_KEYS: [usize; 4] = [3, 4, 8, 9];
+/// The physical key grid the span group occupies.
+pub const SPAN_SHAPE: Grid = Grid::new(2, 2);

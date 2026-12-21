@@ -1,8 +1,9 @@
 //! Interactive MacroPad simulation — a 5×3 sheet of 72px keys
 //! rendered with draw specs on the raster backend, with real pointer
 //! interaction: keys press, toggle keys flip state, the mpris key
-//! plays/pauses, the badge key clears its count, and the numpad key
-//! hit-tests its inner `Grid` cells.
+//! plays/pauses, the badge key clears its count, and the 2×2 span
+//! group renders one combined `TileGrid` buffer sliced across four
+//! member keys — each still individually clickable.
 //!
 //! Run with:
 //! ```sh

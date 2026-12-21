@@ -17,7 +17,6 @@ use crate::palette::PadColor;
 use crate::palette::color;
 use crate::palette::dim;
 use crate::palette::label;
-use crate::palette::line;
 use crate::palette::tile_icon;
 use crate::scene::bounds;
 
@@ -57,31 +56,6 @@ pub fn mpris_key(k: &mut PixelBuffer, p: &Pad, _secs: f64, z: ScaleFactor) -> Re
         color(PadColor::Accent),
         Pixels::new((4.0 * z.as_f64()) as f32),
     ))?;
-    Ok(())
-}
-
-pub fn tile_4l(k: &mut PixelBuffer, _p: &Pad, secs: f64, z: ScaleFactor) -> Result<(), Box<dyn Error>> {
-    let load = format!("load {:.1}", 0.8 + 0.4 * (secs * 0.5).sin());
-    k.draw_status_tile(
-        StatusTile::new(bounds(z))
-            .with_icon(tile_icon("nf-fa-server", false))
-            .with_line(line("desk-01"))
-            .with_line(dim("up 4d 7h"))
-            .with_line(TileText::new(&load, color(PadColor::Dim)).with_font(label()))
-            .with_line(dim("18 procs")),
-    )?;
-    Ok(())
-}
-
-pub fn clock_key(k: &mut PixelBuffer, _p: &Pad, secs: f64, z: ScaleFactor) -> Result<(), Box<dyn Error>> {
-    let total = secs as u64;
-    let time = format!("{:02}:{:02}:{:02}", (total / 3600) % 24, (total / 60) % 60, total % 60);
-    k.draw_status_tile(
-        StatusTile::new(bounds(z))
-            .with_line(TileText::new(&time, color(PadColor::Text)).with_font(label()))
-            .with_line(dim("Sa 20. Dez"))
-            .with_line(dim("KW 51")),
-    )?;
     Ok(())
 }
 

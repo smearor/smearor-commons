@@ -11,8 +11,6 @@ pub const TOGGLE_KEYS: &[usize] = &[1, 14];
 pub const MPRIS_KEY: usize = 2;
 /// badge key index — click clears the unread count.
 pub const BADGE_KEY: usize = 12;
-/// numpad key index — presses resolve to an inner cell.
-pub const NUMPAD_KEY: usize = 8;
 
 /// The whole pad model — pressed/hover routing plus per-key payloads.
 #[derive(Clone, Copy)]
@@ -29,8 +27,9 @@ pub struct Pad {
     pub track_pos: f64,
     /// badge key: unread count — grows on a tick, clears on click.
     pub unread: u32,
-    /// numpad key: inner cell pressed, `Grid::index` of it.
-    pub numpad_pressed: Option<u32>,
+    /// span group: selected member's `span_index`, `None` when no
+    /// member is selected.
+    pub span_selected: Option<u32>,
     /// Last tick — dt for the mpris position.
     pub last_secs: Duration,
 }
@@ -45,7 +44,7 @@ impl Pad {
             playing: true,
             track_pos: 84.0,
             unread: 3,
-            numpad_pressed: None,
+            span_selected: None,
             last_secs: Duration::ZERO,
         }
     }

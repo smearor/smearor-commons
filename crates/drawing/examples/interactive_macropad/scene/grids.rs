@@ -1,8 +1,7 @@
 //! TileGrid keys — cell-partitioned content (stacks, icon matrix,
-//! mixed cells, the hit-testable numpad) plus a plain IconGrid.
+//! mixed cells).
 
 use smearor_commons_buffer::PixelBuffer;
-use smearor_commons_drawing::IconGrid;
 use smearor_commons_drawing::TileCell;
 use smearor_commons_drawing::TileGrid;
 use smearor_commons_drawing::TileText;
@@ -71,32 +70,5 @@ pub fn grid_mixed(k: &mut PixelBuffer, _p: &Pad, _secs: f64, z: ScaleFactor) -> 
         TileCell::Icon(tile_icon("nf-fa-bluetooth", true)),
     ];
     k.draw_tile_grid(TileGrid::new(bounds(z), Grid::new(2, 2)).with_cells(&cells))?;
-    Ok(())
-}
-
-pub fn numpad(k: &mut PixelBuffer, p: &Pad, _secs: f64, z: ScaleFactor) -> Result<(), Box<dyn Error>> {
-    const DIGITS: [&str; 9] = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
-    let cells: Vec<TileCell> = DIGITS
-        .iter()
-        .enumerate()
-        .map(|(i, digit)| {
-            let lit = p.numpad_pressed == Some(i as u32);
-            TileCell::Text(TileText::new(digit, if lit { color(PadColor::Accent) } else { color(PadColor::Dim) }).with_font(label()))
-        })
-        .collect();
-    k.draw_tile_grid(TileGrid::new(bounds(z), Grid::new(3, 3)).with_cells(&cells))?;
-    Ok(())
-}
-
-pub fn icongrid(k: &mut PixelBuffer, _p: &Pad, _secs: f64, _z: ScaleFactor) -> Result<(), Box<dyn Error>> {
-    let resolve = |name: &str| nerd_fonts_rs::NerdFonts::codepoint(name).map(|c| c.as_char());
-    let icons: [&str; 4] = ["nf-fa-play", "nf-fa-pause", "nf-fa-stop", "nf-fa-forward"];
-    k.draw_icon_grid(IconGrid::new(
-        nerd_fonts_rs::fonts::nerd_font().expect("nerd font embedded"),
-        &icons,
-        Grid::new(2, 2),
-        true,
-        &resolve,
-    ))?;
     Ok(())
 }
