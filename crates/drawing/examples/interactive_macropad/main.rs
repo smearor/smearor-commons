@@ -17,6 +17,7 @@ mod layout;
 mod model;
 mod palette;
 mod scene;
+mod screenshot;
 mod ui;
 
 use miette::IntoDiagnostic;

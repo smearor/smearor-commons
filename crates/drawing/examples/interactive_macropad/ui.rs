@@ -98,7 +98,14 @@ fn header_slider(spec: &SliderSpec, on_value: impl Fn(f64) + 'static) -> gtk4::B
 /// Builds the header bar — the window title, the scale and fps sliders
 /// and the screenshot button; the fps slider feeds `limiter`,
 /// screenshots report through `status`.
-fn build_toolbar(pad: &Rc<RefCell<Pad>>, zoom: &Rc<Cell<ScaleFactor>>, limiter: &Rc<FrameLimiter>, area: &DrawingArea, status: &Label, start: Instant) -> adw::HeaderBar {
+fn build_toolbar(
+    pad: &Rc<RefCell<Pad>>,
+    zoom: &Rc<Cell<ScaleFactor>>,
+    limiter: &Rc<FrameLimiter>,
+    area: &DrawingArea,
+    status: &Label,
+    start: Instant,
+) -> adw::HeaderBar {
     let header = adw::HeaderBar::new();
     header.set_title_widget(Some(&adw::WindowTitle::new("interactive macropad", "smearor-commons-drawing")));
 
@@ -120,11 +127,9 @@ fn build_toolbar(pad: &Rc<RefCell<Pad>>, zoom: &Rc<Cell<ScaleFactor>>, limiter: 
         let pad = pad.clone();
         let zoom = zoom.clone();
         let status = status.clone();
-        move |_| {
-            match screenshot(&pad.borrow(), start.elapsed(), zoom.get()) {
-                Ok(name) => status.set_label(&format!("saved {name}")),
-                Err(e) => status.set_label(&format!("screenshot failed: {e}")),
-            }
+        move |_| match screenshot(&pad.borrow(), start.elapsed(), zoom.get()) {
+            Ok(name) => status.set_label(&format!("saved {name}")),
+            Err(e) => status.set_label(&format!("screenshot failed: {e}")),
         }
     });
     header.pack_end(&shot_btn);
