@@ -78,6 +78,7 @@ pub use grid::Cell;
 pub use grid::Col;
 pub use grid::Grid;
 pub use grid::Row;
+pub use grid::SpanGrid;
 pub use half_plane::HalfPlane;
 pub use hexagon::Hexagon;
 pub use line::Line;

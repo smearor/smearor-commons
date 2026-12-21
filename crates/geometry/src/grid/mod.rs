@@ -11,8 +11,10 @@ mod col;
 #[allow(clippy::module_inception)]
 mod grid;
 mod row;
+mod span_grid;
 
 pub use cell::Cell;
 pub use col::Col;
 pub use grid::Grid;
 pub use row::Row;
+pub use span_grid::SpanGrid;
