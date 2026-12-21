@@ -312,7 +312,7 @@ fn default_tile_grid<T: DrawTarget + ?Sized>(target: &mut T, tile_grid: TileGrid
                 }
                 let baseline = cell_y(line.anchor.map(|a| a.0).unwrap_or(TILE_GRID_TEXT_ANCHOR.0));
                 let size = line.size.unwrap_or_else(|| TILE_GRID_TEXT_SCALE.resolve(Pixels::new(h)));
-                target.draw_text_centered(line.font, line.text, Pixels::new(baseline), size, line.color)?;
+                draw_cell_text(target, *line, rect.min.x as f32, w, Pixels::new(baseline), size)?;
             }
             TileCell::Stack { icon, text } => {
                 let center = Vec2::<Pixels, f32>::new(cell_x(0.5), cell_y(icon.anchor.map(|a| a.0).unwrap_or(TILE_GRID_STACK_ICON_ANCHOR.0)));
@@ -320,12 +320,32 @@ fn default_tile_grid<T: DrawTarget + ?Sized>(target: &mut T, tile_grid: TileGrid
                 if !text.text.is_empty() {
                     let baseline = cell_y(text.anchor.map(|a| a.0).unwrap_or(TILE_GRID_STACK_TEXT_ANCHOR.0));
                     let size = text.size.unwrap_or_else(|| TILE_GRID_STACK_TEXT_SCALE.resolve(Pixels::new(h)));
-                    target.draw_text_centered(text.font, text.text, Pixels::new(baseline), size, text.color)?;
+                    draw_cell_text(target, *text, rect.min.x as f32, w, Pixels::new(baseline), size)?;
                 }
             }
         }
     }
     Ok(())
+}
+
+/// Cell-local centered text. `draw_text_centered` centers on the whole
+/// target, so each cell measures its run via `text_extent` and anchors
+/// the pen at the cell's midpoint — clamped to the cell's left edge
+/// when the run is wider than the cell.
+fn draw_cell_text<T: DrawTarget + ?Sized>(
+    target: &mut T,
+    line: TileText<'_>,
+    cell_min_x: f32,
+    cell_width: f32,
+    baseline: Pixels<f32>,
+    size: Pixels<f32>,
+) -> Result<(), T::Error> {
+    let width = target
+        .text_extent(line.font, line.text, size)
+        .map(|extent| extent.x as f32)
+        .unwrap_or(cell_width);
+    let x = cell_min_x + ((cell_width - width).max(0.0)) / 2.0;
+    target.draw_text(line.font, Vec2::<Pixels, f32>::new(x, baseline.as_raw()), line.text, size, line.color)
 }
 
 /// An icon slot inside a grid cell: the font glyph via
