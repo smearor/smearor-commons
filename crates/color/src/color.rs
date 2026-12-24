@@ -1,10 +1,10 @@
 use crate::Alpha;
 use crate::CssNamedColor;
-use crate::function_color;
 use crate::HexColor;
 use crate::Luminance;
 use crate::LuminanceWeights;
 use crate::ParseColorError;
+use crate::function_color;
 use serde::Deserialize;
 use serde::Deserializer;
 use serde::Serialize;

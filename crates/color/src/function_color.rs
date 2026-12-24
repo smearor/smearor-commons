@@ -11,7 +11,6 @@
 use crate::Color;
 use crate::Hsl;
 use crate::ParseColorError;
-use std::str::FromStr;
 
 /// Whether `input` opens a CSS functional color notation
 /// (`rgb(`, `rgba(`, `hsl(` or `hsla(`, case-insensitive).
@@ -43,7 +42,12 @@ pub(crate) fn parse_function(input: &str) -> Result<Color<f64>, ParseColorError>
     match name.as_str() {
         "rgb" | "rgba" => {
             let [r, g, b, a] = take_channels(&tokens).ok_or_else(invalid)?;
-            Ok(Color::<f64>::new_rgba(rgb_channel(r).ok_or_else(invalid)?, rgb_channel(g).ok_or_else(invalid)?, rgb_channel(b).ok_or_else(invalid)?, alpha(a).ok_or_else(invalid)?))
+            Ok(Color::<f64>::new_rgba(
+                rgb_channel(r).ok_or_else(invalid)?,
+                rgb_channel(g).ok_or_else(invalid)?,
+                rgb_channel(b).ok_or_else(invalid)?,
+                alpha(a).ok_or_else(invalid)?,
+            ))
         }
         "hsl" | "hsla" => {
             let [h, s, l, a] = take_channels(&tokens).ok_or_else(invalid)?;
@@ -130,7 +134,12 @@ mod tests {
 
     #[test]
     fn parses_hsl_forms() {
-        for input in ["hsl(120, 100%, 50%)", "hsl(120 100% 50%)", "hsla(120, 100%, 50%, 0.5)", "hsl(120deg 100% 50% / 0.5)"] {
+        for input in [
+            "hsl(120, 100%, 50%)",
+            "hsl(120 100% 50%)",
+            "hsla(120, 100%, 50%, 0.5)",
+            "hsl(120deg 100% 50% / 0.5)",
+        ] {
             let color = parse_function(input).unwrap();
             assert!((color.g - 1.0).abs() < 1e-9, "{input}: {color:?}");
             assert!((color.b).abs() < 1e-9, "{input}: {color:?}");
@@ -141,7 +150,15 @@ mod tests {
 
     #[test]
     fn rejects_malformed_functions() {
-        for input in ["rgb(1,2)", "rgb(1 2 3 4 5)", "rgb(a,b,c)", "hsl(1, 2, 3)", "rgb(1,2,3", "rgba(1 2 3 / 0.5 / 0.6)", "hsl(abc, 50%, 50%)"] {
+        for input in [
+            "rgb(1,2)",
+            "rgb(1 2 3 4 5)",
+            "rgb(a,b,c)",
+            "hsl(1, 2, 3)",
+            "rgb(1,2,3",
+            "rgba(1 2 3 / 0.5 / 0.6)",
+            "hsl(abc, 50%, 50%)",
+        ] {
             assert!(parse_function(input).is_err(), "{input}");
         }
     }
