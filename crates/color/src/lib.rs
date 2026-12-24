@@ -20,6 +20,7 @@ mod alpha_percent;
 mod cairo;
 mod cmyk;
 mod color;
+mod function_color;
 #[cfg(feature = "gtk4")]
 mod gtk4;
 mod hex_color;

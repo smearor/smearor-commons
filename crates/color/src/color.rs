@@ -1,5 +1,6 @@
 use crate::Alpha;
 use crate::CssNamedColor;
+use crate::function_color;
 use crate::HexColor;
 use crate::Luminance;
 use crate::LuminanceWeights;
@@ -568,13 +569,18 @@ impl FromStr for Color<f32> {
     }
 }
 
-/// Parses a `#`-prefixed hex color or a CSS named color.
+/// Parses a `#`-prefixed hex color, a functional `rgb()`/`rgba()`/
+/// `hsl()`/`hsla()` notation or a CSS named color.
 impl FromStr for Color<u8> {
     type Err = ParseColorError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
+        let s = s.trim();
         if s.starts_with('#') {
             return s.parse::<HexColor>().map(HexColor::into_color);
+        }
+        if function_color::is_function_notation(s) {
+            return function_color::parse_function(s).map(Color::<u8>::from);
         }
         s.parse::<CssNamedColor>()
             .map(Self::from)

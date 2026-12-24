@@ -112,6 +112,21 @@ impl<A: Interpolate, B: Interpolate> Interpolate for (A, B) {
     }
 }
 
+/// Component-wise interpolation in straight-alpha space - all four
+/// channels fade on the same `t`. Extrapolated `t` (e.g. overshoot
+/// easing) passes through clamped at the setter's bounds.
+#[cfg(feature = "color")]
+impl Interpolate for smearor_commons_color::Color<f64> {
+    fn interpolate(self, target: Self, t: Fraction) -> Self {
+        Self::new_rgba(
+            self.r.interpolate(target.r, t),
+            self.g.interpolate(target.g, t),
+            self.b.interpolate(target.b, t),
+            self.a.interpolate(target.a, t),
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::Interpolate;

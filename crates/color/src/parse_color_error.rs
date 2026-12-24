@@ -8,8 +8,10 @@
 /// by [`crate::CssNamedColor`], [`crate::PantoneNamedColor`] and
 /// [`crate::PantoneSuffix`], [`Self::UnknownPantoneFhiColor`] and
 /// [`Self::UnknownPantoneFhiSuffix`] by [`crate::PantoneFhiNamedColor`]
-/// and [`crate::PantoneFhiSuffix`], and [`Self::InvalidColor`] by
-/// [`crate::Color`] when the input matches neither grammar.
+/// and [`crate::PantoneFhiSuffix`], [`Self::InvalidFunctionNotation`]
+/// by the `rgb()`/`rgba()`/`hsl()`/`hsla()` function grammar, and
+/// [`Self::InvalidColor`] by [`crate::Color`] when the input matches
+/// none of the grammars.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum ParseColorError {
     /// The input is missing the leading `#` of a hex color.
@@ -66,8 +68,17 @@ pub enum ParseColorError {
         /// The invalid input string.
         input: String,
     },
-    /// The input matches neither the hex grammar nor a CSS named color.
-    #[error("invalid color '{input}': expected a '#'-prefixed hex color or a CSS named color")]
+    /// The input opened a CSS functional color notation
+    /// (`rgb()`/`rgba()`/`hsl()`/`hsla()`) but the channel list is
+    /// malformed.
+    #[error("invalid color '{input}': malformed rgb()/rgba()/hsl()/hsla() function notation")]
+    InvalidFunctionNotation {
+        /// The invalid input string.
+        input: String,
+    },
+    /// The input matches neither the hex grammar, a functional notation
+    /// nor a CSS named color.
+    #[error("invalid color '{input}': expected a '#'-prefixed hex color, a CSS named color or a rgb()/hsl() function")]
     InvalidColor {
         /// The invalid input string.
         input: String,
@@ -86,6 +97,7 @@ impl ParseColorError {
             | Self::UnknownPantoneSuffix { input }
             | Self::UnknownPantoneFhiColor { input }
             | Self::UnknownPantoneFhiSuffix { input }
+            | Self::InvalidFunctionNotation { input }
             | Self::InvalidColor { input } => input,
         }
     }

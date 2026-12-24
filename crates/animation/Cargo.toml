@@ -13,12 +13,14 @@ description = "Framework-agnostic timed animations for the Smearor ecosystem: ea
 # transport / schema
 schemars = ["dep:schemars", "smearor-commons-geometry/schemars"]
 # ui / backend
+color = ["dep:smearor-commons-color"]
 gtk4 = ["dep:gtk4"]
 
 [dependencies]
 gtk4 = { workspace = true, optional = true }
 schemars = { workspace = true, optional = true }
 serde.workspace = true
+smearor-commons-color = { workspace = true, optional = true }
 smearor-commons-geometry.workspace = true
 
 [dev-dependencies]
