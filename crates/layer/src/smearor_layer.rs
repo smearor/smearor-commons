@@ -31,6 +31,27 @@ pub enum SmearorLayer {
     Overlay,
 }
 
+impl SmearorLayer {
+    /// The lowercase wire spelling the contract
+    /// (`io.smearor.Presentation1`), configuration files and CLI
+    /// arguments share.
+    pub fn wire_name(&self) -> &'static str {
+        match self {
+            Self::Background => "background",
+            Self::Bottom => "bottom",
+            Self::Top => "top",
+            Self::Overlay => "overlay",
+        }
+    }
+}
+
+impl std::fmt::Display for SmearorLayer {
+    /// The lowercase wire spelling - [`Self::wire_name`].
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.wire_name())
+    }
+}
+
 impl FromStr for SmearorLayer {
     type Err = ParseLayerError;
 

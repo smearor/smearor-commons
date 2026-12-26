@@ -15,6 +15,18 @@ impl From<SmearorLayer> for Layer {
     }
 }
 
+impl From<Layer> for SmearorLayer {
+    fn from(layer: Layer) -> Self {
+        match layer {
+            Layer::Background => Self::Background,
+            Layer::Bottom => Self::Bottom,
+            Layer::Top => Self::Top,
+            Layer::Overlay => Self::Overlay,
+            _ => Self::Top,
+        }
+    }
+}
+
 /// Applies `config` to `window` as a full-surface layer-shell
 /// surface: anchored to all four edges so it spans the whole output
 /// (the compositor stacks it by layer), namespaced for compositor
