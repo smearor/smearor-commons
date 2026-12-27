@@ -7,6 +7,7 @@ use serde::Serialize;
 use std::fmt::Display;
 use std::ops::Div;
 use std::ops::Mul;
+use std::str::FromStr;
 
 /// A uniform scale factor (`1.0` = natural size).
 ///
@@ -157,6 +158,16 @@ impl From<f64> for ScaleFactor {
 impl From<ScaleFactor> for f64 {
     fn from(factor: ScaleFactor) -> Self {
         factor.0
+    }
+}
+
+impl FromStr for ScaleFactor {
+    type Err = std::num::ParseFloatError;
+
+    /// Parses the canonical `f64` form - no validation, like
+    /// [`ScaleFactor::new`].
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        s.trim().parse().map(Self::new)
     }
 }
 

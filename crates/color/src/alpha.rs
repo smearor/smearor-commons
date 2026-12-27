@@ -7,9 +7,11 @@
 /// or return an opacity.
 use serde::Deserialize;
 use serde::Serialize;
+use std::fmt;
 use std::ops::Div;
 use std::ops::Mul;
 use std::ops::Sub;
+use std::str::FromStr;
 
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd, Serialize, Deserialize)]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
@@ -139,6 +141,22 @@ impl From<Alpha> for f32 {
 impl From<Alpha> for u8 {
     fn from(alpha: Alpha) -> Self {
         alpha.as_u8()
+    }
+}
+
+impl fmt::Display for Alpha {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.0.fmt(f)
+    }
+}
+
+impl FromStr for Alpha {
+    type Err = std::num::ParseFloatError;
+
+    /// Parses the canonical `f64` form, clamped to `0.0-1.0` like
+    /// [`Alpha::new`].
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Ok(Self::new(s.trim().parse()?))
     }
 }
 
