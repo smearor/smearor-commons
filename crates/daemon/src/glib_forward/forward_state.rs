@@ -6,7 +6,6 @@ use std::time::Duration;
 use gio::DBusConnection;
 use glib::ControlFlow;
 use glib::SourceId;
-use glib::WeakRef;
 use glib::prelude::*;
 use glib::timeout_add_local;
 use smearor_commons_contract::PspecName;
@@ -15,8 +14,9 @@ use smearor_commons_contract::well_known::SIGNAL_PROPERTIES_CHANGED;
 use tracing::warn;
 
 use crate::glib_forward::ChangedProperties;
-use crate::glib_forward::GlibContract;
-use crate::glib_forward::NotifyConnection;
+use crate::glib_forward::Contract;
+use crate::glib_forward::ContractSource;
+use crate::glib_forward::WatchGuard;
 
 /// How long a property has to stay unchanged before `PropertiesChanged`
 /// (and any contract-specific extra signals) are emitted. Per-frame
@@ -24,25 +24,25 @@ use crate::glib_forward::NotifyConnection;
 /// collapse into a single settled emission.
 pub const SIGNAL_SETTLE_DELAY: Duration = Duration::from_millis(200);
 
-/// Shared state carried into `notify` callbacks: records changed
+/// Shared state carried into change-source callbacks: records changed
 /// contract properties and (re)arms the debounced emission.
 ///
 /// Constructed empty by the daemon's signal-forwarding wiring; every
-/// `notify` calls [`ForwardState::mark_changed`], and once the settle
-/// window elapses [`ForwardState::emit_changed`] fires each
-/// [`GlibContract::extra_signals`] entry plus a single
-/// `PropertiesChanged` carrying the accumulated map.
+/// reported change calls [`ForwardState::mark_changed`], and once the
+/// settle window elapses [`ForwardState::emit_changed`] fires each
+/// [`Contract::extra_signals`] entry plus a single `PropertiesChanged`
+/// carrying the accumulated map. `S` is the value source - a
+/// `WeakRef<W>` for the GObject path or a backend's weak handle.
 #[derive(Debug)]
-pub struct ForwardState<W, P>
+pub struct ForwardState<S, P>
 where
-    W: IsA<glib::Object>,
-    P: GlibContract<W> + 'static,
+    S: ContractSource<P> + Clone + 'static,
+    P: Contract,
 {
     /// Connection to emit the contract's signals on.
     connection: DBusConnection,
-    /// Object the property values are read from; weak so dropping the
-    /// source does not keep pending emissions alive.
-    source: WeakRef<W>,
+    /// The value source - `variant_of` yields `None` once it is gone.
+    source: S,
     /// Pending debounced emission.
     pending: Rc<RefCell<Option<SourceId>>>,
     /// Accumulated changes of the current settle window.
@@ -51,10 +51,10 @@ where
     contract: PhantomData<P>,
 }
 
-impl<W, P> Clone for ForwardState<W, P>
+impl<S, P> Clone for ForwardState<S, P>
 where
-    W: IsA<glib::Object>,
-    P: GlibContract<W> + 'static,
+    S: ContractSource<P> + Clone + 'static,
+    P: Contract,
 {
     fn clone(&self) -> Self {
         Self {
@@ -67,16 +67,17 @@ where
     }
 }
 
-impl<W, P> ForwardState<W, P>
+impl<S, P> ForwardState<S, P>
 where
-    W: IsA<glib::Object>,
-    P: GlibContract<W> + 'static,
+    S: ContractSource<P> + Clone + 'static,
+    P: Contract,
 {
-    /// A fresh state emitting on `P::OBJECT_PATH`/`P::INTERFACE_NAME`.
-    pub fn new(connection: &DBusConnection, source: &W) -> Self {
+    /// A fresh state reading values from `source` and emitting on
+    /// `P::OBJECT_PATH`/`P::INTERFACE_NAME`.
+    pub fn new(connection: &DBusConnection, source: S) -> Self {
         Self {
             connection: connection.clone(),
-            source: source.downgrade(),
+            source,
             pending: Rc::new(RefCell::new(None)),
             changed: Rc::new(RefCell::new(ChangedProperties::default())),
             contract: PhantomData,
@@ -84,10 +85,10 @@ where
     }
 
     /// Records `property`'s current value and (re)arms the settle
-    /// timer. A no-op once the source object is gone.
+    /// timer. A no-op once the source is gone.
     pub fn mark_changed(&self, property: P) {
-        let Some(source) = self.source.upgrade() else { return };
-        self.changed.borrow_mut().insert(property.dbus_name(), property.variant(&source));
+        let Some(value) = self.source.variant_of(&property) else { return };
+        self.changed.borrow_mut().insert(property.dbus_name(), value);
         if let Some(source_id) = self.pending.borrow_mut().take() {
             source_id.remove();
         }
@@ -98,20 +99,38 @@ where
         }));
     }
 
-    /// Arms `notify` on `object`: every pspec mapping to a contract
-    /// property via [`GlibContract::from_pspec_name`] and passing
-    /// `include` records a change. The returned connection is detached
-    /// by [`NotifyConnection::disconnect`].
-    pub fn watch<O: IsA<glib::Object>>(&self, object: &O, include: impl Fn(&P) -> bool + 'static) -> NotifyConnection {
+    /// The `PspecName`-reporting side of a change source: every name
+    /// mapping to a contract property via [`Contract::from_pspec_name`]
+    /// and passing `include` records a change. Feed the closure to a
+    /// backend's `watch`; for GObject sources [`Self::watch`] arms
+    /// `notify` directly.
+    pub fn pspec_sink(&self, include: impl Fn(&P) -> bool + 'static) -> impl Fn(PspecName<'static>) + 'static {
         let forwarding = self.clone();
-        let handler = object.connect_notify_local(None, move |_, pspec| {
-            if let Some(property) = PspecName::try_new(pspec.name()).ok().and_then(|name| P::from_pspec_name(&name))
-                && include(&property)
-            {
-                forwarding.mark_changed(property);
+        move |name| forwarding.mark_pspec(&name, &include)
+    }
+
+    /// Arms `notify` on `object`: every pspec mapping to a contract
+    /// property via [`Contract::from_pspec_name`] and passing `include`
+    /// records a change. The returned guard detaches the handler on
+    /// [`WatchGuard::disconnect`].
+    pub fn watch<O: IsA<glib::Object>>(&self, object: &O, include: impl Fn(&P) -> bool + 'static) -> WatchGuard {
+        let forwarding = self.clone();
+        let handler = object.connect_notify_local(None, move |_object, pspec| {
+            if let Ok(name) = PspecName::try_new(pspec.name()) {
+                forwarding.mark_pspec(&name, &include);
             }
         });
-        NotifyConnection::new(object.upcast_ref(), handler)
+        WatchGuard::notify(object.upcast_ref(), handler)
+    }
+
+    /// Records the change a pspec name stands for, when it maps to a
+    /// contract property and `include` accepts it.
+    fn mark_pspec(&self, name: &PspecName, include: &dyn Fn(&P) -> bool) {
+        if let Some(property) = P::from_pspec_name(name)
+            && include(&property)
+        {
+            self.mark_changed(property);
+        }
     }
 
     /// Cancels a pending emission; called when the forwarding wiring
@@ -122,9 +141,9 @@ where
         }
     }
 
-    /// Emits the accumulated changes: every
-    /// [`GlibContract::extra_signals`] entry first, then a single
-    /// `PropertiesChanged` carrying all of them.
+    /// Emits the accumulated changes: every [`Contract::extra_signals`]
+    /// entry first, then a single `PropertiesChanged` carrying all of
+    /// them.
     fn emit_changed(&self) {
         let changed = std::mem::take(&mut *self.changed.borrow_mut());
         if changed.is_empty() {

@@ -1,21 +1,17 @@
 use crate::glib_forward::ChangedProperties;
 use glib::Variant;
+use glib::prelude::*;
 use smearor_commons_contract::DBusPropertyName;
 use smearor_commons_contract::PspecName;
 
 /// The server-side projection of an `io.smearor.*` contract: the
-/// name-only property enum a GIO daemon declares for its interface.
+/// name-only property vocabulary a GIO daemon declares for its
+/// interface, independent of where the live values come from.
 ///
-/// Every contract's `dbus::property::*Property` implements this —
-/// `dbus_name()`/`variant()` map the property set onto the interface
-/// vocabulary and the live state of the object carrying the contract's
-/// GObject properties, while the associated constants bind the
-/// interface's identity so [`ForwardState`](crate::ForwardState) needs
-/// no per-call-site configuration.
-pub trait GlibContract<W>: Copy
-where
-    Self: 'static,
-{
+/// [`ContractSource`](crate::glib_forward::ContractSource) supplies the
+/// value half: a GObject via [`GlibContract::variant`], or any other
+/// stateful backend through its own dispatch.
+pub trait Contract: Copy + 'static {
     /// The contract's D-Bus interface name (e.g. `io.smearor.Style1`).
     const INTERFACE_NAME: &'static str;
 
@@ -32,10 +28,6 @@ where
     /// The property's GObject name as `notify` emits it.
     fn pspec_name(&self) -> PspecName<'static>;
 
-    /// The property's current value read from `source`, encoded as the
-    /// `Variant` `PropertiesChanged` carries.
-    fn variant(&self, source: &W) -> Variant;
-
     /// The contract property a `notify` pspec maps to, if any -
     /// [`SignalForwarding::watch`](crate::glib_forward::SignalForwarding::watch)
     /// dispatches through it.
@@ -51,4 +43,15 @@ where
         let _ = changed;
         Vec::new()
     }
+}
+
+/// A [`Contract`] whose live values are read from a GObject's
+/// registered pspecs - the widget/control path of a daemon.
+pub trait GlibContract<W>: Contract
+where
+    W: IsA<glib::Object>,
+{
+    /// The property's current value read from `source`, encoded as the
+    /// `Variant` `PropertiesChanged` carries.
+    fn variant(&self, source: &W) -> Variant;
 }
