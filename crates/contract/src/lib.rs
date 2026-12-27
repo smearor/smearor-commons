@@ -16,7 +16,13 @@
 //! - [`InterfaceXml`]: the member-filter machinery behind
 //!   `*Capabilities::interface_xml` - cuts `<method>`/`<property>`
 //!   nodes out of a canonical introspection document.
+//! - [`ContractCapabilities`]: the bitflag contract behind every
+//!   `*Capabilities` type - flag algebra, `supported_properties`/
+//!   `supported_method`/`supports_property` and `interface_xml` ride on
+//!   the member tables; `impl_contract_capability_ops!` emits the
+//!   `BitOr`/`BitAnd` impls.
 
+mod contract_capabilities;
 mod dbus_property;
 mod dbus_property_name;
 #[cfg(feature = "zbus")]
@@ -29,6 +35,7 @@ mod pspec_ext;
 mod pspec_name;
 pub mod well_known;
 
+pub use contract_capabilities::ContractCapabilities;
 pub use dbus_property::DBusProperty;
 pub use dbus_property_name::DBusPropertyName;
 #[cfg(feature = "zbus")]
