@@ -20,6 +20,8 @@ mod dbus_property_name;
 mod dbus_variant_property;
 mod invalid_dbus_name;
 mod invalid_pspec_name;
+#[cfg(feature = "glib")]
+mod pspec_ext;
 mod pspec_name;
 pub mod well_known;
 
@@ -29,4 +31,6 @@ pub use dbus_property_name::DBusPropertyName;
 pub use dbus_variant_property::DBusVariantProperty;
 pub use invalid_dbus_name::InvalidDBusName;
 pub use invalid_pspec_name::InvalidPspecName;
+#[cfg(feature = "glib")]
+pub use pspec_ext::PspecExt;
 pub use pspec_name::PspecName;
