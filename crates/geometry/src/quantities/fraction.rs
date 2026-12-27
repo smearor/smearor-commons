@@ -164,6 +164,9 @@ impl zbus::Type for Fraction {
 #[cfg(feature = "async-graphql")]
 async_graphql::scalar!(Fraction);
 
+#[cfg(feature = "glib")]
+crate::glib_property::impl_f64_property!(Fraction);
+
 #[cfg(test)]
 mod tests {
     use super::Fraction;

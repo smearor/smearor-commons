@@ -36,6 +36,8 @@ mod circle_overlap;
 mod control_polygon;
 mod corners;
 mod distance;
+#[cfg(feature = "glib")]
+mod glib_property;
 mod grid;
 mod half_plane;
 mod hexagon;

@@ -74,6 +74,9 @@ impl Display for PixelsPerMm {
     }
 }
 
+#[cfg(feature = "glib")]
+crate::glib_property::impl_f64_property!(PixelsPerMm);
+
 #[cfg(test)]
 mod tests {
     use super::Millimeters;

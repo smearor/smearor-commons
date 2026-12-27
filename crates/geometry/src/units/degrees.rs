@@ -217,6 +217,9 @@ impl glib::variant::ToVariant for Degrees {
     }
 }
 
+#[cfg(feature = "glib")]
+crate::glib_property::impl_f64_property!(Degrees);
+
 #[cfg(test)]
 mod tests {
     use super::Degrees;

@@ -88,6 +88,9 @@ impl zbus::Type for SmoothingAlpha {
 #[cfg(feature = "async-graphql")]
 async_graphql::scalar!(SmoothingAlpha);
 
+#[cfg(feature = "glib")]
+crate::glib_property::impl_f64_property!(SmoothingAlpha);
+
 #[cfg(test)]
 mod tests {
     use super::SmoothingAlpha;

@@ -219,6 +219,9 @@ impl Display for Radians {
 #[cfg(feature = "async-graphql")]
 async_graphql::scalar!(Radians);
 
+#[cfg(feature = "glib")]
+crate::glib_property::impl_f64_property!(Radians);
+
 #[cfg(test)]
 mod tests {
     use super::Radians;

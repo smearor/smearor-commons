@@ -43,3 +43,5 @@ impl Display for UnitsPerMm {
 
 #[cfg(feature = "async-graphql")]
 async_graphql::scalar!(UnitsPerMm);
+#[cfg(feature = "glib")]
+crate::glib_property::impl_f64_property!(UnitsPerMm);

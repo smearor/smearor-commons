@@ -174,6 +174,9 @@ impl Display for Millimeters {
 #[cfg(feature = "async-graphql")]
 async_graphql::scalar!(Millimeters);
 
+#[cfg(feature = "glib")]
+crate::glib_property::impl_f64_property!(Millimeters);
+
 #[cfg(test)]
 mod tests {
     use super::Millimeters;

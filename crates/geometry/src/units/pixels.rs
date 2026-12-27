@@ -239,6 +239,9 @@ where
 #[cfg(feature = "async-graphql")]
 async_graphql::scalar!(Pixels);
 
+#[cfg(feature = "glib")]
+crate::glib_property::impl_f64_property!(Pixels<f64>);
+
 #[cfg(test)]
 mod tests {
     use super::Pixels;

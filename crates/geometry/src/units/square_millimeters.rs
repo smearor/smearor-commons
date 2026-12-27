@@ -103,3 +103,5 @@ impl Display for SquareMillimeters {
 
 #[cfg(feature = "async-graphql")]
 async_graphql::scalar!(SquareMillimeters);
+#[cfg(feature = "glib")]
+crate::glib_property::impl_f64_property!(SquareMillimeters);

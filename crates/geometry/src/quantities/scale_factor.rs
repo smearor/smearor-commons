@@ -229,6 +229,9 @@ impl glib::variant::ToVariant for ScaleFactor {
     }
 }
 
+#[cfg(feature = "glib")]
+crate::glib_property::impl_f64_property!(ScaleFactor);
+
 #[cfg(test)]
 mod tests {
     use super::ScaleFactor;

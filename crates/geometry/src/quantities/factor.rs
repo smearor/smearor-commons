@@ -110,6 +110,9 @@ impl glib::variant::ToVariant for Factor {
     }
 }
 
+#[cfg(feature = "glib")]
+crate::glib_property::impl_f64_property!(Factor);
+
 #[cfg(test)]
 mod tests {
     use super::*;

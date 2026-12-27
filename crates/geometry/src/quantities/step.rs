@@ -46,3 +46,5 @@ impl Display for Step {
         write!(f, "{}", self.0)
     }
 }
+#[cfg(feature = "glib")]
+crate::glib_property::impl_f64_property!(Step);

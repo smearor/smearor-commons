@@ -318,6 +318,9 @@ impl zbus::Type for RotationRad {
 #[cfg(feature = "async-graphql")]
 async_graphql::scalar!(RotationRad);
 
+#[cfg(feature = "glib")]
+crate::glib_property::impl_f64_property!(RotationRad);
+
 #[cfg(test)]
 mod tests {
     use super::RotationRad;
