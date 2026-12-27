@@ -13,11 +13,15 @@
 //! - [`PspecName`]: a validated GObject property name - the type of the
 //!   `property_name::*` constants in the smearor widget crates, the
 //!   GObject-side sibling of [`DBusPropertyName`].
+//! - [`InterfaceXml`]: the member-filter machinery behind
+//!   `*Capabilities::interface_xml` - cuts `<method>`/`<property>`
+//!   nodes out of a canonical introspection document.
 
 mod dbus_property;
 mod dbus_property_name;
 #[cfg(feature = "zbus")]
 mod dbus_variant_property;
+mod interface_xml;
 mod invalid_dbus_name;
 mod invalid_pspec_name;
 #[cfg(feature = "glib")]
@@ -29,6 +33,8 @@ pub use dbus_property::DBusProperty;
 pub use dbus_property_name::DBusPropertyName;
 #[cfg(feature = "zbus")]
 pub use dbus_variant_property::DBusVariantProperty;
+pub use interface_xml::InterfaceMember;
+pub use interface_xml::InterfaceXml;
 pub use invalid_dbus_name::InvalidDBusName;
 pub use invalid_pspec_name::InvalidPspecName;
 #[cfg(feature = "glib")]
