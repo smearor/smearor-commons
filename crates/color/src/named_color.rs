@@ -24,7 +24,7 @@ use std::fmt::Formatter;
 /// const LIGHT: NamedColor = NamedColor::new("light");
 /// assert_eq!(LIGHT.as_str(), "light");
 /// ```
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 pub struct NamedColor(Cow<'static, str>);
 
@@ -90,6 +90,30 @@ impl<'de> Deserialize<'de> for NamedColor {
 #[cfg(feature = "zbus")]
 impl zbus::Type for NamedColor {
     const SIGNATURE: &'static zbus::Signature = <str as zbus::Type>::SIGNATURE;
+}
+
+/// The variant type is `s`.
+#[cfg(feature = "glib")]
+impl glib::variant::StaticVariantType for NamedColor {
+    fn static_variant_type() -> Cow<'static, glib::VariantTy> {
+        <str as glib::variant::StaticVariantType>::static_variant_type()
+    }
+}
+
+/// The variant form is the plain name string (`s`).
+#[cfg(feature = "glib")]
+impl glib::variant::ToVariant for NamedColor {
+    fn to_variant(&self) -> glib::Variant {
+        self.as_str().to_variant()
+    }
+}
+
+/// Expects an `s` variant.
+#[cfg(feature = "glib")]
+impl glib::variant::FromVariant for NamedColor {
+    fn from_variant(variant: &glib::Variant) -> Option<Self> {
+        variant.get::<String>().map(Self::from)
+    }
 }
 
 #[cfg(feature = "async-graphql")]
