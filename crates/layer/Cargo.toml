@@ -16,6 +16,7 @@ i18n = ["dep:smearor-commons-i18n"]
 # transport / schema
 async-graphql = ["dep:async-graphql"]
 schemars = ["dep:schemars"]
+zbus = ["dep:zbus"]
 # ui / backend
 gtk4-layer-shell = ["dep:gtk4-layer-shell"]
 
@@ -24,6 +25,7 @@ async-graphql = { workspace = true, optional = true }
 gtk4-layer-shell = { workspace = true, optional = true }
 schemars = { workspace = true, optional = true }
 serde.workspace = true
+zbus = { workspace = true, optional = true }
 smearor-commons-geometry.workspace = true
 smearor-commons-i18n = { workspace = true, optional = true }
 smearor-commons-layout = { workspace = true, optional = true }

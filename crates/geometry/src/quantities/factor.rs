@@ -66,6 +66,16 @@ impl Default for Factor {
 #[cfg(feature = "async-graphql")]
 async_graphql::scalar!(Factor);
 
+#[cfg(feature = "zbus")]
+impl TryFrom<&zbus::OwnedVariant> for Factor {
+    type Error = zbus::Error;
+
+    /// A `d` variant.
+    fn try_from(value: &zbus::OwnedVariant) -> Result<Self, Self::Error> {
+        value.downcast_ref::<f64>().map(Factor::new)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

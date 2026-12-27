@@ -753,6 +753,16 @@ impl<T> schemars::JsonSchema for Color<T> {
     }
 }
 
+#[cfg(feature = "zbus")]
+impl TryFrom<&zbus::OwnedVariant> for Color<f64> {
+    type Error = zbus::Error;
+
+    /// An `s` variant parsed as CSS color.
+    fn try_from(value: &zbus::OwnedVariant) -> Result<Self, Self::Error> {
+        value.downcast_ref::<&str>()?.parse().map_err(|_| zbus::Error::IncorrectType)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

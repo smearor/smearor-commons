@@ -830,6 +830,19 @@ impl Rect<(), i32> {
     }
 }
 
+#[cfg(feature = "zbus")]
+impl TryFrom<&zbus::Variant<'_>> for Rect<(), i32> {
+    type Error = zbus::Error;
+
+    /// An `(iiii)` structure (`x, y, width, height`) - the shape the
+    /// contract interfaces marshal rectangles as inside `a(iiii)`.
+    fn try_from(value: &zbus::Variant<'_>) -> Result<Self, Self::Error> {
+        <(i32, i32, i32, i32)>::try_from(value)
+            .map(|(x, y, width, height)| Rect::from_xywh(x, y, width, height))
+            .map_err(|_| zbus::Error::IncorrectType)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

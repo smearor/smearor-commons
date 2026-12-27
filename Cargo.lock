@@ -3598,6 +3598,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+ "smearor-commons-geometry",
  "thiserror 2.0.24",
  "tracing",
  "zbus",
@@ -3709,6 +3710,7 @@ dependencies = [
  "smearor-commons-i18n",
  "smearor-commons-layout",
  "thiserror 2.0.24",
+ "zbus",
 ]
 
 [[package]]
@@ -3758,6 +3760,7 @@ dependencies = [
  "async-graphql",
  "schemars",
  "serde",
+ "zbus",
 ]
 
 [[package]]

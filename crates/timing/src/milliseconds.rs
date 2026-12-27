@@ -71,6 +71,16 @@ impl FromStr for Milliseconds {
     }
 }
 
+#[cfg(feature = "zbus")]
+impl TryFrom<&zbus::OwnedVariant> for Milliseconds {
+    type Error = zbus::Error;
+
+    /// A `t` variant (`u64` milliseconds).
+    fn try_from(value: &zbus::OwnedVariant) -> Result<Self, Self::Error> {
+        value.downcast_ref::<u64>().map(Milliseconds::new)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -75,6 +75,16 @@ impl FromStr for ExclusiveZone {
     }
 }
 
+#[cfg(feature = "zbus")]
+impl TryFrom<&zbus::OwnedVariant> for ExclusiveZone {
+    type Error = zbus::Error;
+
+    /// An `i` variant (`i32` exclusive zone).
+    fn try_from(value: &zbus::OwnedVariant) -> Result<Self, Self::Error> {
+        value.downcast_ref::<i32>()?.try_into().map_err(|_| zbus::Error::IncorrectType)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::ExclusiveZone;

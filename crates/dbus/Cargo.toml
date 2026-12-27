@@ -11,6 +11,7 @@ description = "Generic D-Bus client for the Smearor ecosystem: configuration-dri
 
 [dependencies]
 serde.workspace = true
+smearor-commons-geometry = { workspace = true, features = ["zbus"] }
 serde_json.workspace = true
 thiserror.workspace = true
 tracing.workspace = true

@@ -27,6 +27,7 @@ mod error;
 mod reply;
 mod signal_event;
 mod subscribe;
+mod variant_ext;
 mod variant_json;
 
 pub use bus::Bus;
@@ -36,4 +37,5 @@ pub use dbus_type::DbusType;
 pub use error::DbusError;
 pub use signal_event::SignalEvent;
 pub use subscribe::subscribe_signals;
+pub use variant_ext::VariantExt;
 pub use variant_json::variant_to_json;

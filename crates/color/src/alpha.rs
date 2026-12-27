@@ -160,6 +160,16 @@ impl FromStr for Alpha {
     }
 }
 
+#[cfg(feature = "zbus")]
+impl TryFrom<&zbus::OwnedVariant> for Alpha {
+    type Error = zbus::Error;
+
+    /// A `d` variant.
+    fn try_from(value: &zbus::OwnedVariant) -> Result<Self, Self::Error> {
+        value.downcast_ref::<f64>().map(Alpha::new)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
