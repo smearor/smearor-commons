@@ -12,15 +12,17 @@ description = "Generic color types for the Smearor ecosystem: channel-generic `C
 [features]
 # transport / schema
 async-graphql = ["dep:async-graphql"]
+glib = ["dep:glib"]
 schemars = ["dep:schemars"]
 zbus = ["dep:zbus"]
 # ui / backend
 cairo = ["dep:cairo-rs"]
-gtk4 = ["dep:gtk4"]
+gtk4 = ["dep:gtk4", "glib"]
 
 [dependencies]
 async-graphql = { workspace = true, optional = true }
 cairo-rs = { workspace = true, optional = true }
+glib = { workspace = true, optional = true }
 gtk4 = { workspace = true, optional = true }
 schemars = { workspace = true, optional = true }
 serde.workspace = true

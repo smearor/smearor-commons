@@ -14,7 +14,8 @@ ab_glyph = ["dep:ab_glyph"]
 # transport / schema
 async-graphql = ["dep:async-graphql"]
 cairo = ["dep:cairo-rs"]
-gtk4 = ["dep:gtk4"]
+glib = ["dep:glib"]
+gtk4 = ["dep:gtk4", "glib"]
 schemars = ["dep:schemars"]
 smithay = ["dep:smithay"]
 zbus = ["dep:zbus"]
@@ -25,6 +26,7 @@ zbus = ["dep:zbus"]
 ab_glyph = { workspace = true, optional = true }
 async-graphql = { workspace = true, optional = true }
 cairo-rs = { workspace = true, optional = true }
+glib = { workspace = true, optional = true }
 gtk4 = { workspace = true, optional = true }
 schemars = { workspace = true, optional = true }
 serde.workspace = true

@@ -922,6 +922,32 @@ pub mod serde_points {
     }
 }
 
+#[cfg(feature = "zbus")]
+impl TryFrom<&zbus::Variant<'_>> for Vec2<(), i32> {
+    type Error = zbus::Error;
+
+    /// An `(ii)` structure (`x, y`) - the shape the contract
+    /// interfaces marshal integer points/sizes/offsets as.
+    fn try_from(value: &zbus::Variant<'_>) -> Result<Self, Self::Error> {
+        <(i32, i32)>::try_from(value)
+            .map(|(x, y)| Vec2::new(x, y))
+            .map_err(|_| zbus::Error::IncorrectType)
+    }
+}
+
+#[cfg(feature = "zbus")]
+impl TryFrom<&zbus::Variant<'_>> for Vec2<(), f64> {
+    type Error = zbus::Error;
+
+    /// A `(dd)` structure (`x, y`) - the shape the contract
+    /// interfaces marshal fractional points/sizes/offsets as.
+    fn try_from(value: &zbus::Variant<'_>) -> Result<Self, Self::Error> {
+        <(f64, f64)>::try_from(value)
+            .map(|(x, y)| Vec2::new(x, y))
+            .map_err(|_| zbus::Error::IncorrectType)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     /// `map` transforms each component and may change the numeric type;

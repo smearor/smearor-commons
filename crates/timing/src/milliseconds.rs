@@ -72,12 +72,46 @@ impl FromStr for Milliseconds {
 }
 
 #[cfg(feature = "zbus")]
-impl TryFrom<&zbus::OwnedVariant> for Milliseconds {
+impl TryFrom<&zbus::Variant<'_>> for Milliseconds {
     type Error = zbus::Error;
 
     /// A `t` variant (`u64` milliseconds).
-    fn try_from(value: &zbus::OwnedVariant) -> Result<Self, Self::Error> {
+    fn try_from(value: &zbus::Variant<'_>) -> Result<Self, Self::Error> {
         value.downcast_ref::<u64>().map(Milliseconds::new)
+    }
+}
+
+#[cfg(feature = "zbus")]
+impl TryFrom<&zbus::OwnedVariant> for Milliseconds {
+    type Error = zbus::Error;
+
+    /// An `a{sv}` property entry carrying the value - delegates to
+    /// the [`zbus::Variant`]-level decode.
+    fn try_from(value: &zbus::OwnedVariant) -> Result<Self, Self::Error> {
+        Self::try_from(&**value)
+    }
+}
+
+#[cfg(feature = "glib")]
+impl glib::variant::StaticVariantType for Milliseconds {
+    fn static_variant_type() -> std::borrow::Cow<'static, glib::VariantTy> {
+        <u64 as glib::variant::StaticVariantType>::static_variant_type()
+    }
+}
+
+#[cfg(feature = "glib")]
+impl glib::variant::FromVariant for Milliseconds {
+    /// A `t` variant (`u64` milliseconds).
+    fn from_variant(value: &glib::Variant) -> Option<Self> {
+        value.get::<u64>().map(Milliseconds::new)
+    }
+}
+
+#[cfg(feature = "glib")]
+impl glib::variant::ToVariant for Milliseconds {
+    /// Encoded as `t`.
+    fn to_variant(&self) -> glib::Variant {
+        self.as_u64().to_variant()
     }
 }
 
@@ -96,5 +130,16 @@ mod tests {
     fn duration_conversion() {
         assert_eq!(Milliseconds::new(1500).as_duration(), Duration::from_millis(1500));
         assert_eq!(Milliseconds::from(Duration::from_millis(1500)), Milliseconds::new(1500));
+    }
+
+    #[test]
+    #[cfg(feature = "glib")]
+    fn milliseconds_glib_variant_round_trip() {
+        use glib::variant::FromVariant;
+        use glib::variant::ToVariant;
+
+        let expected: Milliseconds = Milliseconds::new(200);
+        assert_eq!(Milliseconds::from_variant(&expected.to_variant()), Some(expected));
+        assert_eq!(Milliseconds::from_variant(&"oops".to_variant()), None);
     }
 }

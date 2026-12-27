@@ -186,12 +186,46 @@ impl zbus::Type for ScaleFactor {
 async_graphql::scalar!(ScaleFactor);
 
 #[cfg(feature = "zbus")]
-impl TryFrom<&zbus::OwnedVariant> for ScaleFactor {
+impl TryFrom<&zbus::Variant<'_>> for ScaleFactor {
     type Error = zbus::Error;
 
     /// A `d` variant.
-    fn try_from(value: &zbus::OwnedVariant) -> Result<Self, Self::Error> {
+    fn try_from(value: &zbus::Variant<'_>) -> Result<Self, Self::Error> {
         value.downcast_ref::<f64>().map(ScaleFactor::new)
+    }
+}
+
+#[cfg(feature = "zbus")]
+impl TryFrom<&zbus::OwnedVariant> for ScaleFactor {
+    type Error = zbus::Error;
+
+    /// An `a{sv}` property entry carrying the value - delegates to
+    /// the [`zbus::Variant`]-level decode.
+    fn try_from(value: &zbus::OwnedVariant) -> Result<Self, Self::Error> {
+        Self::try_from(&**value)
+    }
+}
+
+#[cfg(feature = "glib")]
+impl glib::variant::StaticVariantType for ScaleFactor {
+    fn static_variant_type() -> std::borrow::Cow<'static, glib::VariantTy> {
+        <f64 as glib::variant::StaticVariantType>::static_variant_type()
+    }
+}
+
+#[cfg(feature = "glib")]
+impl glib::variant::FromVariant for ScaleFactor {
+    /// A `d` variant.
+    fn from_variant(value: &glib::Variant) -> Option<Self> {
+        value.get::<f64>().map(ScaleFactor::new)
+    }
+}
+
+#[cfg(feature = "glib")]
+impl glib::variant::ToVariant for ScaleFactor {
+    /// Encoded as `d`.
+    fn to_variant(&self) -> glib::Variant {
+        self.as_f64().to_variant()
     }
 }
 
@@ -277,5 +311,16 @@ mod tests {
     fn between_computes_ratio_with_guard() {
         assert_eq!(ScaleFactor::between(Pixels::new(100.0), Pixels::new(80.0)).as_f64(), 0.8);
         assert_eq!(ScaleFactor::between(Pixels::new(0.5), Pixels::new(40.0)), ScaleFactor::ONE);
+    }
+
+    #[test]
+    #[cfg(feature = "glib")]
+    fn scale_factor_glib_variant_round_trip() {
+        use glib::variant::FromVariant;
+        use glib::variant::ToVariant;
+
+        let expected: ScaleFactor = ScaleFactor::new(1.25);
+        assert_eq!(ScaleFactor::from_variant(&expected.to_variant()), Some(expected));
+        assert_eq!(ScaleFactor::from_variant(&"oops".to_variant()), None);
     }
 }

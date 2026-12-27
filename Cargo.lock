@@ -3557,6 +3557,7 @@ version = "0.1.0"
 dependencies = [
  "async-graphql",
  "cairo-rs",
+ "glib",
  "gtk4",
  "schemars",
  "serde",
@@ -3671,6 +3672,7 @@ dependencies = [
  "ab_glyph",
  "async-graphql",
  "cairo-rs",
+ "glib",
  "gtk4",
  "schemars",
  "serde",
@@ -3702,6 +3704,7 @@ name = "smearor-commons-layer"
 version = "0.1.0"
 dependencies = [
  "async-graphql",
+ "glib",
  "gtk4-layer-shell",
  "schemars",
  "serde",
@@ -3758,6 +3761,7 @@ name = "smearor-commons-timing"
 version = "0.1.0"
 dependencies = [
  "async-graphql",
+ "glib",
  "schemars",
  "serde",
  "zbus",

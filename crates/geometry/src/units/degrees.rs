@@ -173,6 +173,50 @@ impl Display for Degrees {
 #[cfg(feature = "async-graphql")]
 async_graphql::scalar!(Degrees);
 
+#[cfg(feature = "zbus")]
+impl TryFrom<&zbus::Variant<'_>> for Degrees {
+    type Error = zbus::Error;
+
+    /// A `d` variant.
+    fn try_from(value: &zbus::Variant<'_>) -> Result<Self, Self::Error> {
+        value.downcast_ref::<f64>().map(Degrees::new)
+    }
+}
+
+#[cfg(feature = "zbus")]
+impl TryFrom<&zbus::OwnedVariant> for Degrees {
+    type Error = zbus::Error;
+
+    /// An `a{sv}` property entry carrying the value - delegates to
+    /// the [`zbus::Variant`]-level decode.
+    fn try_from(value: &zbus::OwnedVariant) -> Result<Self, Self::Error> {
+        Self::try_from(&**value)
+    }
+}
+
+#[cfg(feature = "glib")]
+impl glib::variant::StaticVariantType for Degrees {
+    fn static_variant_type() -> std::borrow::Cow<'static, glib::VariantTy> {
+        <f64 as glib::variant::StaticVariantType>::static_variant_type()
+    }
+}
+
+#[cfg(feature = "glib")]
+impl glib::variant::FromVariant for Degrees {
+    /// A `d` variant.
+    fn from_variant(value: &glib::Variant) -> Option<Self> {
+        value.get::<f64>().map(Degrees::new)
+    }
+}
+
+#[cfg(feature = "glib")]
+impl glib::variant::ToVariant for Degrees {
+    /// Encoded as `d`.
+    fn to_variant(&self) -> glib::Variant {
+        self.as_f64().to_variant()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::Degrees;
@@ -197,5 +241,16 @@ mod tests {
         assert!((radians.as_f64() - PI).abs() < 1e-9);
         assert_eq!(Degrees::new(450.0).normalized().as_f64(), 90.0);
         assert_eq!(Degrees::new(-90.0).normalized().as_f64(), 270.0);
+    }
+
+    #[test]
+    #[cfg(feature = "glib")]
+    fn degrees_glib_variant_round_trip() {
+        use glib::variant::FromVariant;
+        use glib::variant::ToVariant;
+
+        let expected: Degrees = Degrees::new(90.0);
+        assert_eq!(Degrees::from_variant(&expected.to_variant()), Some(expected));
+        assert_eq!(Degrees::from_variant(&"oops".to_variant()), None);
     }
 }

@@ -161,12 +161,46 @@ impl FromStr for Alpha {
 }
 
 #[cfg(feature = "zbus")]
-impl TryFrom<&zbus::OwnedVariant> for Alpha {
+impl TryFrom<&zbus::Variant<'_>> for Alpha {
     type Error = zbus::Error;
 
     /// A `d` variant.
-    fn try_from(value: &zbus::OwnedVariant) -> Result<Self, Self::Error> {
+    fn try_from(value: &zbus::Variant<'_>) -> Result<Self, Self::Error> {
         value.downcast_ref::<f64>().map(Alpha::new)
+    }
+}
+
+#[cfg(feature = "zbus")]
+impl TryFrom<&zbus::OwnedVariant> for Alpha {
+    type Error = zbus::Error;
+
+    /// An `a{sv}` property entry carrying the value - delegates to
+    /// the [`zbus::Variant`]-level decode.
+    fn try_from(value: &zbus::OwnedVariant) -> Result<Self, Self::Error> {
+        Self::try_from(&**value)
+    }
+}
+
+#[cfg(feature = "glib")]
+impl glib::variant::StaticVariantType for Alpha {
+    fn static_variant_type() -> std::borrow::Cow<'static, glib::VariantTy> {
+        <f64 as glib::variant::StaticVariantType>::static_variant_type()
+    }
+}
+
+#[cfg(feature = "glib")]
+impl glib::variant::FromVariant for Alpha {
+    /// A `d` variant.
+    fn from_variant(value: &glib::Variant) -> Option<Self> {
+        value.get::<f64>().map(Alpha::new)
+    }
+}
+
+#[cfg(feature = "glib")]
+impl glib::variant::ToVariant for Alpha {
+    /// Encoded as `d`.
+    fn to_variant(&self) -> glib::Variant {
+        self.as_f64().to_variant()
     }
 }
 
@@ -224,5 +258,16 @@ mod tests {
     fn div_yields_ratio() {
         assert!((Alpha::new(0.5) / Alpha::new(0.25) - 2.0).abs() < 1e-9);
         assert_eq!(Alpha::new(0.5) / Alpha::OPAQUE, 0.5);
+    }
+
+    #[test]
+    #[cfg(feature = "glib")]
+    fn alpha_glib_variant_round_trip() {
+        use glib::variant::FromVariant;
+        use glib::variant::ToVariant;
+
+        let expected: Alpha = Alpha::new(0.5);
+        assert_eq!(Alpha::from_variant(&expected.to_variant()), Some(expected));
+        assert_eq!(Alpha::from_variant(&"oops".to_variant()), None);
     }
 }

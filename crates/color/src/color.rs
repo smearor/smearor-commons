@@ -754,12 +754,46 @@ impl<T> schemars::JsonSchema for Color<T> {
 }
 
 #[cfg(feature = "zbus")]
-impl TryFrom<&zbus::OwnedVariant> for Color<f64> {
+impl TryFrom<&zbus::Variant<'_>> for Color<f64> {
     type Error = zbus::Error;
 
     /// An `s` variant parsed as CSS color.
-    fn try_from(value: &zbus::OwnedVariant) -> Result<Self, Self::Error> {
+    fn try_from(value: &zbus::Variant<'_>) -> Result<Self, Self::Error> {
         value.downcast_ref::<&str>()?.parse().map_err(|_| zbus::Error::IncorrectType)
+    }
+}
+
+#[cfg(feature = "zbus")]
+impl TryFrom<&zbus::OwnedVariant> for Color<f64> {
+    type Error = zbus::Error;
+
+    /// An `a{sv}` property entry carrying the value - delegates to
+    /// the [`zbus::Variant`]-level decode.
+    fn try_from(value: &zbus::OwnedVariant) -> Result<Self, Self::Error> {
+        Self::try_from(&**value)
+    }
+}
+
+#[cfg(feature = "glib")]
+impl glib::variant::StaticVariantType for Color<f64> {
+    fn static_variant_type() -> std::borrow::Cow<'static, glib::VariantTy> {
+        <String as glib::variant::StaticVariantType>::static_variant_type()
+    }
+}
+
+#[cfg(feature = "glib")]
+impl glib::variant::FromVariant for Color<f64> {
+    /// An `s` variant parsed as CSS color.
+    fn from_variant(value: &glib::Variant) -> Option<Self> {
+        value.get::<String>().and_then(|text| text.parse().ok())
+    }
+}
+
+#[cfg(feature = "glib")]
+impl glib::variant::ToVariant for Color<f64> {
+    /// Encoded as `s`.
+    fn to_variant(&self) -> glib::Variant {
+        self.to_string().to_variant()
     }
 }
 
@@ -1072,5 +1106,18 @@ mod tests {
     fn u8_brighten_saturates() {
         assert_eq!(Color::<u8>::new(200, 10, 10).brighten(0.5).r, 255);
         assert_eq!(Color::<u8>::new(10, 200, 10).brighten(-0.4).g, 98);
+    }
+
+    #[test]
+    #[cfg(feature = "glib")]
+    fn color_f64_glib_variant_round_trip() {
+        use glib::variant::FromVariant;
+        use glib::variant::ToVariant;
+
+        let Some(expected): Option<Color<f64>> = "#ff0000".parse().ok() else {
+            return;
+        };
+        assert_eq!(Color::<f64>::from_variant(&expected.to_variant()), Some(expected));
+        assert_eq!(Color::<f64>::from_variant(&"".to_variant()), None);
     }
 }
