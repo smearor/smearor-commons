@@ -15,6 +15,7 @@ use tracing::warn;
 
 use crate::glib_forward::ChangedProperties;
 use crate::glib_forward::GlibContract;
+use crate::glib_forward::NotifyConnection;
 
 /// How long a property has to stay unchanged before `PropertiesChanged`
 /// (and any contract-specific extra signals) are emitted. Per-frame
@@ -94,6 +95,22 @@ where
             forwarding.emit_changed();
             ControlFlow::Break
         }));
+    }
+
+    /// Arms `notify` on `object`: every pspec mapping to a contract
+    /// property via [`GlibContract::from_pspec_name`] and passing
+    /// `include` records a change. The returned connection is detached
+    /// by [`NotifyConnection::disconnect`].
+    pub fn watch<O: IsA<glib::Object>>(&self, object: &O, include: impl Fn(&P) -> bool + 'static) -> NotifyConnection {
+        let forwarding = self.clone();
+        let handler = object.connect_notify_local(None, move |_, pspec| {
+            if let Some(property) = P::from_pspec_name(pspec.name())
+                && include(&property)
+            {
+                forwarding.mark_changed(property);
+            }
+        });
+        NotifyConnection::new(object.upcast_ref(), handler)
     }
 
     /// Cancels a pending emission; called when the forwarding wiring

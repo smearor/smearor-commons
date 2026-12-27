@@ -9,8 +9,12 @@
 mod changed_properties;
 mod forward_state;
 mod glib_contract;
+mod notify_connection;
+mod signal_forwarding;
 
 pub use changed_properties::ChangedProperties;
 pub use forward_state::ForwardState;
 pub use forward_state::SIGNAL_SETTLE_DELAY;
 pub use glib_contract::GlibContract;
+pub use notify_connection::NotifyConnection;
+pub use signal_forwarding::SignalForwarding;
