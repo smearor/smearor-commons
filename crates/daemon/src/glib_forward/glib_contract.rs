@@ -1,0 +1,36 @@
+use crate::glib_forward::ChangedProperties;
+use glib::Variant;
+use smearor_commons_contract::DBusPropertyName;
+
+/// The server-side projection of an `io.smearor.*` contract: the
+/// name-only property enum a GIO daemon declares for its interface.
+///
+/// Every contract's `dbus::property::*Property` implements this —
+/// `dbus_name()`/`variant()` map the property set onto the interface
+/// vocabulary and the live state of the object carrying the contract's
+/// GObject properties, while the associated constants bind the
+/// interface's identity so [`ForwardState`](crate::ForwardState) needs
+/// no per-call-site configuration.
+pub trait GlibContract<W>: Copy {
+    /// The contract's D-Bus interface name (e.g. `io.smearor.Style1`).
+    const INTERFACE_NAME: &'static str;
+
+    /// The object path the interface is served at.
+    const OBJECT_PATH: &'static str;
+
+    /// The property's D-Bus name on the interface.
+    fn dbus_name(&self) -> DBusPropertyName<'static>;
+
+    /// The property's current value read from `source`, encoded as the
+    /// `Variant` `PropertiesChanged` carries.
+    fn variant(&self, source: &W) -> Variant;
+
+    /// Domain signals emitted alongside `PropertiesChanged` - the
+    /// default is none. A contract returning `(signal_name, payload)`
+    /// pairs here gets them emitted on [`Self::INTERFACE_NAME`] at
+    /// [`Self::OBJECT_PATH`], after inspecting the settled changes.
+    fn extra_signals(changed: &ChangedProperties) -> Vec<(DBusPropertyName<'static>, Variant)> {
+        let _ = changed;
+        Vec::new()
+    }
+}

@@ -11,6 +11,11 @@
 //!   subscriber init — flag, `RUST_LOG`, or `info`.
 //! - [`wait_for_shutdown_signal`]/[`wait_for_shutdown_and_stopping`]
 //!   (`tokio` feature): `SIGTERM`/`SIGINT` for graceful shutdown.
+//! - [`glib_forward`] (`glib` feature): debounced `notify`-to-D-Bus
+//!   forwarding for GIO contract servers — [`glib_forward::GlibContract`]
+//!   binds a daemon's property enum to its interface,
+//!   [`glib_forward::ForwardState`] accumulates `notify` changes into a
+//!   settled `PropertiesChanged` plus contract-specific signals.
 
 mod auth_token;
 #[cfg(feature = "tokio")]
@@ -22,6 +27,8 @@ mod daemon_snapshot_revision;
 #[cfg(feature = "tokio")]
 mod dispatch_error;
 mod error;
+#[cfg(feature = "glib")]
+pub mod glib_forward;
 #[cfg(feature = "tokio")]
 mod reply;
 #[cfg(feature = "tokio")]

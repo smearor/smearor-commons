@@ -16,6 +16,7 @@ mod dbus_property_name;
 #[cfg(feature = "zbus")]
 mod dbus_variant_property;
 mod invalid_dbus_name;
+pub mod well_known;
 
 pub use dbus_property::DBusProperty;
 pub use dbus_property_name::DBusPropertyName;

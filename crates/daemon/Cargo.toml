@@ -12,6 +12,7 @@ description = "Shared building blocks for Smearor daemons: ephemeral XDG auth to
 [features]
 default = []
 async-graphql = ["dep:async-graphql"]
+glib = ["dep:glib", "dep:gio", "dep:smearor-commons-contract", "smearor-commons-contract/glib"]
 schemars = ["dep:schemars"]
 tokio = ["dep:tokio"]
 tracing-subscriber = ["dep:tracing-subscriber"]
@@ -19,8 +20,11 @@ zbus = ["dep:zbus"]
 
 [dependencies]
 async-graphql = { workspace = true, optional = true }
+gio = { workspace = true, optional = true }
+glib = { workspace = true, optional = true }
 schemars = { workspace = true, optional = true }
 serde.workspace = true
+smearor-commons-contract = { workspace = true, optional = true }
 smearor-commons-xdg.workspace = true
 thiserror.workspace = true
 tracing.workspace = true

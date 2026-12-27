@@ -3592,8 +3592,11 @@ name = "smearor-commons-daemon"
 version = "0.1.0"
 dependencies = [
  "async-graphql",
+ "gio",
+ "glib",
  "schemars",
  "serde",
+ "smearor-commons-contract",
  "smearor-commons-xdg",
  "thiserror 2.0.24",
  "tokio",
