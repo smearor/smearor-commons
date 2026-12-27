@@ -7,8 +7,6 @@ use crate::ParamKind;
 use crate::ParamSpec;
 use crate::ParamValue;
 use crate::gl::GlError;
-use smearor_commons_geometry::Interval;
-use smearor_commons_geometry::Step;
 
 /// The reset currency: every spec's declared default, in order.
 /// `set_params` on a missing/`null` `params` object restores
@@ -93,6 +91,8 @@ pub(crate) fn param_count(effect: &str, specs: &[ParamSpec], got: usize) -> GlEr
 mod tests {
     use super::*;
     use serde_json::json;
+    use smearor_commons_geometry::Interval;
+    use smearor_commons_geometry::Step;
 
     fn specs() -> &'static [ParamSpec] {
         const SPECS: &[ParamSpec] = &[

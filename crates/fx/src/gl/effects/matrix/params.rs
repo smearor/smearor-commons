@@ -1,6 +1,5 @@
 //! `MatrixParams` - the typed parameter state of the matrix effect.
 
-use crate::ParamKind;
 use crate::ParamSpec;
 use crate::gl::Palette;
 use crate::gl::palette::PALETTE_OPTIONS;
