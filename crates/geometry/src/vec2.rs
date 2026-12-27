@@ -80,6 +80,22 @@ impl Vec2<Pixels> {
     }
 }
 
+/// `Vec2<(), i32>` is exposed as the GraphQL object type `Vec2Int` -
+/// the unit-erased integer form `RectInt` composes (`min`/`size`).
+#[cfg(feature = "async-graphql")]
+#[async_graphql::Object(name = "Vec2Int")]
+impl Vec2<(), i32> {
+    /// X coordinate.
+    async fn x(&self) -> i32 {
+        self.x
+    }
+
+    /// Y coordinate.
+    async fn y(&self) -> i32 {
+        self.y
+    }
+}
+
 /// The `x`/`y` pair serializes as a two-field structure - the skipped
 /// `PhantomData<U>` unit marker keeps `U` out of the signature.
 #[cfg(feature = "zbus")]

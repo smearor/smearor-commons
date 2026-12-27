@@ -29,6 +29,11 @@ use std::ops::SubAssign;
 /// `Rect<(), i32>`/`Rect<(), f32>` forms (alias [`crate::Rectangle`])
 /// serve integer and float boundaries - smithay `Rectangle<i32, K>`
 /// and graphene `Rect` alike.
+///
+/// `Rect<(), i32>` is exposed as the GraphQL object type `RectInt`
+/// under the `async-graphql` feature - the unit-erased integer form
+/// whose `min`/`size` shape matches the serde layout one to one.
+///
 #[derive(Debug, Serialize, Deserialize)]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 pub struct Rect<U = (), T = f64> {
@@ -806,6 +811,23 @@ where
     T: zbus::Type,
 {
     const SIGNATURE: &'static zbus::Signature = <(Vec2<U, T>, Vec2<U, T>) as zbus::Type>::SIGNATURE;
+}
+
+/// `Rect<(), i32>` is exposed as the GraphQL object type `RectInt` -
+/// `min`/`size` resolved against the concrete instantiation so the
+/// generic `U`/`T` parameters stay `OutputType`-free.
+#[cfg(feature = "async-graphql")]
+#[async_graphql::Object(name = "RectInt")]
+impl Rect<(), i32> {
+    /// Top-left corner.
+    async fn min(&self) -> Vec2<(), i32> {
+        self.min
+    }
+
+    /// Extent: `x` is the width, `y` the height.
+    async fn size(&self) -> Vec2<(), i32> {
+        self.size
+    }
 }
 
 #[cfg(test)]
