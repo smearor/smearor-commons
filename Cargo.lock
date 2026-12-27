@@ -3579,6 +3579,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "smearor-commons-contract"
+version = "0.1.0"
+dependencies = [
+ "thiserror 2.0.24",
+ "zbus",
+]
+
+[[package]]
 name = "smearor-commons-daemon"
 version = "0.1.0"
 dependencies = [

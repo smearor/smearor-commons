@@ -1,0 +1,19 @@
+[package]
+name = "smearor-commons-contract"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "D-Bus contract vocabulary shared by the Smearor daemons and their clients: the validated `DBusPropertyName` member-name newtype and the `DBusProperty`/`DBusVariantProperty` traits giving every `io.smearor.*` property enum one uniform name/parse/decode API."
+
+[features]
+default = []
+# transport / schema
+zbus = ["dep:zbus"]
+
+[dependencies]
+thiserror.workspace = true
+zbus = { workspace = true, optional = true }

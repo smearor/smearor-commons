@@ -1,0 +1,24 @@
+//! D-Bus contract vocabulary shared by the Smearor daemons and their
+//! clients.
+//!
+//! - [`DBusPropertyName`]: a validated D-Bus member name - the type of
+//!   the `property::*` constants in every `io.smearor.*` model crate,
+//!   distinct from GObject property names and environment variables at
+//!   compile time.
+//! - [`DBusProperty`]: the uniform contract every `*Property` enum
+//!   implements - `dbus_name()` for encoding, `from_wire()` for the
+//!   `name=value` env/config spelling.
+//! - [`DBusVariantProperty`] (`zbus` feature): the `a{sv}`-level decode
+//!   - `from_variant()` over [`zbus::OwnedVariant`].
+
+mod dbus_property;
+mod dbus_property_name;
+#[cfg(feature = "zbus")]
+mod dbus_variant_property;
+mod invalid_dbus_name;
+
+pub use dbus_property::DBusProperty;
+pub use dbus_property_name::DBusPropertyName;
+#[cfg(feature = "zbus")]
+pub use dbus_variant_property::DBusVariantProperty;
+pub use invalid_dbus_name::InvalidDBusName;
