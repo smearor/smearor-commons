@@ -10,12 +10,17 @@
 //!   `name=value` env/config spelling.
 //! - [`DBusVariantProperty`] (`zbus` feature): the `a{sv}`-level decode
 //!   - `from_variant()` over [`zbus::OwnedVariant`].
+//! - [`PspecName`]: a validated GObject property name - the type of the
+//!   `property_name::*` constants in the smearor widget crates, the
+//!   GObject-side sibling of [`DBusPropertyName`].
 
 mod dbus_property;
 mod dbus_property_name;
 #[cfg(feature = "zbus")]
 mod dbus_variant_property;
 mod invalid_dbus_name;
+mod invalid_pspec_name;
+mod pspec_name;
 pub mod well_known;
 
 pub use dbus_property::DBusProperty;
@@ -23,3 +28,5 @@ pub use dbus_property_name::DBusPropertyName;
 #[cfg(feature = "zbus")]
 pub use dbus_variant_property::DBusVariantProperty;
 pub use invalid_dbus_name::InvalidDBusName;
+pub use invalid_pspec_name::InvalidPspecName;
+pub use pspec_name::PspecName;

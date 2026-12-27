@@ -9,6 +9,7 @@ use glib::SourceId;
 use glib::WeakRef;
 use glib::prelude::*;
 use glib::timeout_add_local;
+use smearor_commons_contract::PspecName;
 use smearor_commons_contract::well_known::PROPERTIES_INTERFACE;
 use smearor_commons_contract::well_known::SIGNAL_PROPERTIES_CHANGED;
 use tracing::warn;
@@ -104,7 +105,7 @@ where
     pub fn watch<O: IsA<glib::Object>>(&self, object: &O, include: impl Fn(&P) -> bool + 'static) -> NotifyConnection {
         let forwarding = self.clone();
         let handler = object.connect_notify_local(None, move |_, pspec| {
-            if let Some(property) = P::from_pspec_name(pspec.name())
+            if let Some(property) = PspecName::try_new(pspec.name()).ok().and_then(|name| P::from_pspec_name(&name))
                 && include(&property)
             {
                 forwarding.mark_changed(property);
