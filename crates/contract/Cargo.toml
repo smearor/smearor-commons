@@ -12,8 +12,10 @@ description = "D-Bus contract vocabulary shared by the Smearor daemons and their
 [features]
 default = []
 # transport / schema
+glib = ["dep:glib"]
 zbus = ["dep:zbus"]
 
 [dependencies]
+glib = { workspace = true, optional = true }
 thiserror.workspace = true
 zbus = { workspace = true, optional = true }

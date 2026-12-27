@@ -107,6 +107,24 @@ impl From<DBusPropertyName<'_>> for String {
     }
 }
 
+/// `s` on the wire - lets a `DBusPropertyName` key encode
+/// `HashMap<DBusPropertyName, V>` as `a{sv}` directly, and lets a
+/// property name ride as a `v` payload.
+#[cfg(feature = "glib")]
+impl glib::variant::StaticVariantType for DBusPropertyName<'_> {
+    fn static_variant_type() -> std::borrow::Cow<'static, glib::VariantTy> {
+        <str as glib::variant::StaticVariantType>::static_variant_type()
+    }
+}
+
+/// `s` on the wire.
+#[cfg(feature = "glib")]
+impl glib::variant::ToVariant for DBusPropertyName<'_> {
+    fn to_variant(&self) -> glib::Variant {
+        self.0.to_variant()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::DBusPropertyName;

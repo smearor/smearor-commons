@@ -3582,6 +3582,7 @@ dependencies = [
 name = "smearor-commons-contract"
 version = "0.1.0"
 dependencies = [
+ "glib",
  "thiserror 2.0.24",
  "zbus",
 ]
