@@ -3635,7 +3635,6 @@ dependencies = [
  "serde",
  "smearor-commons-geometry",
  "smearor-commons-xdg",
- "thiserror 2.0.21",
  "tracing",
  "yeslogic-fontconfig-sys",
 ]
@@ -3676,7 +3675,6 @@ dependencies = [
  "serde",
  "serde_json",
  "smithay",
- "thiserror 2.0.21",
  "zbus",
 ]
 

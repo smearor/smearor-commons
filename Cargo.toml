@@ -16,24 +16,18 @@ homepage = "https://smearor.io/"
 smearor-commons-animation = { path = "crates/animation" }
 smearor-commons-buffer = { path = "crates/buffer" }
 smearor-commons-drawing = { path = "crates/drawing" }
-smearor-commons-fx = { path = "crates/fx" }
 smearor-commons-geometry = { path = "crates/geometry" }
 smearor-commons-i18n = { path = "crates/i18n" }
 smearor-commons-font = { path = "crates/font" }
 smearor-commons-color = { path = "crates/color" }
-smearor-commons-layer = { path = "crates/layer" }
 smearor-commons-layout = { path = "crates/layout" }
 smearor-commons-noise = { path = "crates/noise" }
-smearor-commons-physics = { path = "crates/physics" }
-smearor-commons-daemon = { path = "crates/daemon" }
-smearor-commons-dbus = { path = "crates/dbus" }
 smearor-commons-timing = { path = "crates/timing" }
 smearor-commons-xdg = { path = "crates/xdg" }
 # core
 ahash = "0.8"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-serde_path_to_error = "0.1"
 thiserror = "2.0"
 fluent-bundle = "0.16"
 fluent-langneg = "0.13"
@@ -50,7 +44,6 @@ tokio = { version = "1", default-features = false }
 tracing-subscriber = "0.3"
 # transport / schema (optional, feature-gated)
 async-graphql = "7"
-evdev = "0.13"
 schemars = "1"
 zbus = { version = "6.6", default-features = false }
 # ui / backend (optional, feature-gated)
