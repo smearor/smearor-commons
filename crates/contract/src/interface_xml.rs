@@ -10,6 +10,16 @@ pub enum InterfaceMember {
     Property,
 }
 
+/// A node shape `filter` is in the middle of dropping.
+enum Drop {
+    /// A `<method>` block - dropped through its `</method>` line.
+    Method,
+    /// A `<property/>` line - drops the `<annotation>` lines trailing it.
+    Property,
+    /// A `<property>` block - dropped through its `</property>` line.
+    PropertyBlock,
+}
+
 /// A canonical D-Bus interface introspection document being filtered
 /// down to the members a capability set honors - the machinery behind
 /// the `*Capabilities::interface_xml` methods of the `io.smearor.*`
@@ -20,7 +30,8 @@ pub enum InterfaceMember {
 /// byte-identical to the canonical file and subsets remain minimal
 /// diffs: a dropped `<method>` block goes through its `</method>`
 /// line (`<method .../>` self-closes alone), a dropped `<property/>`
-/// line takes the `<annotation>` lines trailing it.
+/// line takes the `<annotation>` lines trailing it, a dropped
+/// `<property>` block goes through its `</property>` line.
 pub struct InterfaceXml(&'static str);
 
 impl InterfaceXml {
@@ -34,19 +45,25 @@ impl InterfaceXml {
     /// attribute.
     pub fn filter(&self, keep: impl Fn(InterfaceMember, &str) -> bool) -> Cow<'static, str> {
         let mut xml = String::with_capacity(self.0.len());
-        // Inside a dropped `<method>` node, resp. in the `<annotation>`
-        // block trailing a dropped `<property/>` line.
-        let mut dropping: Option<InterfaceMember> = None;
+        // Inside a dropped `<method>`/`<property>` block, resp. in the
+        // `<annotation>` block trailing a dropped `<property/>` line.
+        let mut dropping: Option<Drop> = None;
         for line in self.0.lines() {
             let member = line.trim_start();
             match dropping {
-                Some(InterfaceMember::Method) => {
+                Some(Drop::Method) => {
                     if member.starts_with("</method>") {
                         dropping = None;
                     }
                     continue;
                 }
-                Some(InterfaceMember::Property) => {
+                Some(Drop::PropertyBlock) => {
+                    if member.starts_with("</property>") {
+                        dropping = None;
+                    }
+                    continue;
+                }
+                Some(Drop::Property) => {
                     if member.starts_with("<annotation") {
                         continue;
                     }
@@ -59,14 +76,17 @@ impl InterfaceXml {
             {
                 // `<method .../>` self-closes - no `</method>` follows.
                 if !member.ends_with("/>") {
-                    dropping = Some(InterfaceMember::Method);
+                    dropping = Some(Drop::Method);
                 }
                 continue;
             }
             if let Some(name) = member_name(member, "property")
                 && !keep(InterfaceMember::Property, name)
             {
-                dropping = Some(InterfaceMember::Property);
+                // `<property .../>` only takes its trailing
+                // `<annotation>` lines; a `<property>` block goes
+                // through `</property>`.
+                dropping = Some(if member.ends_with("/>") { Drop::Property } else { Drop::PropertyBlock });
                 continue;
             }
             xml.push_str(line);
@@ -104,6 +124,9 @@ mod tests {
         "      <annotation name=\"a\" value=\"1\"/>\n",
         "    <property name=\"Tilt\" type=\"d\" access=\"readwrite\"/>\n",
         "      <annotation name=\"a\" value=\"1\"/>\n",
+        "    <property name=\"Lean\" type=\"d\" access=\"readwrite\">\n",
+        "      <annotation name=\"a\" value=\"1\"/>\n",
+        "    </property>\n",
         "    <signal name=\"FillChanged\">\n",
         "      <arg name=\"fill\" type=\"b\"/>\n",
         "    </signal>\n",
@@ -120,7 +143,7 @@ mod tests {
     fn dropped_members_take_their_blocks_with_them() {
         let xml = InterfaceXml::new(DOC).filter(|member, name| match member {
             InterfaceMember::Method => name != "SetFill" && name != "ClearFill",
-            InterfaceMember::Property => name != "Fill",
+            InterfaceMember::Property => name != "Fill" && name != "Lean",
         });
         assert!(!xml.contains("SetFill"));
         assert!(!xml.contains("ClearFill"));
@@ -130,6 +153,10 @@ mod tests {
         assert!(!xml.contains("<property name=\"Fill\""));
         // The dropped property's annotation goes with it.
         assert_eq!(xml.matches("<annotation").count(), 1);
+        // A dropped `<property>` block goes through its `</property>`
+        // line - no orphaned end tag survives.
+        assert!(!xml.contains("Lean"));
+        assert!(!xml.contains("</property>"));
         // Signals are no filter members - they always survive.
         assert!(xml.contains("<signal name=\"FillChanged\">"));
     }
