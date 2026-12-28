@@ -90,10 +90,15 @@ where
         let Some(value) = self.source.variant_of(&property) else { return };
         self.changed.borrow_mut().insert(property.dbus_name(), value);
         if let Some(source_id) = self.pending.borrow_mut().take() {
-            source_id.remove();
+            // Not `SourceId::remove` - that panics on a dead id
+            // (context teardown); g_source_remove just returns false.
+            unsafe { glib::ffi::g_source_remove(source_id.as_raw()) };
         }
         let forwarding = self.clone();
         *self.pending.borrow_mut() = Some(timeout_add_local(SIGNAL_SETTLE_DELAY, move || {
+            // A `Break` source removes itself - drop the id so
+            // `pending` never holds a dead one.
+            *forwarding.pending.borrow_mut() = None;
             forwarding.emit_changed();
             ControlFlow::Break
         }));
@@ -137,7 +142,9 @@ where
     /// disconnects so no signal fires after the service is gone.
     pub fn cancel_pending(&self) {
         if let Some(source_id) = self.pending.borrow_mut().take() {
-            source_id.remove();
+            // Not `SourceId::remove` - that panics on a dead id
+            // (context teardown); g_source_remove just returns false.
+            unsafe { glib::ffi::g_source_remove(source_id.as_raw()) };
         }
     }
 

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `smearor-commons-daemon`: `ForwardState` kept the settle timer's `SourceId` in `pending` after it fired - the next `mark_changed` called `SourceId::remove` on the dead id, which panics inside a `notify` trampoline and aborts the process. `pending` is cleared when the timer runs, and removal goes through `g_source_remove` (non-panicking) for teardown races.
 - CI: install `libgtk-4-dev`, `libgtk4-layer-shell-dev` and `libxkbcommon-dev` on runners so `--all-features` builds (gtk4, gtk4-layer-shell, cairo, smithay) find the required system libraries; removed unused workspace dependencies (`evdev`, `smearor-commons-color`, `smearor-commons-font`).
 
 ### Changed
