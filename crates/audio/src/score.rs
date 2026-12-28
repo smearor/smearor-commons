@@ -90,6 +90,10 @@ impl Score {
     }
 }
 
+fn full_gain() -> Gain {
+    Gain::ONE
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -134,8 +138,4 @@ mod tests {
         chord.by_ref().count();
         assert!(chord.next().is_none(), "score terminates after the last delayed note");
     }
-}
-
-fn full_gain() -> Gain {
-    Gain::ONE
 }
