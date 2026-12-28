@@ -1,3 +1,6 @@
+use crate::Anchors;
+use crate::KeyboardInteractivity;
+use crate::Margins;
 use crate::SmearorLayer;
 use serde::Deserialize;
 use serde::Serialize;
@@ -33,6 +36,29 @@ pub struct LayerConfig {
     /// serde keeps the bare-number wire format.
     #[serde(default)]
     pub exclusive_zone: Option<Pixels<i32>>,
+
+    /// `Anchors` - the edges the surface docks to; `None` anchors
+    /// all four edges (the full-output default of
+    /// [`crate::apply_layer_shell`]), [`Anchors`] without members
+    /// leaves the surface free-floating.
+    #[serde(default)]
+    pub anchors: Option<Anchors>,
+
+    /// `Margins` - per-edge pixel offsets; absent edges keep `0`.
+    #[serde(default)]
+    pub margins: Option<Margins>,
+
+    /// `KeyboardInteractivity` - whether and how the surface takes
+    /// keyboard focus.
+    #[serde(default)]
+    pub keyboard_interactivity: Option<KeyboardInteractivity>,
+
+    /// `OnAllWorkspaces` - the desired all-workspaces pick. On layer
+    /// surfaces this is inherent (the protocol binds surfaces to
+    /// outputs, not workspaces); on toplevels no portable apply path
+    /// exists - the pick persists for the record.
+    #[serde(default)]
+    pub on_all_workspaces: Option<bool>,
 }
 
 impl LayerConfig {
@@ -65,6 +91,18 @@ impl LayerConfig {
         if overrides.exclusive_zone.is_some() {
             self.exclusive_zone = overrides.exclusive_zone;
         }
+        if overrides.anchors.is_some() {
+            self.anchors = overrides.anchors.clone();
+        }
+        if overrides.margins.is_some() {
+            self.margins = overrides.margins.clone();
+        }
+        if overrides.keyboard_interactivity.is_some() {
+            self.keyboard_interactivity = overrides.keyboard_interactivity;
+        }
+        if overrides.on_all_workspaces.is_some() {
+            self.on_all_workspaces = overrides.on_all_workspaces;
+        }
         self
     }
 }
@@ -83,6 +121,7 @@ mod tests {
             namespace: Some("app".to_string()),
             monitor: Some(1),
             exclusive_zone: Some(Pixels::new(64)),
+            ..Default::default()
         };
         let overrides = LayerConfig {
             layer: Some(SmearorLayer::Overlay),
@@ -94,6 +133,33 @@ mod tests {
         assert_eq!(merged.namespace.as_deref(), Some("app"));
         assert_eq!(merged.monitor, Some(1));
         assert_eq!(merged.exclusive_zone, Some(Pixels::new(0)));
+    }
+
+    /// `anchors`/`margins`/`keyboard_interactivity`/`on_all_workspaces`
+    /// merge field-wise like the rest of the config.
+    #[test]
+    fn surface_geometry_fields_merge() {
+        use crate::AnchorEdge;
+        use crate::Anchors;
+        use crate::KeyboardInteractivity;
+        use crate::Margins;
+        use std::collections::BTreeMap;
+
+        let config = LayerConfig {
+            anchors: Some(Anchors::from(vec![AnchorEdge::Top, AnchorEdge::Left])),
+            margins: Some(Margins::from(BTreeMap::from([(AnchorEdge::Top, Pixels::new(12))]))),
+            ..Default::default()
+        };
+        let overrides = LayerConfig {
+            keyboard_interactivity: Some(KeyboardInteractivity::OnDemand),
+            on_all_workspaces: Some(true),
+            ..Default::default()
+        };
+        let merged = config.merge(&overrides);
+        assert_eq!(merged.anchors.expect("kept").as_slice(), &[AnchorEdge::Top, AnchorEdge::Left]);
+        assert_eq!(merged.margins.expect("kept").margin(AnchorEdge::Top), Pixels::new(12));
+        assert_eq!(merged.keyboard_interactivity, Some(KeyboardInteractivity::OnDemand));
+        assert_eq!(merged.on_all_workspaces, Some(true));
     }
 
     /// The exclusive zone applies only when a layer is selected.
