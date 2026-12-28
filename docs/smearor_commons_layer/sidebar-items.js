@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["SmearorLayer"],"fn":["apply_layer_shell"],"struct":["LayerConfig","ParseLayerError"],"trait":["EdgeOf"]};
+window.SIDEBAR_ITEMS = {"enum":["AnchorEdge","DisplayMode","ExclusiveZone","KeyboardInteractivity","SmearorLayer"],"fn":["apply_layer_shell"],"struct":["Anchors","LayerConfig","Margins","ParseAnchorEdgeError","ParseDisplayModeError","ParseExclusiveZoneError","ParseKeyboardInteractivityError","ParseLayerError","ParseMarginsError"],"trait":["EdgeOf"]};

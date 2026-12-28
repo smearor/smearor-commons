@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["SIGNAL_SETTLE_DELAY"],"struct":["ChangedProperties","ForwardState","SignalForwarding","WatchGuard"],"trait":["Contract","ContractSource","GlibContract"]};

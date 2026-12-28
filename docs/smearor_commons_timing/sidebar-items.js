@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["AtomicFrameCount","DeltaClock","DeltaTick","FixedTimestep","FrameCount","FrameLimiter","FrameMeter","FrameRate","FrameStats","ReportWindow","ScaledClock","Smoothing","Stat","Timer"]};
+window.SIDEBAR_ITEMS = {"struct":["AtomicFrameCount","DeltaClock","DeltaTick","FixedTimestep","FrameCount","FrameLimiter","FrameMeter","FrameRate","FrameStats","Milliseconds","ReportWindow","ScaledClock","Smoothing","Stat","Timer"]};

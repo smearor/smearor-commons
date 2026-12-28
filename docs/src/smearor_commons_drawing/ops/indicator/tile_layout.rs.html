@@ -1,0 +1,121 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `crates/drawing/src/ops/indicator/tile_layout.rs`."><title>tile_layout.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../../static.files/rustdoc-020b02a2.css"><meta name="rustdoc-vars" data-root-path="../../../../" data-static-root-path="../../../../static.files/" data-current-crate="smearor_commons_drawing" data-themes="" data-resource-suffix="" data-rustdoc-version="1.101.0 (4fe83d837 2026-12-22)" data-channel="1.101.0" data-search-js="search-835b9732.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-9b351432.js" ><script src="../../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../../static.files/src-script-813739b1.js"></script><script defer src="../../../../src-files.js"></script><script defer src="../../../../static.files/main-b2682d9c.js"></script><noscript><link rel="stylesheet" href="../../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">smearor_commons_drawing/ops/indicator/</div>tile_layout.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! The [`TileLayout`] vocabulary — how many lines a status tile
+<a href=#2 id=2 data-nosnippet>2</a>//! stacks, and where they anchor.
+<a href=#3 id=3 data-nosnippet>3</a>
+<a href=#4 id=4 data-nosnippet>4</a></span><span class="kw">use </span><span class="kw">crate</span>::ops::FontScale;
+<a href=#5 id=5 data-nosnippet>5</a><span class="kw">use </span>smearor_commons_geometry::Fraction;
+<a href=#6 id=6 data-nosnippet>6</a>
+<a href=#7 id=7 data-nosnippet>7</a><span class="doccomment">/// Icon center anchors by text-line count `0..=4` — the icon row
+<a href=#8 id=8 data-nosnippet>8</a>/// shrinks upward as text lines claim the tile's lower area.
+<a href=#9 id=9 data-nosnippet>9</a></span><span class="kw">const </span>TILE_ICON_ANCHORS: [Fraction; <span class="number">5</span>] = [
+<a href=#10 id=10 data-nosnippet>10</a>    Fraction::new(<span class="number">0.45</span>),
+<a href=#11 id=11 data-nosnippet>11</a>    Fraction::new(<span class="number">0.38</span>),
+<a href=#12 id=12 data-nosnippet>12</a>    Fraction::new(<span class="number">0.35</span>),
+<a href=#13 id=13 data-nosnippet>13</a>    Fraction::new(<span class="number">0.30</span>),
+<a href=#14 id=14 data-nosnippet>14</a>    Fraction::new(<span class="number">0.26</span>),
+<a href=#15 id=15 data-nosnippet>15</a>];
+<a href=#16 id=16 data-nosnippet>16</a>
+<a href=#17 id=17 data-nosnippet>17</a><span class="doccomment">/// Baseline anchors per text-line index when an icon row is present.
+<a href=#18 id=18 data-nosnippet>18</a></span><span class="kw">const </span>TILE_LINES_WITH_ICON: [<span class="kw-2">&amp;</span>[Fraction]; <span class="number">5</span>] = [
+<a href=#19 id=19 data-nosnippet>19</a>    <span class="kw-2">&amp;</span>[],
+<a href=#20 id=20 data-nosnippet>20</a>    <span class="kw-2">&amp;</span>[Fraction::new(<span class="number">0.82</span>)],
+<a href=#21 id=21 data-nosnippet>21</a>    <span class="kw-2">&amp;</span>[Fraction::new(<span class="number">0.72</span>), Fraction::new(<span class="number">0.92</span>)],
+<a href=#22 id=22 data-nosnippet>22</a>    <span class="kw-2">&amp;</span>[Fraction::new(<span class="number">0.60</span>), Fraction::new(<span class="number">0.76</span>), Fraction::new(<span class="number">0.90</span>)],
+<a href=#23 id=23 data-nosnippet>23</a>    <span class="kw-2">&amp;</span>[Fraction::new(<span class="number">0.52</span>), Fraction::new(<span class="number">0.64</span>), Fraction::new(<span class="number">0.77</span>), Fraction::new(<span class="number">0.90</span>)],
+<a href=#24 id=24 data-nosnippet>24</a>];
+<a href=#25 id=25 data-nosnippet>25</a>
+<a href=#26 id=26 data-nosnippet>26</a><span class="doccomment">/// Baseline anchors per text-line index without an icon row.
+<a href=#27 id=27 data-nosnippet>27</a></span><span class="kw">const </span>TILE_LINES_NO_ICON: [<span class="kw-2">&amp;</span>[Fraction]; <span class="number">5</span>] = [
+<a href=#28 id=28 data-nosnippet>28</a>    <span class="kw-2">&amp;</span>[],
+<a href=#29 id=29 data-nosnippet>29</a>    <span class="kw-2">&amp;</span>[Fraction::new(<span class="number">0.62</span>)],
+<a href=#30 id=30 data-nosnippet>30</a>    <span class="kw-2">&amp;</span>[Fraction::new(<span class="number">0.40</span>), Fraction::new(<span class="number">0.75</span>)],
+<a href=#31 id=31 data-nosnippet>31</a>    <span class="kw-2">&amp;</span>[Fraction::new(<span class="number">0.30</span>), Fraction::new(<span class="number">0.58</span>), Fraction::new(<span class="number">0.86</span>)],
+<a href=#32 id=32 data-nosnippet>32</a>    <span class="kw-2">&amp;</span>[Fraction::new(<span class="number">0.26</span>), Fraction::new(<span class="number">0.47</span>), Fraction::new(<span class="number">0.69</span>), Fraction::new(<span class="number">0.90</span>)],
+<a href=#33 id=33 data-nosnippet>33</a>];
+<a href=#34 id=34 data-nosnippet>34</a>
+<a href=#35 id=35 data-nosnippet>35</a><span class="doccomment">/// Per-line font size rules, top to bottom — later lines render
+<a href=#36 id=36 data-nosnippet>36</a>/// smaller, matching the main-over-info hierarchy.
+<a href=#37 id=37 data-nosnippet>37</a></span><span class="kw">const </span>TILE_LINE_SCALES: [FontScale; <span class="number">4</span>] = [
+<a href=#38 id=38 data-nosnippet>38</a>    FontScale::new(<span class="number">0.22</span>, <span class="number">10.0</span>, <span class="number">16.0</span>),
+<a href=#39 id=39 data-nosnippet>39</a>    FontScale::new(<span class="number">0.16</span>, <span class="number">8.0</span>, <span class="number">12.0</span>),
+<a href=#40 id=40 data-nosnippet>40</a>    FontScale::new(<span class="number">0.14</span>, <span class="number">7.0</span>, <span class="number">11.0</span>),
+<a href=#41 id=41 data-nosnippet>41</a>    FontScale::new(<span class="number">0.12</span>, <span class="number">6.0</span>, <span class="number">10.0</span>),
+<a href=#42 id=42 data-nosnippet>42</a>];
+<a href=#43 id=43 data-nosnippet>43</a>
+<a href=#44 id=44 data-nosnippet>44</a><span class="doccomment">/// A status tile's vertical layout — how many content lines it
+<a href=#45 id=45 data-nosnippet>45</a>/// stacks, derived from [`crate::ops::TileLines::len`].
+<a href=#46 id=46 data-nosnippet>46</a>///
+<a href=#47 id=47 data-nosnippet>47</a>/// The layout owns the per-line-count anchor table and per-line
+<a href=#48 id=48 data-nosnippet>48</a>/// [`FontScale`] defaults; individual slots may still override both.
+<a href=#49 id=49 data-nosnippet>49</a></span><span class="attr">#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+<a href=#50 id=50 data-nosnippet>50</a></span><span class="kw">pub enum </span>TileLayout {
+<a href=#51 id=51 data-nosnippet>51</a>    <span class="doccomment">/// A single line — centered on its own, or paired below an icon.
+<a href=#52 id=52 data-nosnippet>52</a>    </span>OneLine,
+<a href=#53 id=53 data-nosnippet>53</a>    <span class="doccomment">/// Two lines — e.g. icon over label, or title over subtitle.
+<a href=#54 id=54 data-nosnippet>54</a>    </span>TwoLines,
+<a href=#55 id=55 data-nosnippet>55</a>    <span class="doccomment">/// Three lines — icon over main over info (the classic tile).
+<a href=#56 id=56 data-nosnippet>56</a>    </span>ThreeLines,
+<a href=#57 id=57 data-nosnippet>57</a>    <span class="doccomment">/// Four lines — the densest supported tile stack.
+<a href=#58 id=58 data-nosnippet>58</a>    </span>FourLines,
+<a href=#59 id=59 data-nosnippet>59</a>}
+<a href=#60 id=60 data-nosnippet>60</a>
+<a href=#61 id=61 data-nosnippet>61</a><span class="kw">impl </span>TileLayout {
+<a href=#62 id=62 data-nosnippet>62</a>    <span class="doccomment">/// The layout for `line_count` pushed lines — clamped to the
+<a href=#63 id=63 data-nosnippet>63</a>    /// supported range; zero lines (icon-only) behaves as one row.
+<a href=#64 id=64 data-nosnippet>64</a>    </span><span class="kw">pub fn </span>from_line_count(line_count: usize) -&gt; <span class="self">Self </span>{
+<a href=#65 id=65 data-nosnippet>65</a>        <span class="kw">match </span>line_count {
+<a href=#66 id=66 data-nosnippet>66</a>            <span class="number">0 </span>| <span class="number">1 </span>=&gt; <span class="self">Self</span>::OneLine,
+<a href=#67 id=67 data-nosnippet>67</a>            <span class="number">2 </span>=&gt; <span class="self">Self</span>::TwoLines,
+<a href=#68 id=68 data-nosnippet>68</a>            <span class="number">3 </span>=&gt; <span class="self">Self</span>::ThreeLines,
+<a href=#69 id=69 data-nosnippet>69</a>            <span class="kw">_ </span>=&gt; <span class="self">Self</span>::FourLines,
+<a href=#70 id=70 data-nosnippet>70</a>        }
+<a href=#71 id=71 data-nosnippet>71</a>    }
+<a href=#72 id=72 data-nosnippet>72</a>
+<a href=#73 id=73 data-nosnippet>73</a>    <span class="doccomment">/// The icon slot's default center anchor for this layout —
+<a href=#74 id=74 data-nosnippet>74</a>    /// the icon row rises as line count grows.
+<a href=#75 id=75 data-nosnippet>75</a>    </span><span class="kw">pub fn </span>icon_anchor(<span class="kw-2">&amp;</span><span class="self">self</span>, line_count: usize) -&gt; Fraction {
+<a href=#76 id=76 data-nosnippet>76</a>        TILE_ICON_ANCHORS[line_count.min(TILE_ICON_ANCHORS.len() - <span class="number">1</span>)]
+<a href=#77 id=77 data-nosnippet>77</a>    }
+<a href=#78 id=78 data-nosnippet>78</a>
+<a href=#79 id=79 data-nosnippet>79</a>    <span class="doccomment">/// The default baseline anchors for this layout's lines,
+<a href=#80 id=80 data-nosnippet>80</a>    /// `has_icon` selects the table.
+<a href=#81 id=81 data-nosnippet>81</a>    </span><span class="kw">pub fn </span>line_anchors(<span class="kw-2">&amp;</span><span class="self">self</span>, has_icon: bool) -&gt; <span class="kw-2">&amp;</span><span class="lifetime">'static </span>[Fraction] {
+<a href=#82 id=82 data-nosnippet>82</a>        <span class="kw">let </span>table = <span class="kw">if </span>has_icon { <span class="kw-2">&amp;</span>TILE_LINES_WITH_ICON } <span class="kw">else </span>{ <span class="kw-2">&amp;</span>TILE_LINES_NO_ICON };
+<a href=#83 id=83 data-nosnippet>83</a>        table[<span class="self">self</span>.line_count()]
+<a href=#84 id=84 data-nosnippet>84</a>    }
+<a href=#85 id=85 data-nosnippet>85</a>
+<a href=#86 id=86 data-nosnippet>86</a>    <span class="doccomment">/// The default [`FontScale`] for the line at `index`.
+<a href=#87 id=87 data-nosnippet>87</a>    </span><span class="kw">pub fn </span>line_scale(<span class="kw-2">&amp;</span><span class="self">self</span>, index: usize) -&gt; FontScale {
+<a href=#88 id=88 data-nosnippet>88</a>        TILE_LINE_SCALES[index.min(TILE_LINE_SCALES.len() - <span class="number">1</span>)]
+<a href=#89 id=89 data-nosnippet>89</a>    }
+<a href=#90 id=90 data-nosnippet>90</a>
+<a href=#91 id=91 data-nosnippet>91</a>    <span class="kw">fn </span>line_count(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; usize {
+<a href=#92 id=92 data-nosnippet>92</a>        <span class="kw">match </span><span class="self">self </span>{
+<a href=#93 id=93 data-nosnippet>93</a>            <span class="self">Self</span>::OneLine =&gt; <span class="number">1</span>,
+<a href=#94 id=94 data-nosnippet>94</a>            <span class="self">Self</span>::TwoLines =&gt; <span class="number">2</span>,
+<a href=#95 id=95 data-nosnippet>95</a>            <span class="self">Self</span>::ThreeLines =&gt; <span class="number">3</span>,
+<a href=#96 id=96 data-nosnippet>96</a>            <span class="self">Self</span>::FourLines =&gt; <span class="number">4</span>,
+<a href=#97 id=97 data-nosnippet>97</a>        }
+<a href=#98 id=98 data-nosnippet>98</a>    }
+<a href=#99 id=99 data-nosnippet>99</a>}
+<a href=#100 id=100 data-nosnippet>100</a>
+<a href=#101 id=101 data-nosnippet>101</a><span class="attr">#[cfg(test)]
+<a href=#102 id=102 data-nosnippet>102</a></span><span class="kw">mod </span>tests {
+<a href=#103 id=103 data-nosnippet>103</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
+<a href=#104 id=104 data-nosnippet>104</a>
+<a href=#105 id=105 data-nosnippet>105</a>    <span class="attr">#[test]
+<a href=#106 id=106 data-nosnippet>106</a>    </span><span class="kw">fn </span>anchors_match_line_count() {
+<a href=#107 id=107 data-nosnippet>107</a>        <span class="kw">for </span>lines <span class="kw">in </span><span class="number">1</span>..=<span class="number">4 </span>{
+<a href=#108 id=108 data-nosnippet>108</a>            <span class="kw">let </span>layout = TileLayout::from_line_count(lines);
+<a href=#109 id=109 data-nosnippet>109</a>            <span class="macro">assert_eq!</span>(layout.line_anchors(<span class="bool-val">false</span>).len(), lines);
+<a href=#110 id=110 data-nosnippet>110</a>            <span class="macro">assert_eq!</span>(layout.line_anchors(<span class="bool-val">true</span>).len(), lines);
+<a href=#111 id=111 data-nosnippet>111</a>        }
+<a href=#112 id=112 data-nosnippet>112</a>    }
+<a href=#113 id=113 data-nosnippet>113</a>
+<a href=#114 id=114 data-nosnippet>114</a>    <span class="attr">#[test]
+<a href=#115 id=115 data-nosnippet>115</a>    </span><span class="kw">fn </span>icon_two_lines_preserves_classic_anchors() {
+<a href=#116 id=116 data-nosnippet>116</a>        <span class="kw">let </span>layout = TileLayout::TwoLines;
+<a href=#117 id=117 data-nosnippet>117</a>        <span class="macro">assert_eq!</span>(layout.line_anchors(<span class="bool-val">true</span>), <span class="kw-2">&amp;</span>[Fraction::new(<span class="number">0.72</span>), Fraction::new(<span class="number">0.92</span>)]);
+<a href=#118 id=118 data-nosnippet>118</a>        <span class="macro">assert_eq!</span>(layout.icon_anchor(<span class="number">2</span>), Fraction::new(<span class="number">0.35</span>));
+<a href=#119 id=119 data-nosnippet>119</a>    }
+<a href=#120 id=120 data-nosnippet>120</a>}
+</code></pre></div></section></main></body></html>

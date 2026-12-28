@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["Bus","DbusArg","DbusError","DbusType"],"fn":["subscribe_signals","variant_to_json"],"struct":["DbusCall","SignalEvent"],"trait":["VariantExt"]};
