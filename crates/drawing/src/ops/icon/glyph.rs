@@ -1,7 +1,6 @@
 use crate::ops::DrawPrimitiveOps;
+use crate::ops::icon::GlyphCanvas;
 use crate::ops::icon::GlyphLayer;
-use smearor_commons_geometry::Pixels;
-use smearor_commons_geometry::Rect;
 
 /// A hand-drawn picker glyph: the domain paints its variant's cue into
 /// the swatch face; the chrome (face fill, rim stroke) and the widget
@@ -15,7 +14,7 @@ pub trait Glyph<T: DrawPrimitiveOps + ?Sized> {
     /// Where the glyph's output lands relative to the rim stroke.
     const LAYER: GlyphLayer;
 
-    /// Paint the glyph into `swatch` - the icon's inner face area,
-    /// already inset from the bounds.
-    fn draw(&self, target: &mut T, swatch: Rect<Pixels>) -> Result<(), T::Error>;
+    /// Paint the glyph through `canvas` - the `T` dereffed target
+    /// ops plus the swatch face and the icon helpers.
+    fn draw(&self, canvas: &mut GlyphCanvas<'_, T>) -> Result<(), T::Error>;
 }

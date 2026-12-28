@@ -2,6 +2,7 @@
 
 mod codepoint;
 mod glyph;
+mod glyph_canvas;
 mod glyph_icon;
 mod glyph_layer;
 mod icon_grid;
@@ -11,6 +12,7 @@ mod swatch_style;
 
 pub use codepoint::Codepoint;
 pub use glyph::Glyph;
+pub use glyph_canvas::GlyphCanvas;
 pub use glyph_icon::GlyphIcon;
 pub use glyph_layer::GlyphLayer;
 pub use icon_grid::IconGrid;
@@ -59,11 +61,11 @@ pub trait DrawIconOps: DrawBackend {
         let swatch = bounds.inset(spec.style.inset);
         self.fill_rect(FillRect::new(swatch, spec.style.color(SwatchColor::Face), 1.0))?;
         if G::LAYER == GlyphLayer::UnderRim {
-            spec.glyph.draw(self, swatch)?;
+            spec.glyph.draw(&mut GlyphCanvas::new(&mut *self, swatch))?;
         }
         self.stroke_rect(StrokeRect::new(swatch, spec.style.color(SwatchColor::Rim), spec.style.rim_width, 1.0))?;
         if G::LAYER == GlyphLayer::OverRim {
-            spec.glyph.draw(self, swatch)?;
+            spec.glyph.draw(&mut GlyphCanvas::new(&mut *self, swatch))?;
         }
         Ok(())
     }

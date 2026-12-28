@@ -52,6 +52,7 @@ pub use diagram::SankeyRibbon;
 pub use icon::Codepoint;
 pub use icon::DrawIconOps;
 pub use icon::Glyph;
+pub use icon::GlyphCanvas;
 pub use icon::GlyphIcon;
 pub use icon::GlyphLayer;
 pub use icon::Icon;

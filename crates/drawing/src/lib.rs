@@ -105,6 +105,7 @@ pub use ops::FillSectors;
 pub use ops::FontScale;
 pub use ops::Gauge;
 pub use ops::Glyph;
+pub use ops::GlyphCanvas;
 pub use ops::GlyphIcon;
 pub use ops::GlyphLayer;
 pub use ops::Icon;
