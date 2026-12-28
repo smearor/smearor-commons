@@ -4,7 +4,9 @@
 
 mod cached_scene;
 mod drawing_area;
+mod glyph_icon;
 
 pub use cached_scene::CachedScene;
 pub use drawing_area::drawing_area;
 pub use drawing_area::drawing_target;
+pub use glyph_icon::GlyphExt;

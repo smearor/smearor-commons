@@ -1,15 +1,30 @@
 //! The [`DrawIconOps`] capability trait and its draw specs.
 
 mod codepoint;
+mod glyph;
+mod glyph_icon;
+mod glyph_layer;
 mod icon_grid;
 mod named_icon;
+mod swatch_color;
+mod swatch_style;
 
 pub use codepoint::Codepoint;
+pub use glyph::Glyph;
+pub use glyph_icon::GlyphIcon;
+pub use glyph_layer::GlyphLayer;
 pub use icon_grid::IconGrid;
 pub use named_icon::Icon;
+pub use swatch_color::SwatchColor;
+pub use swatch_style::SwatchStyle;
 
 use crate::ops::DrawBackend;
+use crate::ops::DrawTarget;
+use crate::ops::FillRect;
+use crate::ops::StrokeRect;
 use smearor_commons_color::Color;
+use smearor_commons_geometry::Pixels;
+use smearor_commons_geometry::Rect;
 
 /// Icon drawing operations: named icons resolved through a caller-provided
 /// codepoint resolver, raw codepoints, a placeholder and icon grids.
@@ -31,6 +46,27 @@ pub trait DrawIconOps: DrawBackend {
     fn draw_codepoint(&mut self, glyph: Codepoint<'_>) -> Result<(), Self::Error>;
     /// Draw `spec`'s icons as a 2x2 or 3x3 grid within the view area.
     fn draw_icon_grid(&mut self, spec: IconGrid<'_>) -> Result<(), Self::Error>;
+
+    /// Draw `spec`'s glyph icon: the swatch's face fill, `spec.glyph`
+    /// at its [`Glyph::LAYER`] position and the rim stroke - all
+    /// `spec.style`'d chrome. The default spans the whole target, so
+    /// `Self` must report its [`DrawTarget::size`].
+    fn draw_glyph_icon<G: Glyph<Self> + ?Sized>(&mut self, spec: GlyphIcon<'_, G>) -> Result<(), Self::Error>
+    where
+        Self: DrawTarget,
+    {
+        let bounds = Rect::<Pixels>::from_size(self.size().to_f64().with_unit());
+        let swatch = bounds.inset(spec.style.inset);
+        self.fill_rect(FillRect::new(swatch, spec.style.color(SwatchColor::Face), 1.0))?;
+        if G::LAYER == GlyphLayer::UnderRim {
+            spec.glyph.draw(self, swatch)?;
+        }
+        self.stroke_rect(StrokeRect::new(swatch, spec.style.color(SwatchColor::Rim), spec.style.rim_width, 1.0))?;
+        if G::LAYER == GlyphLayer::OverRim {
+            spec.glyph.draw(self, swatch)?;
+        }
+        Ok(())
+    }
 }
 
 impl<T: DrawIconOps + ?Sized> DrawIconOps for &mut T {
