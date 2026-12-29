@@ -119,6 +119,7 @@ pub use widget::Button;
 pub use widget::ButtonShape;
 pub use widget::Callout;
 pub use widget::Checkbox;
+pub use widget::Compass;
 pub use widget::ControlColors;
 pub use widget::ControlState;
 pub use widget::Dial;

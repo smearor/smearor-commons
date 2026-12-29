@@ -82,6 +82,7 @@ pub use ops::Cap;
 pub use ops::Checkbox;
 pub use ops::ClipOps;
 pub use ops::Codepoint;
+pub use ops::Compass;
 pub use ops::ControlColors;
 pub use ops::ControlState;
 pub use ops::Dial;

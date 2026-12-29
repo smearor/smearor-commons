@@ -14,6 +14,7 @@ mod button;
 mod button_shape;
 mod callout;
 mod checkbox;
+mod compass;
 mod dial;
 pub(crate) mod geometry;
 mod icon_button;
@@ -35,6 +36,7 @@ pub use button::Button;
 pub use button_shape::ButtonShape;
 pub use callout::Callout;
 pub use checkbox::Checkbox;
+pub use compass::Compass;
 pub use dial::Dial;
 pub use icon_button::IconButton;
 pub use icon_input::IconInput;
@@ -63,6 +65,7 @@ use crate::ops::FillPolygon;
 use crate::ops::FillRect;
 use crate::ops::FillSector;
 use crate::ops::StrokeArc;
+use crate::ops::StrokeCircle;
 use crate::ops::StrokePolygon;
 use crate::ops::StrokePolyline;
 use crate::ops::StrokeRect;
@@ -128,6 +131,15 @@ pub trait DrawControlOps: DrawBackend {
         Self: DrawPrimitiveOps,
     {
         default_dial(self, dial)
+    }
+
+    /// Draw `compass`: rim ring, tick bars at `compass.ticks`, hollow
+    /// dots at `compass.targets`, the needle at `compass.needle`.
+    fn draw_compass(&mut self, compass: Compass<'_>) -> Result<(), Self::Error>
+    where
+        Self: DrawPrimitiveOps,
+    {
+        default_compass(self, compass)
     }
 
     /// Draw `wheel`: rounded body, value-phased grip stripes, the
@@ -351,6 +363,31 @@ fn default_dial<T: DrawControlOps + DrawPrimitiveOps + ?Sized>(target: &mut T, d
         Vec2::<Pixels>::new(dial.circle.center.x + outer * angle.cos(), dial.circle.center.y + outer * angle.sin()),
     ]);
     target.stroke_polyline(StrokePolyline::new(tick, colors.stroke, dial.line_width, Alpha::OPAQUE))?;
+    Ok(())
+}
+
+fn default_compass<T: DrawControlOps + DrawPrimitiveOps + ?Sized>(target: &mut T, compass: Compass<'_>) -> Result<(), T::Error> {
+    if compass.face.radius <= 0.0 {
+        return Ok(());
+    }
+    let colors = compass.state.derive(compass.accent);
+    let face = compass.face;
+    target.stroke_circle(StrokeCircle::new(face, colors.stroke, Pixels::new(2.0f32), Alpha::OPAQUE))?;
+    for &angle in compass.ticks {
+        let outer = face.center + Vec2::<Pixels>::from_polar(face.radius - 1.0, angle);
+        let inner = face.center + Vec2::<Pixels>::from_polar(face.radius - 9.0, angle);
+        target.stroke_polyline(StrokePolyline::new(Polyline::new(vec![outer, inner]), colors.stroke, Pixels::new(2.5f32), Alpha::OPAQUE))?;
+    }
+    for &angle in compass.targets {
+        let center = face.center + Vec2::<Pixels>::from_polar(face.radius - 16.0, angle);
+        target.stroke_circle(StrokeCircle::new(Circle::new(center, 3.0), colors.stroke, Pixels::new(1.5f32), Alpha::new(0.8)))?;
+    }
+    let needle = compass.needle;
+    let tip = face.center + Vec2::<Pixels>::from_polar(face.radius - 12.0, needle);
+    let tail = face.center + Vec2::<Pixels>::from_polar(face.radius * -0.18, needle);
+    target.stroke_polyline(StrokePolyline::new(Polyline::new(vec![tail, tip]), colors.ink, Pixels::new(3.0f32), Alpha::OPAQUE))?;
+    target.fill_circle(FillCircle::new(Circle::new(face.center, 4.5), colors.ink, Alpha::OPAQUE))?;
+    target.fill_circle(FillCircle::new(Circle::new(face.center, 2.0), colors.fill, Alpha::OPAQUE))?;
     Ok(())
 }
 
@@ -727,6 +764,24 @@ mod tests {
                 accent(),
                 Color::<f64>::new(0.2, 0.2, 0.2),
                 Pixels::new(4.0),
+            ))
+            .unwrap();
+        assert!(painted(&buffer) > 0);
+    }
+
+    #[test]
+    fn draw_compass_renders_rim_ticks_and_needle() {
+        let ticks = [RotationRad::new(0.0), RotationRad::new(std::f64::consts::FRAC_PI_2)];
+        let targets = [RotationRad::new(std::f64::consts::PI)];
+        let mut buffer = buffer();
+        buffer
+            .draw_compass(Compass::new(
+                Circle::new(Vec2::<Pixels>::new(80.0, 60.0), 40.0),
+                &ticks,
+                &targets,
+                RotationRad::new(1.0),
+                ControlState::Normal,
+                accent(),
             ))
             .unwrap();
         assert!(painted(&buffer) > 0);
