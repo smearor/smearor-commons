@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-f2b9249b.js";
+            window.path_to_searchindex_js = "../searchindex-28d91e46.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-b67ad71e.js"></script>
@@ -279,6 +279,13 @@ slop applies — unlike contacts, which stay linear-only).</p>
 <h2 id="damping"><a class="header" href="#damping">Damping</a></h2>
 <p><code>v *= 1 / (1 + dt·damping)</code>, <code>ω</code> likewise — the box2d factor form,
 which is stable at any <code>dt</code> (unlike a naive <code>v -= dt·d·v</code>).</p>
+<h2 id="curl"><a class="header" href="#curl">Curl</a></h2>
+<p><code>Curl</code> is a consumer-side coefficient, not a solver term: a
+spinning body’s flight direction turns <code>ω·curl</code> rad per second,
+in the spin’s sense — the Magnus-style drift of a cut shot.
+<code>Curl::turn(spin, dt)</code> yields the <code>RotationRad</code> the consumer
+rotates <code>body.velocity</code> by per step, so the bend preserves speed
+and composes with damping; <code>0</code> keeps the classic straight glide.</p>
 <h2 id="determinism"><a class="header" href="#determinism">Determinism</a></h2>
 <p><code>f64</code> operations in <code>BodyId</code> order, tombstone-stable iteration, no
 hash iteration anywhere (the contact cache is a pair-sorted <code>Vec</code>
