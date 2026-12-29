@@ -119,35 +119,36 @@
 <a href=#119 id=119 data-nosnippet>119</a><span class="kw">pub use </span>widget::ButtonShape;
 <a href=#120 id=120 data-nosnippet>120</a><span class="kw">pub use </span>widget::Callout;
 <a href=#121 id=121 data-nosnippet>121</a><span class="kw">pub use </span>widget::Checkbox;
-<a href=#122 id=122 data-nosnippet>122</a><span class="kw">pub use </span>widget::ControlColors;
-<a href=#123 id=123 data-nosnippet>123</a><span class="kw">pub use </span>widget::ControlState;
-<a href=#124 id=124 data-nosnippet>124</a><span class="kw">pub use </span>widget::Dial;
-<a href=#125 id=125 data-nosnippet>125</a><span class="kw">pub use </span>widget::DrawControlOps;
-<a href=#126 id=126 data-nosnippet>126</a><span class="kw">pub use </span>widget::IconButton;
-<a href=#127 id=127 data-nosnippet>127</a><span class="kw">pub use </span>widget::IconInput;
-<a href=#128 id=128 data-nosnippet>128</a><span class="kw">pub use </span>widget::IconResolver;
-<a href=#129 id=129 data-nosnippet>129</a><span class="kw">pub use </span>widget::Orientation;
-<a href=#130 id=130 data-nosnippet>130</a><span class="kw">pub use </span>widget::Panel;
-<a href=#131 id=131 data-nosnippet>131</a><span class="kw">pub use </span>widget::ScrollBar;
-<a href=#132 id=132 data-nosnippet>132</a><span class="kw">pub use </span>widget::SectorButton;
-<a href=#133 id=133 data-nosnippet>133</a><span class="kw">pub use </span>widget::SegmentedControl;
-<a href=#134 id=134 data-nosnippet>134</a><span class="kw">pub use </span>widget::Slider;
-<a href=#135 id=135 data-nosnippet>135</a><span class="kw">pub use </span>widget::StemSide;
-<a href=#136 id=136 data-nosnippet>136</a><span class="kw">pub use </span>widget::Stepper;
-<a href=#137 id=137 data-nosnippet>137</a><span class="kw">pub use </span>widget::ThumbShape;
-<a href=#138 id=138 data-nosnippet>138</a><span class="kw">pub use </span>widget::Toggle;
-<a href=#139 id=139 data-nosnippet>139</a><span class="kw">pub use </span>widget::Wheel;
-<a href=#140 id=140 data-nosnippet>140</a>
-<a href=#141 id=141 data-nosnippet>141</a><span class="doccomment">/// Umbrella trait bundling all drawing capability traits.
-<a href=#142 id=142 data-nosnippet>142</a>///
-<a href=#143 id=143 data-nosnippet>143</a>/// Blanket-implemented for every type that implements all capability
-<a href=#144 id=144 data-nosnippet>144</a>/// traits; useful as a bound (`T: DrawOps`) when a consumer needs the
-<a href=#145 id=145 data-nosnippet>145</a>/// full vocabulary. It declares no methods itself — import the
-<a href=#146 id=146 data-nosnippet>146</a>/// individual capability traits (or [`crate::prelude`]) to call them.
-<a href=#147 id=147 data-nosnippet>147</a>///
-<a href=#148 id=148 data-nosnippet>148</a>/// `SnapshotOps`/`ClipOps`/`BlitOps` are deliberately not members —
-<a href=#149 id=149 data-nosnippet>149</a>/// they are optional read/utility capabilities, not draw vocabulary.
-<a href=#150 id=150 data-nosnippet>150</a></span><span class="kw">pub trait </span>DrawOps: DrawIconOps + DrawPrimitiveOps + DrawIndicatorOps + DrawDiagramOps + DrawControlOps + DrawTextOps {}
-<a href=#151 id=151 data-nosnippet>151</a>
-<a href=#152 id=152 data-nosnippet>152</a><span class="kw">impl</span>&lt;T&gt; DrawOps <span class="kw">for </span>T <span class="kw">where </span>T: DrawIconOps + DrawPrimitiveOps + DrawIndicatorOps + DrawDiagramOps + DrawControlOps + DrawTextOps {}
+<a href=#122 id=122 data-nosnippet>122</a><span class="kw">pub use </span>widget::Compass;
+<a href=#123 id=123 data-nosnippet>123</a><span class="kw">pub use </span>widget::ControlColors;
+<a href=#124 id=124 data-nosnippet>124</a><span class="kw">pub use </span>widget::ControlState;
+<a href=#125 id=125 data-nosnippet>125</a><span class="kw">pub use </span>widget::Dial;
+<a href=#126 id=126 data-nosnippet>126</a><span class="kw">pub use </span>widget::DrawControlOps;
+<a href=#127 id=127 data-nosnippet>127</a><span class="kw">pub use </span>widget::IconButton;
+<a href=#128 id=128 data-nosnippet>128</a><span class="kw">pub use </span>widget::IconInput;
+<a href=#129 id=129 data-nosnippet>129</a><span class="kw">pub use </span>widget::IconResolver;
+<a href=#130 id=130 data-nosnippet>130</a><span class="kw">pub use </span>widget::Orientation;
+<a href=#131 id=131 data-nosnippet>131</a><span class="kw">pub use </span>widget::Panel;
+<a href=#132 id=132 data-nosnippet>132</a><span class="kw">pub use </span>widget::ScrollBar;
+<a href=#133 id=133 data-nosnippet>133</a><span class="kw">pub use </span>widget::SectorButton;
+<a href=#134 id=134 data-nosnippet>134</a><span class="kw">pub use </span>widget::SegmentedControl;
+<a href=#135 id=135 data-nosnippet>135</a><span class="kw">pub use </span>widget::Slider;
+<a href=#136 id=136 data-nosnippet>136</a><span class="kw">pub use </span>widget::StemSide;
+<a href=#137 id=137 data-nosnippet>137</a><span class="kw">pub use </span>widget::Stepper;
+<a href=#138 id=138 data-nosnippet>138</a><span class="kw">pub use </span>widget::ThumbShape;
+<a href=#139 id=139 data-nosnippet>139</a><span class="kw">pub use </span>widget::Toggle;
+<a href=#140 id=140 data-nosnippet>140</a><span class="kw">pub use </span>widget::Wheel;
+<a href=#141 id=141 data-nosnippet>141</a>
+<a href=#142 id=142 data-nosnippet>142</a><span class="doccomment">/// Umbrella trait bundling all drawing capability traits.
+<a href=#143 id=143 data-nosnippet>143</a>///
+<a href=#144 id=144 data-nosnippet>144</a>/// Blanket-implemented for every type that implements all capability
+<a href=#145 id=145 data-nosnippet>145</a>/// traits; useful as a bound (`T: DrawOps`) when a consumer needs the
+<a href=#146 id=146 data-nosnippet>146</a>/// full vocabulary. It declares no methods itself — import the
+<a href=#147 id=147 data-nosnippet>147</a>/// individual capability traits (or [`crate::prelude`]) to call them.
+<a href=#148 id=148 data-nosnippet>148</a>///
+<a href=#149 id=149 data-nosnippet>149</a>/// `SnapshotOps`/`ClipOps`/`BlitOps` are deliberately not members —
+<a href=#150 id=150 data-nosnippet>150</a>/// they are optional read/utility capabilities, not draw vocabulary.
+<a href=#151 id=151 data-nosnippet>151</a></span><span class="kw">pub trait </span>DrawOps: DrawIconOps + DrawPrimitiveOps + DrawIndicatorOps + DrawDiagramOps + DrawControlOps + DrawTextOps {}
+<a href=#152 id=152 data-nosnippet>152</a>
+<a href=#153 id=153 data-nosnippet>153</a><span class="kw">impl</span>&lt;T&gt; DrawOps <span class="kw">for </span>T <span class="kw">where </span>T: DrawIconOps + DrawPrimitiveOps + DrawIndicatorOps + DrawDiagramOps + DrawControlOps + DrawTextOps {}
 </code></pre></div></section></main></body></html>
