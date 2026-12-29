@@ -1,6 +1,5 @@
-use crate::Degrees;
-use crate::RotationDirection;
 use crate::RotationRad;
+use crate::Turn;
 use crate::Vec2;
 use serde::Deserialize;
 use serde::Serialize;
@@ -33,62 +32,6 @@ pub enum QuarterTurn {
 impl QuarterTurn {
     /// All quarter turns in clockwise order.
     pub const ALL: [Self; 4] = [Self::Deg0, Self::Deg90, Self::Deg180, Self::Deg270];
-
-    /// The quarter turn one step clockwise from `self`.
-    pub fn clockwise(self) -> Self {
-        match self {
-            Self::Deg0 => Self::Deg90,
-            Self::Deg90 => Self::Deg180,
-            Self::Deg180 => Self::Deg270,
-            Self::Deg270 => Self::Deg0,
-        }
-    }
-
-    /// The quarter turn one step counter-clockwise from `self`.
-    pub fn counter_clockwise(self) -> Self {
-        match self {
-            Self::Deg0 => Self::Deg270,
-            Self::Deg90 => Self::Deg0,
-            Self::Deg180 => Self::Deg90,
-            Self::Deg270 => Self::Deg180,
-        }
-    }
-
-    /// The quarter turn whose snap zone contains `rotation`.
-    ///
-    /// Snap gestures divide the circle into zones reaching 45°
-    /// to either side of each turn's angle: `[0°, 45°)` for `Deg0`,
-    /// `[45°, 135°)` for `Deg90`, `[135°, 225°)` for `Deg180` and
-    /// `[225°, 360°)` for `Deg270` - the wrap-around range
-    /// `315°..360°` stays engaged with `Deg270` rather than `Deg0`.
-    pub fn snap_zone(rotation: RotationRad) -> Self {
-        match rotation.degrees().normalized() {
-            d if d < Degrees::EIGHTH_TURN => Self::Deg0,
-            d if d < Degrees::EIGHTH_TURN * 3.0 => Self::Deg90,
-            d if d < Degrees::EIGHTH_TURN * 5.0 => Self::Deg180,
-            _ => Self::Deg270,
-        }
-    }
-
-    /// The turn a snap gesture starting at `rotation` settles on
-    /// when dragged further in `direction`: one step from the turn
-    /// whose [`snap_zone`](Self::snap_zone) contains `rotation`.
-    ///
-    /// A gesture beginning at `Deg0` snaps to `Deg90` when dragged
-    /// clockwise and to `Deg270` counter-clockwise.
-    pub fn snap_target(rotation: RotationRad, direction: RotationDirection) -> Self {
-        direction.step(Self::snap_zone(rotation))
-    }
-
-    /// The turn undoing this one - `Deg0`/`Deg180` are their own
-    /// inverses, the two quarter turns swap.
-    pub fn inverse(self) -> Self {
-        match self {
-            Self::Deg0 | Self::Deg180 => self,
-            Self::Deg90 => Self::Deg270,
-            Self::Deg270 => Self::Deg90,
-        }
-    }
 
     /// Whether the turn swaps width and height (`Deg90`/`Deg270`).
     pub fn swaps_axes(self) -> bool {
@@ -145,6 +88,10 @@ impl QuarterTurn {
     }
 }
 
+impl Turn for QuarterTurn {
+    const ALL: &'static [Self] = &Self::ALL;
+}
+
 impl fmt::Display for QuarterTurn {
     /// The degrees spelling accepted by [`FromStr`].
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -171,6 +118,7 @@ impl FromStr for QuarterTurn {
 mod tests {
     use super::QuarterTurn;
     use crate::Millimeters;
+    use crate::Turn;
     use crate::Vec2;
 
     /// All four turns rotate a position inside its bounds correctly.

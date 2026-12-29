@@ -3,6 +3,7 @@ use smearor_commons_geometry::Degrees;
 use smearor_commons_geometry::QuarterTurn;
 use smearor_commons_geometry::RotationDirection;
 use smearor_commons_geometry::RotationRad;
+use smearor_commons_geometry::Turn;
 
 /// The default accumulated drag that settles a snap.
 pub const DEFAULT_SNAP: Degrees = Degrees::EIGHTH_TURN;

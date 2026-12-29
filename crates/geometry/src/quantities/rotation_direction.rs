@@ -1,5 +1,5 @@
 use crate::Degrees;
-use crate::QuarterTurn;
+use crate::Turn;
 use serde::Deserialize;
 use serde::Serialize;
 
@@ -33,8 +33,9 @@ impl RotationDirection {
         }
     }
 
-    /// The quarter turn one step in this direction from `turn`.
-    pub fn step(self, turn: QuarterTurn) -> QuarterTurn {
+    /// The turn one step in this direction from `turn` - works on
+    /// every [`Turn`] family (`QuarterTurn`, `SixthTurn`, ...).
+    pub fn step<T: Turn>(self, turn: T) -> T {
         match self {
             Self::Clockwise => turn.clockwise(),
             Self::CounterClockwise => turn.counter_clockwise(),

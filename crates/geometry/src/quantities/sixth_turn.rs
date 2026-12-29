@@ -1,5 +1,5 @@
-use crate::RotationDirection;
 use crate::RotationRad;
+use crate::Turn;
 use serde::Deserialize;
 use serde::Serialize;
 use std::fmt;
@@ -38,75 +38,6 @@ pub enum SixthTurn {
 impl SixthTurn {
     /// All sixth turns in clockwise order.
     pub const ALL: [Self; 6] = [Self::Deg0, Self::Deg60, Self::Deg120, Self::Deg180, Self::Deg240, Self::Deg300];
-
-    /// The sixth turn one step clockwise from `self`.
-    pub fn clockwise(self) -> Self {
-        match self {
-            Self::Deg0 => Self::Deg60,
-            Self::Deg60 => Self::Deg120,
-            Self::Deg120 => Self::Deg180,
-            Self::Deg180 => Self::Deg240,
-            Self::Deg240 => Self::Deg300,
-            Self::Deg300 => Self::Deg0,
-        }
-    }
-
-    /// The sixth turn one step counter-clockwise from `self`.
-    pub fn counter_clockwise(self) -> Self {
-        match self {
-            Self::Deg0 => Self::Deg300,
-            Self::Deg60 => Self::Deg0,
-            Self::Deg120 => Self::Deg60,
-            Self::Deg180 => Self::Deg120,
-            Self::Deg240 => Self::Deg180,
-            Self::Deg300 => Self::Deg240,
-        }
-    }
-
-    /// The sixth turn whose snap zone contains `rotation`.
-    ///
-    /// Snap gestures divide the circle into zones reaching 30°
-    /// to either side of each turn's angle: `[0°, 30°)` for `Deg0`,
-    /// `[30°, 90°)` for `Deg60`, `[90°, 150°)` for `Deg120`,
-    /// `[150°, 210°)` for `Deg180`, `[210°, 270°)` for `Deg240` -
-    /// the wrap-around range `330°..360°` stays engaged with
-    /// `Deg300` rather than `Deg0`.
-    pub fn snap_zone(rotation: RotationRad) -> Self {
-        match rotation.normalized() {
-            r if r < RotationRad::from_degrees(30.0) => Self::Deg0,
-            r if r < RotationRad::from_degrees(90.0) => Self::Deg60,
-            r if r < RotationRad::from_degrees(150.0) => Self::Deg120,
-            r if r < RotationRad::from_degrees(210.0) => Self::Deg180,
-            r if r < RotationRad::from_degrees(270.0) => Self::Deg240,
-            _ => Self::Deg300,
-        }
-    }
-
-    /// The turn a snap gesture starting at `rotation` settles on
-    /// when dragged further in `direction`: one step from the turn
-    /// whose [`snap_zone`](Self::snap_zone) contains `rotation`.
-    ///
-    /// A gesture beginning at `Deg0` snaps to `Deg60` when dragged
-    /// clockwise and to `Deg300` counter-clockwise.
-    pub fn snap_target(rotation: RotationRad, direction: RotationDirection) -> Self {
-        let zone = Self::snap_zone(rotation);
-        match direction {
-            RotationDirection::Clockwise => zone.clockwise(),
-            RotationDirection::CounterClockwise => zone.counter_clockwise(),
-        }
-    }
-
-    /// The turn undoing this one - `Deg0`/`Deg180` are their own
-    /// inverses, `Deg60`/`Deg300` and `Deg120`/`Deg240` swap.
-    pub fn inverse(self) -> Self {
-        match self {
-            Self::Deg0 | Self::Deg180 => self,
-            Self::Deg60 => Self::Deg300,
-            Self::Deg120 => Self::Deg240,
-            Self::Deg240 => Self::Deg120,
-            Self::Deg300 => Self::Deg60,
-        }
-    }
 
     /// The rotation angle in degrees (`0.0`, `60.0`, ..., `300.0`).
     pub fn degrees(self) -> f64 {
@@ -148,6 +79,10 @@ impl SixthTurn {
     }
 }
 
+impl Turn for SixthTurn {
+    const ALL: &'static [Self] = &Self::ALL;
+}
+
 impl fmt::Display for SixthTurn {
     /// The degrees spelling accepted by [`FromStr`].
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -178,6 +113,7 @@ mod tests {
     use super::SixthTurn;
     use crate::RotationDirection;
     use crate::RotationRad;
+    use crate::Turn;
 
     /// Clockwise and counter-clockwise steps undo each other on
     /// every turn.

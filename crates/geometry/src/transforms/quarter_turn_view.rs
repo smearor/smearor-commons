@@ -21,6 +21,7 @@ use gtk4::gsk::Transform;
 use crate::Pixels;
 use crate::QuarterTurn;
 use crate::Rect;
+use crate::Turn;
 use crate::Vec2;
 
 /// The orientation-aware bridge between surface pixels and the

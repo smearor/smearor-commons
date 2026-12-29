@@ -1,5 +1,5 @@
-use crate::RotationDirection;
 use crate::RotationRad;
+use crate::Turn;
 use serde::Deserialize;
 use serde::Serialize;
 use std::fmt;
@@ -52,86 +52,6 @@ impl EighthTurn {
         Self::Deg315,
     ];
 
-    /// The eighth turn one step clockwise from `self`.
-    pub fn clockwise(self) -> Self {
-        match self {
-            Self::Deg0 => Self::Deg45,
-            Self::Deg45 => Self::Deg90,
-            Self::Deg90 => Self::Deg135,
-            Self::Deg135 => Self::Deg180,
-            Self::Deg180 => Self::Deg225,
-            Self::Deg225 => Self::Deg270,
-            Self::Deg270 => Self::Deg315,
-            Self::Deg315 => Self::Deg0,
-        }
-    }
-
-    /// The eighth turn one step counter-clockwise from `self`.
-    pub fn counter_clockwise(self) -> Self {
-        match self {
-            Self::Deg0 => Self::Deg315,
-            Self::Deg45 => Self::Deg0,
-            Self::Deg90 => Self::Deg45,
-            Self::Deg135 => Self::Deg90,
-            Self::Deg180 => Self::Deg135,
-            Self::Deg225 => Self::Deg180,
-            Self::Deg270 => Self::Deg225,
-            Self::Deg315 => Self::Deg270,
-        }
-    }
-
-    /// The eighth turn whose snap zone contains `rotation`.
-    ///
-    /// Snap gestures divide the circle into zones reaching 22.5°
-    /// to either side of each turn's angle: `[0°, 22.5°)` for
-    /// `Deg0`, `[22.5°, 67.5°)` for `Deg45`, `[67.5°, 112.5°)` for
-    /// `Deg90`, `[112.5°, 157.5°)` for `Deg135`, `[157.5°, 202.5°)`
-    /// for `Deg180`, `[202.5°, 247.5°)` for `Deg225`,
-    /// `[247.5°, 292.5°)` for `Deg270` - the wrap-around range
-    /// `292.5°..360°` stays engaged with `Deg315` rather than
-    /// `Deg0`.
-    pub fn snap_zone(rotation: RotationRad) -> Self {
-        match rotation.normalized() {
-            r if r < RotationRad::from_degrees(22.5) => Self::Deg0,
-            r if r < RotationRad::from_degrees(67.5) => Self::Deg45,
-            r if r < RotationRad::from_degrees(112.5) => Self::Deg90,
-            r if r < RotationRad::from_degrees(157.5) => Self::Deg135,
-            r if r < RotationRad::from_degrees(202.5) => Self::Deg180,
-            r if r < RotationRad::from_degrees(247.5) => Self::Deg225,
-            r if r < RotationRad::from_degrees(292.5) => Self::Deg270,
-            _ => Self::Deg315,
-        }
-    }
-
-    /// The turn a snap gesture starting at `rotation` settles on
-    /// when dragged further in `direction`: one step from the turn
-    /// whose [`snap_zone`](Self::snap_zone) contains `rotation`.
-    ///
-    /// A gesture beginning at `Deg0` snaps to `Deg45` when dragged
-    /// clockwise and to `Deg315` counter-clockwise.
-    pub fn snap_target(rotation: RotationRad, direction: RotationDirection) -> Self {
-        let zone = Self::snap_zone(rotation);
-        match direction {
-            RotationDirection::Clockwise => zone.clockwise(),
-            RotationDirection::CounterClockwise => zone.counter_clockwise(),
-        }
-    }
-
-    /// The turn undoing this one - `Deg0`/`Deg180` are their own
-    /// inverses, `Deg45`/`Deg315`, `Deg90`/`Deg270` and
-    /// `Deg135`/`Deg225` swap.
-    pub fn inverse(self) -> Self {
-        match self {
-            Self::Deg0 | Self::Deg180 => self,
-            Self::Deg45 => Self::Deg315,
-            Self::Deg90 => Self::Deg270,
-            Self::Deg135 => Self::Deg225,
-            Self::Deg225 => Self::Deg135,
-            Self::Deg270 => Self::Deg90,
-            Self::Deg315 => Self::Deg45,
-        }
-    }
-
     /// The rotation angle in degrees (`0.0`, `45.0`, ..., `315.0`).
     pub fn degrees(self) -> f64 {
         match self {
@@ -177,6 +97,10 @@ impl EighthTurn {
     }
 }
 
+impl Turn for EighthTurn {
+    const ALL: &'static [Self] = &Self::ALL;
+}
+
 impl fmt::Display for EighthTurn {
     /// The degrees spelling accepted by [`FromStr`].
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -209,6 +133,7 @@ mod tests {
     use super::EighthTurn;
     use crate::RotationDirection;
     use crate::RotationRad;
+    use crate::Turn;
 
     /// Clockwise and counter-clockwise steps undo each other on
     /// every turn.
