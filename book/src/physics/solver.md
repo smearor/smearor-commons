@@ -119,6 +119,11 @@ in the spin's sense — the Magnus-style drift of a cut shot.
 rotates `body.velocity` by per step, so the bend preserves speed
 and composes with damping; `0` keeps the classic straight glide.
 
+<figure class="diagram">
+  <img src="img/curl.svg" alt="A spinning body's velocity rotates by omega times curl every step, arcing its flight away from the straight line a curl of zero would keep">
+  <figcaption>the bend is a rotation of v, not a force - |v| stays</figcaption>
+</figure>
+
 ## Determinism
 
 `f64` operations in `BodyId` order, tombstone-stable iteration, no
