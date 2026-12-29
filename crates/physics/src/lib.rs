@@ -36,6 +36,7 @@ pub use body::ArenaIndex;
 pub use body::Body;
 pub(crate) use body::BodyArena;
 pub use body::BodyId;
+pub use body::Curl;
 pub use body::Damping;
 pub use body::Friction;
 pub use body::GenerationCounter;

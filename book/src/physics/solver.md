@@ -110,6 +110,15 @@ slop applies — unlike contacts, which stay linear-only).
 `v *= 1 / (1 + dt·damping)`, `ω` likewise — the box2d factor form,
 which is stable at any `dt` (unlike a naive `v -= dt·d·v`).
 
+## Curl
+
+`Curl` is a consumer-side coefficient, not a solver term: a
+spinning body's flight direction turns `ω·curl` rad per second,
+in the spin's sense — the Magnus-style drift of a cut shot.
+`Curl::turn(spin, dt)` yields the `RotationRad` the consumer
+rotates `body.velocity` by per step, so the bend preserves speed
+and composes with damping; `0` keeps the classic straight glide.
+
 ## Determinism
 
 `f64` operations in `BodyId` order, tombstone-stable iteration, no
