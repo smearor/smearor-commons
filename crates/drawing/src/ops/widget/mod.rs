@@ -79,9 +79,12 @@ use smearor_commons_geometry::Arc;
 use smearor_commons_geometry::Circle;
 use smearor_commons_geometry::Fraction;
 use smearor_commons_geometry::Pixels;
+use smearor_commons_geometry::Polygon;
 use smearor_commons_geometry::Polyline;
 use smearor_commons_geometry::Rect;
+use smearor_commons_geometry::RotationRad;
 use smearor_commons_geometry::Vec2;
+use std::f64::consts::FRAC_PI_2;
 
 /// State-driven widget controls: buttons, toggles, sliders, dials and
 /// friends. See the module docs for the default-composition contract.
@@ -372,21 +375,29 @@ fn default_compass<T: DrawControlOps + DrawPrimitiveOps + ?Sized>(target: &mut T
     }
     let colors = compass.state.derive(compass.accent);
     let face = compass.face;
+    // The knob body - a subtle state-tinted fill under the rim.
+    target.fill_circle(FillCircle::new(face, colors.fill, Alpha::OPAQUE))?;
     target.stroke_circle(StrokeCircle::new(face, colors.stroke, Pixels::new(2.0f32), Alpha::OPAQUE))?;
+    // Binding positions: tick bars reaching inward from the rim.
     for &angle in compass.ticks {
-        let outer = face.center + Vec2::<Pixels>::from_polar(face.radius - 1.0, angle);
-        let inner = face.center + Vec2::<Pixels>::from_polar(face.radius - 9.0, angle);
-        target.stroke_polyline(StrokePolyline::new(Polyline::new(vec![outer, inner]), colors.stroke, Pixels::new(2.5f32), Alpha::OPAQUE))?;
+        let outer = face.center + Vec2::<Pixels>::from_polar(face.radius - 2.0, angle);
+        let inner = face.center + Vec2::<Pixels>::from_polar(face.radius - 11.0, angle);
+        target.stroke_polyline(StrokePolyline::new(Polyline::new(vec![outer, inner]), colors.stroke, Pixels::new(3.0f32), Alpha::OPAQUE))?;
     }
+    // Soft targets: small hollow rings well inside the rim.
     for &angle in compass.targets {
-        let center = face.center + Vec2::<Pixels>::from_polar(face.radius - 16.0, angle);
-        target.stroke_circle(StrokeCircle::new(Circle::new(center, 3.0), colors.stroke, Pixels::new(1.5f32), Alpha::new(0.8)))?;
+        let center = face.center + Vec2::<Pixels>::from_polar(face.radius - 18.0, angle);
+        target.stroke_circle(StrokeCircle::new(Circle::new(center, 3.5), colors.stroke, Pixels::new(1.5f32), Alpha::new(0.7)))?;
     }
+    // The needle as a tapered wedge - a short tail, a wide base
+    // behind the hub and a tip near the rim.
     let needle = compass.needle;
-    let tip = face.center + Vec2::<Pixels>::from_polar(face.radius - 12.0, needle);
-    let tail = face.center + Vec2::<Pixels>::from_polar(face.radius * -0.18, needle);
-    target.stroke_polyline(StrokePolyline::new(Polyline::new(vec![tail, tip]), colors.ink, Pixels::new(3.0f32), Alpha::OPAQUE))?;
-    target.fill_circle(FillCircle::new(Circle::new(face.center, 4.5), colors.ink, Alpha::OPAQUE))?;
+    let tip = face.center + Vec2::<Pixels>::from_polar(face.radius - 8.0, needle);
+    let base = face.center + Vec2::<Pixels>::from_polar(face.radius * -0.14, needle);
+    let left = base + Vec2::<Pixels>::from_polar(5.0, needle + RotationRad::new(FRAC_PI_2));
+    let right = base + Vec2::<Pixels>::from_polar(5.0, needle - RotationRad::new(FRAC_PI_2));
+    target.fill_polygon(FillPolygon::new(Polygon::new(vec![left, tip, right]), colors.ink, Alpha::OPAQUE))?;
+    target.stroke_circle(StrokeCircle::new(Circle::new(face.center, 4.5), colors.ink, Pixels::new(1.5f32), Alpha::OPAQUE))?;
     target.fill_circle(FillCircle::new(Circle::new(face.center, 2.0), colors.fill, Alpha::OPAQUE))?;
     Ok(())
 }
