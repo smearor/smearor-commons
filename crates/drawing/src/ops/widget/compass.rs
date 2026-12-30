@@ -33,6 +33,8 @@ pub struct Compass<'a> {
     pub state: ControlState,
     /// The one mandatory color slot — rim, ticks, dots and needle.
     pub accent: Color<f64>,
+    /// The face's backdrop color — the disc the marks sit on.
+    pub track: Color<f64>,
 }
 
 impl<'a> Compass<'a> {
@@ -44,6 +46,7 @@ impl<'a> Compass<'a> {
         needle: RotationRad,
         state: ControlState,
         accent: Color<f64>,
+        track: Color<f64>,
     ) -> Self {
         Self {
             face,
@@ -52,6 +55,7 @@ impl<'a> Compass<'a> {
             needle,
             state,
             accent,
+            track,
         }
     }
 }
@@ -73,6 +77,7 @@ mod tests {
             RotationRad::new(0.3),
             ControlState::Normal,
             Color::<f64>::new(0.2, 0.2, 0.2),
+            Color::<f64>::new(0.9, 0.9, 0.9),
         );
         assert_eq!(compass.ticks, &ticks);
         assert_eq!(compass.targets, &targets);

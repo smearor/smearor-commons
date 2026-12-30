@@ -375,19 +375,27 @@ fn default_compass<T: DrawControlOps + DrawPrimitiveOps + ?Sized>(target: &mut T
     }
     let colors = compass.state.derive(compass.accent);
     let face = compass.face;
-    // The knob body - a subtle state-tinted fill under the rim.
-    target.fill_circle(FillCircle::new(face, colors.fill, Alpha::OPAQUE))?;
+    // The knob body - an opaque backdrop disc under the rim, so the
+    // accent reads against a known surface instead of whatever the
+    // widget floats on.
+    target.fill_circle(FillCircle::new(face, compass.track, Alpha::OPAQUE))?;
     target.stroke_circle(StrokeCircle::new(face, colors.stroke, Pixels::new(2.0f32), Alpha::OPAQUE))?;
-    // Binding positions: tick bars reaching inward from the rim.
+    // The soft-target orbit - a faint guide ring the dots sit on.
+    let orbit = face.radius - 18.0;
+    if orbit > 0.0 {
+        target.stroke_circle(StrokeCircle::new(Circle::new(face.center, orbit), colors.stroke, Pixels::new(1.0f32), Alpha::new(0.25)))?;
+    }
+    // Binding positions: bold ink tick bars reaching inward from the rim.
     for &angle in compass.ticks {
         let outer = face.center + Vec2::<Pixels>::from_polar(face.radius - 2.0, angle);
-        let inner = face.center + Vec2::<Pixels>::from_polar(face.radius - 11.0, angle);
-        target.stroke_polyline(StrokePolyline::new(Polyline::new(vec![outer, inner]), colors.stroke, Pixels::new(3.0f32), Alpha::OPAQUE))?;
+        let inner = face.center + Vec2::<Pixels>::from_polar(face.radius - 12.0, angle);
+        target.stroke_polyline(StrokePolyline::new(Polyline::new(vec![outer, inner]), colors.ink, Pixels::new(3.0f32), Alpha::OPAQUE))?;
     }
-    // Soft targets: small hollow rings well inside the rim.
+    // Soft targets: hollow rings with a center dot on the orbit.
     for &angle in compass.targets {
-        let center = face.center + Vec2::<Pixels>::from_polar(face.radius - 18.0, angle);
-        target.stroke_circle(StrokeCircle::new(Circle::new(center, 3.5), colors.stroke, Pixels::new(1.5f32), Alpha::new(0.7)))?;
+        let center = face.center + Vec2::<Pixels>::from_polar(orbit, angle);
+        target.stroke_circle(StrokeCircle::new(Circle::new(center, 3.5), colors.stroke, Pixels::new(1.5f32), Alpha::new(0.8)))?;
+        target.fill_circle(FillCircle::new(Circle::new(center, 1.2), colors.stroke, Alpha::new(0.8)))?;
     }
     // The needle as a tapered wedge - a short tail, a wide base
     // behind the hub and a tip near the rim.
@@ -396,9 +404,11 @@ fn default_compass<T: DrawControlOps + DrawPrimitiveOps + ?Sized>(target: &mut T
     let base = face.center + Vec2::<Pixels>::from_polar(face.radius * -0.14, needle);
     let left = base + Vec2::<Pixels>::from_polar(5.0, needle + RotationRad::new(FRAC_PI_2));
     let right = base + Vec2::<Pixels>::from_polar(5.0, needle - RotationRad::new(FRAC_PI_2));
-    target.fill_polygon(FillPolygon::new(Polygon::new(vec![left, tip, right]), colors.ink, Alpha::OPAQUE))?;
+    let wedge = vec![left, tip, right];
+    target.fill_polygon(FillPolygon::new(Polygon::new(wedge.clone()), colors.stroke, Alpha::OPAQUE))?;
+    target.stroke_polygon(StrokePolygon::new(Polygon::new(wedge), colors.ink, Pixels::new(1.5f32), Alpha::OPAQUE))?;
     target.stroke_circle(StrokeCircle::new(Circle::new(face.center, 4.5), colors.ink, Pixels::new(1.5f32), Alpha::OPAQUE))?;
-    target.fill_circle(FillCircle::new(Circle::new(face.center, 2.0), colors.fill, Alpha::OPAQUE))?;
+    target.fill_circle(FillCircle::new(Circle::new(face.center, 2.0), compass.track, Alpha::OPAQUE))?;
     Ok(())
 }
 
@@ -793,6 +803,7 @@ mod tests {
                 RotationRad::new(1.0),
                 ControlState::Normal,
                 accent(),
+                Color::<f64>::new(0.9, 0.9, 0.9),
             ))
             .unwrap();
         assert!(painted(&buffer) > 0);
