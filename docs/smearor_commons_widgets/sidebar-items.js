@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["Drawbar","Fader","Knob","ModWheel","Pedal","PitchWheel","Stepper","ToggleGroup","WheelCore"]};
+window.SIDEBAR_ITEMS = {"fn":["install_stylesheet"],"struct":["Drawbar","Fader","Knob","ModWheel","Pedal","PitchWheel","Stepper","ToggleGroup","WheelCore"]};
