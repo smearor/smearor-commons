@@ -6,6 +6,9 @@
 //! coordinates and moved via the snapshot transform, so a cached
 //! path serves every position.
 
+use crate::cairo::FontKey;
+use crate::cairo::ToyFont;
+use crate::cairo::centered_text_path;
 use crate::gsk::Quantized;
 use cairo::Content;
 use cairo::Context;
@@ -34,6 +37,10 @@ pub enum PathShape {
     /// A text run's glyph outlines at a font size - centered like
     /// the caller's extents centering.
     Text(Box<str>, Quantized),
+    /// A text run's glyph outlines in a [`ToyFont`] selection at
+    /// `size` - the text variant whose key carries the font
+    /// ([`PathShape::Text`] assumes one face per (text, size)).
+    FontText(Box<str>, FontKey, Quantized),
     /// An arc stroke's outline - center, radius, the two angles.
     Arc([Quantized; 5]),
     /// A closed wedge - center, radius, the two angles.
@@ -83,6 +90,23 @@ impl PathShape {
     /// context.
     pub fn text(key_text: &str, size: Distance<Pixels>, build: impl FnOnce(&Context)) -> Option<Path> {
         Self::Text(key_text.into(), size.into()).cached(|| cairo_path(build))
+    }
+
+    /// `text`'s glyph outlines in `font` at `size`, centered on the
+    /// origin like [`centered_text_path`] - memoized per
+    /// (text, font, size): unlike [`PathShape::text`], the font
+    /// selection rides the key, so sibling painters on different
+    /// faces cannot collide. `size` diverges from `font.size` when
+    /// a caller scales single glyphs (ring text's per-glyph
+    /// [`GlyphStyle`](crate::GlyphStyle)).
+    pub fn font_text(text: &str, font: &ToyFont, size: Distance<Pixels>) -> Option<Path> {
+        Self::FontText(text.into(), FontKey::from(font), size.into()).cached(|| {
+            cairo_path(|ctx| {
+                font.apply(ctx);
+                ctx.set_font_size(size.as_f64());
+                centered_text_path(ctx, text);
+            })
+        })
     }
 
     /// `cairo_path` memoized on the arc's parameters - for strokes

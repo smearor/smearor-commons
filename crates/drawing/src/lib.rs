@@ -49,6 +49,8 @@ pub use cairo::ClipSizeOps;
 #[cfg(feature = "cairo")]
 pub use cairo::DrawingError;
 #[cfg(feature = "cairo")]
+pub use cairo::FontKey;
+#[cfg(feature = "cairo")]
 pub use cairo::GlyphStyle;
 #[cfg(feature = "cairo")]
 pub use cairo::PathOps;

@@ -50,6 +50,7 @@ pub use surface::copy_region_to_surface;
 pub use surface::image_surface_from_buffer;
 pub use surface::pixel_buffer_from_surface;
 pub use target::CairoTarget;
+pub use text::FontKey;
 pub use text::Text;
 pub use text::TextRing;
 pub use text::ToyFont;

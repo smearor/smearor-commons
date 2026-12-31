@@ -20,9 +20,11 @@ mod glyph_advance;
 mod paths;
 mod quantized;
 mod shapes;
+mod text;
 
 pub use glyph_advance::GlyphAdvance;
 pub use paths::PathShape;
 pub use paths::cairo_path;
 pub use quantized::Quantized;
 pub use shapes::AppendPrimitiveOps;
+pub use text::AppendTextOps;
