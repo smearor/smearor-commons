@@ -3806,6 +3806,7 @@ dependencies = [
  "smearor-commons-color 0.1.0",
  "smearor-commons-drawing",
  "smearor-commons-geometry",
+ "tracing",
 ]
 
 [[package]]

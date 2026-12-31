@@ -25,6 +25,7 @@ mod mod_wheel;
 mod pedal;
 mod pitch_wheel;
 mod stepper;
+mod stylesheet;
 mod toggle_group;
 mod wheel;
 
@@ -38,6 +39,7 @@ pub use mod_wheel::ModWheel;
 pub use pedal::Pedal;
 pub use pitch_wheel::PitchWheel;
 pub use stepper::Stepper;
+pub use stylesheet::install_stylesheet;
 pub use toggle_group::ToggleGroup;
 pub use wheel::WheelCore;
 
