@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["PathShape"],"fn":["cairo_path"],"struct":["GlyphAdvance","Quantized"],"trait":["AppendPrimitiveOps"]};
+window.SIDEBAR_ITEMS = {"enum":["PathShape"],"fn":["cairo_path"],"struct":["GlyphAdvance","Quantized"],"trait":["AppendPrimitiveOps","AppendTextOps"]};

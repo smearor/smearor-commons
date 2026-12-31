@@ -50,53 +50,54 @@
 <a href=#50 id=50 data-nosnippet>50</a><span class="kw">pub use </span>surface::image_surface_from_buffer;
 <a href=#51 id=51 data-nosnippet>51</a><span class="kw">pub use </span>surface::pixel_buffer_from_surface;
 <a href=#52 id=52 data-nosnippet>52</a><span class="kw">pub use </span>target::CairoTarget;
-<a href=#53 id=53 data-nosnippet>53</a><span class="kw">pub use </span>text::Text;
-<a href=#54 id=54 data-nosnippet>54</a><span class="kw">pub use </span>text::TextRing;
-<a href=#55 id=55 data-nosnippet>55</a><span class="kw">pub use </span>text::ToyFont;
-<a href=#56 id=56 data-nosnippet>56</a><span class="kw">pub use </span>text::centered_text_path;
-<a href=#57 id=57 data-nosnippet>57</a><span class="kw">pub use </span>tile_fill::TileFillOps;
-<a href=#58 id=58 data-nosnippet>58</a>
-<a href=#59 id=59 data-nosnippet>59</a><span class="kw">impl </span>DrawTarget <span class="kw">for </span>CairoTarget {
-<a href=#60 id=60 data-nosnippet>60</a>    <span class="kw">fn </span>size(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; Size&lt;u32&gt; {
-<a href=#61 id=61 data-nosnippet>61</a>        <span class="self">self</span>.size()
-<a href=#62 id=62 data-nosnippet>62</a>    }
-<a href=#63 id=63 data-nosnippet>63</a>
-<a href=#64 id=64 data-nosnippet>64</a>    <span class="kw">fn </span>status(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Result</span>&lt;(), <span class="self">Self</span>::Error&gt; {
-<a href=#65 id=65 data-nosnippet>65</a>        <span class="self">self</span>.ctx.status()
-<a href=#66 id=66 data-nosnippet>66</a>    }
-<a href=#67 id=67 data-nosnippet>67</a>}
-<a href=#68 id=68 data-nosnippet>68</a>
-<a href=#69 id=69 data-nosnippet>69</a><span class="attr">#[cfg(test)]
-<a href=#70 id=70 data-nosnippet>70</a></span><span class="kw">mod </span>tests {
-<a href=#71 id=71 data-nosnippet>71</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
-<a href=#72 id=72 data-nosnippet>72</a>    <span class="kw">use </span><span class="kw">crate</span>::RenderContext;
-<a href=#73 id=73 data-nosnippet>73</a>    <span class="kw">use </span>cairo::Context;
-<a href=#74 id=74 data-nosnippet>74</a>    <span class="kw">use </span>cairo::Format;
-<a href=#75 id=75 data-nosnippet>75</a>    <span class="kw">use </span>cairo::ImageSurface;
-<a href=#76 id=76 data-nosnippet>76</a>    <span class="kw">use </span>smearor_commons_color::Color;
-<a href=#77 id=77 data-nosnippet>77</a>    <span class="kw">use </span>smearor_commons_geometry::Fraction;
-<a href=#78 id=78 data-nosnippet>78</a>    <span class="kw">use </span>smearor_commons_geometry::Pixels;
-<a href=#79 id=79 data-nosnippet>79</a>
-<a href=#80 id=80 data-nosnippet>80</a>    <span class="doccomment">/// `RenderContext` owns the cairo target exactly like it owns
-<a href=#81 id=81 data-nosnippet>81</a>    /// `BufferViewMut` — the generic facade works unchanged on both
-<a href=#82 id=82 data-nosnippet>82</a>    /// backends.
-<a href=#83 id=83 data-nosnippet>83</a>    </span><span class="attr">#[test]
-<a href=#84 id=84 data-nosnippet>84</a>    </span><span class="kw">fn </span>render_context_drives_cairo_target() {
-<a href=#85 id=85 data-nosnippet>85</a>        <span class="kw">let </span>size = Size::new(<span class="number">32</span>, <span class="number">32</span>);
-<a href=#86 id=86 data-nosnippet>86</a>        <span class="kw">let </span>surface = ImageSurface::create(Format::ARgb32, <span class="number">32</span>, <span class="number">32</span>).unwrap();
-<a href=#87 id=87 data-nosnippet>87</a>        <span class="kw">let </span>target = CairoTarget::new(<span class="kw-2">&amp;</span>Context::new(<span class="kw-2">&amp;</span>surface).unwrap(), size);
-<a href=#88 id=88 data-nosnippet>88</a>        {
-<a href=#89 id=89 data-nosnippet>89</a>            <span class="kw">let </span><span class="kw-2">mut </span>ctx = RenderContext::new(target).background(Color::&lt;f64&gt;::RED);
-<a href=#90 id=90 data-nosnippet>90</a>            ctx.fill_background().unwrap();
-<a href=#91 id=91 data-nosnippet>91</a>            ctx.draw_progress_bar(Fraction::new(<span class="number">0.5</span>), Pixels::new(<span class="number">4.0</span>)).unwrap();
-<a href=#92 id=92 data-nosnippet>92</a>        }
-<a href=#93 id=93 data-nosnippet>93</a>
-<a href=#94 id=94 data-nosnippet>94</a>        <span class="kw">let </span><span class="kw-2">mut </span>surface = surface;
-<a href=#95 id=95 data-nosnippet>95</a>        surface.flush();
-<a href=#96 id=96 data-nosnippet>96</a>        <span class="kw">let </span>data = surface.data().unwrap();
-<a href=#97 id=97 data-nosnippet>97</a>        <span class="comment">// ARgb32 memory order is B,G,R,A — a fully red fill.
-<a href=#98 id=98 data-nosnippet>98</a>        </span><span class="macro">assert_eq!</span>(data[<span class="number">2</span>], <span class="number">255</span>);
-<a href=#99 id=99 data-nosnippet>99</a>        <span class="macro">assert_eq!</span>(data[<span class="number">3</span>], <span class="number">255</span>);
-<a href=#100 id=100 data-nosnippet>100</a>    }
-<a href=#101 id=101 data-nosnippet>101</a>}
+<a href=#53 id=53 data-nosnippet>53</a><span class="kw">pub use </span>text::FontKey;
+<a href=#54 id=54 data-nosnippet>54</a><span class="kw">pub use </span>text::Text;
+<a href=#55 id=55 data-nosnippet>55</a><span class="kw">pub use </span>text::TextRing;
+<a href=#56 id=56 data-nosnippet>56</a><span class="kw">pub use </span>text::ToyFont;
+<a href=#57 id=57 data-nosnippet>57</a><span class="kw">pub use </span>text::centered_text_path;
+<a href=#58 id=58 data-nosnippet>58</a><span class="kw">pub use </span>tile_fill::TileFillOps;
+<a href=#59 id=59 data-nosnippet>59</a>
+<a href=#60 id=60 data-nosnippet>60</a><span class="kw">impl </span>DrawTarget <span class="kw">for </span>CairoTarget {
+<a href=#61 id=61 data-nosnippet>61</a>    <span class="kw">fn </span>size(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; Size&lt;u32&gt; {
+<a href=#62 id=62 data-nosnippet>62</a>        <span class="self">self</span>.size()
+<a href=#63 id=63 data-nosnippet>63</a>    }
+<a href=#64 id=64 data-nosnippet>64</a>
+<a href=#65 id=65 data-nosnippet>65</a>    <span class="kw">fn </span>status(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Result</span>&lt;(), <span class="self">Self</span>::Error&gt; {
+<a href=#66 id=66 data-nosnippet>66</a>        <span class="self">self</span>.ctx.status()
+<a href=#67 id=67 data-nosnippet>67</a>    }
+<a href=#68 id=68 data-nosnippet>68</a>}
+<a href=#69 id=69 data-nosnippet>69</a>
+<a href=#70 id=70 data-nosnippet>70</a><span class="attr">#[cfg(test)]
+<a href=#71 id=71 data-nosnippet>71</a></span><span class="kw">mod </span>tests {
+<a href=#72 id=72 data-nosnippet>72</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
+<a href=#73 id=73 data-nosnippet>73</a>    <span class="kw">use </span><span class="kw">crate</span>::RenderContext;
+<a href=#74 id=74 data-nosnippet>74</a>    <span class="kw">use </span>cairo::Context;
+<a href=#75 id=75 data-nosnippet>75</a>    <span class="kw">use </span>cairo::Format;
+<a href=#76 id=76 data-nosnippet>76</a>    <span class="kw">use </span>cairo::ImageSurface;
+<a href=#77 id=77 data-nosnippet>77</a>    <span class="kw">use </span>smearor_commons_color::Color;
+<a href=#78 id=78 data-nosnippet>78</a>    <span class="kw">use </span>smearor_commons_geometry::Fraction;
+<a href=#79 id=79 data-nosnippet>79</a>    <span class="kw">use </span>smearor_commons_geometry::Pixels;
+<a href=#80 id=80 data-nosnippet>80</a>
+<a href=#81 id=81 data-nosnippet>81</a>    <span class="doccomment">/// `RenderContext` owns the cairo target exactly like it owns
+<a href=#82 id=82 data-nosnippet>82</a>    /// `BufferViewMut` — the generic facade works unchanged on both
+<a href=#83 id=83 data-nosnippet>83</a>    /// backends.
+<a href=#84 id=84 data-nosnippet>84</a>    </span><span class="attr">#[test]
+<a href=#85 id=85 data-nosnippet>85</a>    </span><span class="kw">fn </span>render_context_drives_cairo_target() {
+<a href=#86 id=86 data-nosnippet>86</a>        <span class="kw">let </span>size = Size::new(<span class="number">32</span>, <span class="number">32</span>);
+<a href=#87 id=87 data-nosnippet>87</a>        <span class="kw">let </span>surface = ImageSurface::create(Format::ARgb32, <span class="number">32</span>, <span class="number">32</span>).unwrap();
+<a href=#88 id=88 data-nosnippet>88</a>        <span class="kw">let </span>target = CairoTarget::new(<span class="kw-2">&amp;</span>Context::new(<span class="kw-2">&amp;</span>surface).unwrap(), size);
+<a href=#89 id=89 data-nosnippet>89</a>        {
+<a href=#90 id=90 data-nosnippet>90</a>            <span class="kw">let </span><span class="kw-2">mut </span>ctx = RenderContext::new(target).background(Color::&lt;f64&gt;::RED);
+<a href=#91 id=91 data-nosnippet>91</a>            ctx.fill_background().unwrap();
+<a href=#92 id=92 data-nosnippet>92</a>            ctx.draw_progress_bar(Fraction::new(<span class="number">0.5</span>), Pixels::new(<span class="number">4.0</span>)).unwrap();
+<a href=#93 id=93 data-nosnippet>93</a>        }
+<a href=#94 id=94 data-nosnippet>94</a>
+<a href=#95 id=95 data-nosnippet>95</a>        <span class="kw">let </span><span class="kw-2">mut </span>surface = surface;
+<a href=#96 id=96 data-nosnippet>96</a>        surface.flush();
+<a href=#97 id=97 data-nosnippet>97</a>        <span class="kw">let </span>data = surface.data().unwrap();
+<a href=#98 id=98 data-nosnippet>98</a>        <span class="comment">// ARgb32 memory order is B,G,R,A — a fully red fill.
+<a href=#99 id=99 data-nosnippet>99</a>        </span><span class="macro">assert_eq!</span>(data[<span class="number">2</span>], <span class="number">255</span>);
+<a href=#100 id=100 data-nosnippet>100</a>        <span class="macro">assert_eq!</span>(data[<span class="number">3</span>], <span class="number">255</span>);
+<a href=#101 id=101 data-nosnippet>101</a>    }
+<a href=#102 id=102 data-nosnippet>102</a>}
 </code></pre></div></section></main></body></html>
