@@ -90,7 +90,16 @@ mod tests {
 
     #[test]
     fn rejects_malformed_names() {
-        for name in ["", "nodot", "io..smearor", ".io.smearor", "1io.smearor", "io.smearor-x.y", "io.smearor.9lives", "io. smearor"] {
+        for name in [
+            "",
+            "nodot",
+            "io..smearor",
+            ".io.smearor",
+            "1io.smearor",
+            "io.smearor-x.y",
+            "io.smearor.9lives",
+            "io. smearor",
+        ] {
             assert!(BusName::new(name).is_err(), "{name} should be rejected");
         }
     }
