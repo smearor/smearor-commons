@@ -18,6 +18,7 @@
 //!   settled `PropertiesChanged` plus contract-specific signals.
 
 mod auth_token;
+mod bus_name;
 #[cfg(feature = "tokio")]
 mod command_envelope;
 #[cfg(feature = "tokio")]
@@ -27,6 +28,7 @@ mod daemon_snapshot_revision;
 #[cfg(feature = "tokio")]
 mod dispatch_error;
 mod error;
+mod invalid_bus_name;
 #[cfg(feature = "glib")]
 pub mod glib_forward;
 #[cfg(feature = "tokio")]
@@ -49,6 +51,7 @@ mod tracing_init;
 pub use auth_token::AuthToken;
 pub use auth_token::TOKEN_BYTES;
 pub use auth_token::TOKEN_FILE_NAME;
+pub use bus_name::BusName;
 #[cfg(feature = "tokio")]
 pub use command_envelope::CommandEnvelope;
 #[cfg(feature = "tokio")]
@@ -58,6 +61,7 @@ pub use daemon_snapshot_revision::DaemonSnapshotRevision;
 #[cfg(feature = "tokio")]
 pub use dispatch_error::DispatchError;
 pub use error::DaemonError;
+pub use invalid_bus_name::InvalidBusName;
 #[cfg(feature = "tokio")]
 pub use reply::Reply;
 #[cfg(feature = "tokio")]
