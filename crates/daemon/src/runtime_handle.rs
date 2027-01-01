@@ -122,6 +122,30 @@ impl<E: Clone, S: Clone, C> RuntimeHandle<E, S, C> {
     }
 }
 
+impl<E, S, C, R> RuntimeHandle<E, S, CommandEnvelope<C, Result<(), R>>> {
+    /// [`RuntimeHandle::send_command`] for command channels carrying
+    /// [`CommandEnvelope`]s: wraps `command` in a fresh envelope and
+    /// drops the ack - fire-and-forget. A send error carries the
+    /// command back, not the envelope.
+    pub async fn send_enveloped(&self, command: C) -> Result<(), Box<SendError<C>>> {
+        let (envelope, _ack) = CommandEnvelope::new(command);
+        self.send_command(envelope).await.map_err(|error| Box::new(SendError(error.0.command)))
+    }
+
+    /// Non-blocking variant of [`Self::send_enveloped`]; a
+    /// `Full`/`Closed` error carries the command back, not the
+    /// envelope.
+    pub fn try_send_enveloped(&self, command: C) -> Result<(), Box<TrySendError<C>>> {
+        let (envelope, _ack) = CommandEnvelope::new(command);
+        self.try_send_command(envelope).map_err(|error| {
+            Box::new(match *error {
+                TrySendError::Full(envelope) => TrySendError::Full(envelope.command),
+                TrySendError::Closed(envelope) => TrySendError::Closed(envelope.command),
+            })
+        })
+    }
+}
+
 impl<E: Clone, S: Clone, C, R> RuntimeHandle<E, S, CommandEnvelope<C, Result<(), R>>> {
     /// [`RuntimeHandle::send_confirmed`] for command channels carrying
     /// [`CommandEnvelope`]s: additionally awaits the command's ack, so
@@ -298,6 +322,17 @@ mod tests {
         assert_eq!(confirmed.event, Some("Applied"));
         assert_eq!(confirmed.snapshot, 7);
         engine.await.expect("engine task");
+    }
+
+    #[tokio::test]
+    async fn send_enveloped_returns_the_command_on_closed_channel() {
+        type Envelope = CommandEnvelope<&'static str, Result<(), &'static str>>;
+        let (hub, handle) = RuntimeHub::<&'static str, u32, Envelope>::new(0);
+        drop(hub);
+        let error = handle.send_enveloped("cmd").await.expect_err("closed channel");
+        assert!(matches!(*error, SendError("cmd")));
+        let error = handle.try_send_enveloped("cmd").expect_err("closed channel");
+        assert!(matches!(*error, TrySendError::Closed("cmd")));
     }
 
     #[tokio::test]
