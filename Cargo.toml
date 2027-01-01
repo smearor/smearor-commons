@@ -46,7 +46,7 @@ tracing-subscriber = "0.3"
 # transport / schema (optional, feature-gated)
 async-graphql = "7"
 schemars = "1"
-zbus = { version = "6.6", default-features = false }
+zbus = { version = "6.6", default-features = false, features = ["service"] }
 # ui / backend (optional, feature-gated)
 ab_glyph = "0.2"
 cairo-rs = "0.22"

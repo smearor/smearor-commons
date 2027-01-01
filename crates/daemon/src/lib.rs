@@ -29,9 +29,13 @@ mod daemon_snapshot_revision;
 #[cfg(feature = "tokio")]
 mod dispatch_error;
 mod error;
-mod invalid_bus_name;
+#[cfg(all(feature = "tokio", feature = "zbus"))]
+mod event_sink;
+#[cfg(all(feature = "tokio", feature = "zbus"))]
+mod forward_event;
 #[cfg(feature = "glib")]
 pub mod glib_forward;
+mod invalid_bus_name;
 #[cfg(feature = "tokio")]
 mod reply;
 #[cfg(feature = "tokio")]
@@ -46,6 +50,8 @@ mod service;
 mod shutdown;
 #[cfg(feature = "tokio")]
 mod shutdown_flag;
+#[cfg(all(feature = "tokio", feature = "zbus"))]
+mod snapshot_diff;
 #[cfg(feature = "tokio")]
 mod spawn_interface;
 #[cfg(feature = "tracing-subscriber")]
@@ -55,16 +61,18 @@ pub use auth_token::AuthToken;
 pub use auth_token::TOKEN_BYTES;
 pub use auth_token::TOKEN_FILE_NAME;
 pub use bus_name::BusName;
-pub use daemon_interface::DaemonInterface;
 #[cfg(feature = "tokio")]
 pub use command_envelope::CommandEnvelope;
 #[cfg(feature = "tokio")]
 pub use confirmed::Confirmed;
+pub use daemon_interface::DaemonInterface;
 pub use daemon_snapshot::DaemonSnapshot;
 pub use daemon_snapshot_revision::DaemonSnapshotRevision;
 #[cfg(feature = "tokio")]
 pub use dispatch_error::DispatchError;
 pub use error::DaemonError;
+#[cfg(all(feature = "tokio", feature = "zbus"))]
+pub use event_sink::EventSink;
 pub use invalid_bus_name::InvalidBusName;
 #[cfg(feature = "tokio")]
 pub use reply::Reply;
@@ -92,6 +100,8 @@ pub use shutdown::wait_for_shutdown_and_stopping;
 pub use shutdown::wait_for_shutdown_signal;
 #[cfg(feature = "tokio")]
 pub use shutdown_flag::ShutdownFlag;
+#[cfg(all(feature = "tokio", feature = "zbus"))]
+pub use snapshot_diff::SnapshotDiff;
 #[cfg(feature = "tokio")]
 pub use spawn_interface::spawn_interface;
 #[cfg(feature = "tracing-subscriber")]
