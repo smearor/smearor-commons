@@ -3600,6 +3600,8 @@ name = "smearor-commons-contract"
 version = "0.1.0"
 dependencies = [
  "glib",
+ "serde",
+ "serde_json",
  "thiserror 2.0.27",
  "zbus",
 ]

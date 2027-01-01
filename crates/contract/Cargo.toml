@@ -17,5 +17,9 @@ zbus = ["dep:zbus"]
 
 [dependencies]
 glib = { workspace = true, optional = true }
+serde.workspace = true
 thiserror.workspace = true
 zbus = { workspace = true, optional = true }
+
+[dev-dependencies]
+serde_json.workspace = true

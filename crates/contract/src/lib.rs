@@ -27,8 +27,10 @@ mod dbus_property;
 mod dbus_property_name;
 #[cfg(feature = "zbus")]
 mod dbus_variant_property;
+mod instance_segment;
 mod interface_xml;
 mod invalid_dbus_name;
+mod invalid_instance_segment;
 mod invalid_pspec_name;
 #[cfg(feature = "glib")]
 mod pspec_ext;
@@ -40,9 +42,11 @@ pub use dbus_property::DBusProperty;
 pub use dbus_property_name::DBusPropertyName;
 #[cfg(feature = "zbus")]
 pub use dbus_variant_property::DBusVariantProperty;
+pub use instance_segment::InstanceSegment;
 pub use interface_xml::InterfaceMember;
 pub use interface_xml::InterfaceXml;
 pub use invalid_dbus_name::InvalidDBusName;
+pub use invalid_instance_segment::InvalidInstanceSegment;
 pub use invalid_pspec_name::InvalidPspecName;
 #[cfg(feature = "glib")]
 pub use pspec_ext::PspecExt;
