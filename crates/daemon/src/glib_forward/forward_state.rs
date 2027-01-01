@@ -41,6 +41,10 @@ where
 {
     /// Connection to emit the contract's signals on.
     connection: DBusConnection,
+    /// The object path signals are emitted from - `P::OBJECT_PATH`
+    /// for the canonical object, `<path>/<instance>` for instance
+    /// endpoints.
+    object_path: String,
     /// The value source - `variant_of` yields `None` once it is gone.
     source: S,
     /// Pending debounced emission.
@@ -59,6 +63,7 @@ where
     fn clone(&self) -> Self {
         Self {
             connection: self.connection.clone(),
+            object_path: self.object_path.clone(),
             source: self.source.clone(),
             pending: self.pending.clone(),
             changed: self.changed.clone(),
@@ -75,8 +80,17 @@ where
     /// A fresh state reading values from `source` and emitting on
     /// `P::OBJECT_PATH`/`P::INTERFACE_NAME`.
     pub fn new(connection: &DBusConnection, source: S) -> Self {
+        Self::new_at(connection, source, P::OBJECT_PATH)
+    }
+
+    /// Like [`Self::new`], but signals are emitted from `object_path`
+    /// instead of `P::OBJECT_PATH` - the instance-endpoint variant.
+    /// Watchers listening on `/io/smearor/<Contract>/<instance>` only
+    /// see emissions coming from exactly that path.
+    pub fn new_at(connection: &DBusConnection, source: S, object_path: &str) -> Self {
         Self {
             connection: connection.clone(),
+            object_path: object_path.to_string(),
             source,
             pending: Rc::new(RefCell::new(None)),
             changed: Rc::new(RefCell::new(ChangedProperties::default())),
@@ -159,7 +173,7 @@ where
         for (signal_name, payload) in P::extra_signals(&changed) {
             if let Err(error) = self
                 .connection
-                .emit_signal(None, P::OBJECT_PATH, P::INTERFACE_NAME, signal_name.as_str(), Some(&payload))
+                .emit_signal(None, &self.object_path, P::INTERFACE_NAME, signal_name.as_str(), Some(&payload))
             {
                 warn!(%error, "service: failed to emit {}", signal_name);
             }
@@ -167,7 +181,7 @@ where
         let properties_changed = (P::INTERFACE_NAME, changed.into_map(), Vec::<String>::new()).to_variant();
         if let Err(error) = self
             .connection
-            .emit_signal(None, P::OBJECT_PATH, PROPERTIES_INTERFACE, SIGNAL_PROPERTIES_CHANGED, Some(&properties_changed))
+            .emit_signal(None, &self.object_path, PROPERTIES_INTERFACE, SIGNAL_PROPERTIES_CHANGED, Some(&properties_changed))
         {
             warn!(%error, "service: failed to emit PropertiesChanged");
         }

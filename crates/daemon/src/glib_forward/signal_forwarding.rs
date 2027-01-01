@@ -39,10 +39,18 @@ where
     P: Contract,
 {
     /// A forwarding without armed sources; [`Self::watch`] /
-    /// [`Self::watch_fn`] attach them.
+    /// [`Self::watch_fn`] attach them. Signals emit from
+    /// `P::OBJECT_PATH`.
     pub fn new(connection: &DBusConnection, source: S) -> Self {
+        Self::new_at(connection, source, P::OBJECT_PATH)
+    }
+
+    /// Like [`Self::new`], but signals are emitted from `object_path`
+    /// instead of `P::OBJECT_PATH` - the instance-endpoint variant a
+    /// service registers via `register_backend_at`.
+    pub fn new_at(connection: &DBusConnection, source: S, object_path: &str) -> Self {
         Self {
-            state: ForwardState::new(connection, source),
+            state: ForwardState::new_at(connection, source, object_path),
             connections: Vec::new(),
         }
     }
