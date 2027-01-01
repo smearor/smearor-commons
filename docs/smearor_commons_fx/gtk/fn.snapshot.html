@@ -2,7 +2,7 @@
 its current allocation times the surface scale factor.</p>
 <p>The path: <code>WidgetPaintable::new(widget)</code> → <code>Snapshot::to_node()</code> → the
 render node drawn onto an <code>ARgb32</code> cairo [<code>ImageSurface</code>] →
-[<code>pixel_buffer_from_surface</code>] → unpremultiply → <code>Bgra</code> → <code>Rgba</code>
+<a href="../../smearor_commons_drawing/cairo/surface/fn.pixel_buffer_from_surface.html" title="fn smearor_commons_drawing::cairo::surface::pixel_buffer_from_surface"><code>pixel_buffer_from_surface</code></a> → unpremultiply → <code>Bgra</code> → <code>Rgba</code>
 channel swap.</p>
 <p>Snapshot once per animation - the effect animates a frozen
 texture; live content is a non-goal by design.</p>
