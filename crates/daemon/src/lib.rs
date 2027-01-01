@@ -23,6 +23,7 @@ mod bus_name;
 mod command_envelope;
 #[cfg(feature = "tokio")]
 mod confirmed;
+mod daemon_interface;
 mod daemon_snapshot;
 mod daemon_snapshot_revision;
 #[cfg(feature = "tokio")]
@@ -45,6 +46,8 @@ mod service;
 mod shutdown;
 #[cfg(feature = "tokio")]
 mod shutdown_flag;
+#[cfg(feature = "tokio")]
+mod spawn_interface;
 #[cfg(feature = "tracing-subscriber")]
 mod tracing_init;
 
@@ -52,6 +55,7 @@ pub use auth_token::AuthToken;
 pub use auth_token::TOKEN_BYTES;
 pub use auth_token::TOKEN_FILE_NAME;
 pub use bus_name::BusName;
+pub use daemon_interface::DaemonInterface;
 #[cfg(feature = "tokio")]
 pub use command_envelope::CommandEnvelope;
 #[cfg(feature = "tokio")]
@@ -88,6 +92,8 @@ pub use shutdown::wait_for_shutdown_and_stopping;
 pub use shutdown::wait_for_shutdown_signal;
 #[cfg(feature = "tokio")]
 pub use shutdown_flag::ShutdownFlag;
+#[cfg(feature = "tokio")]
+pub use spawn_interface::spawn_interface;
 #[cfg(feature = "tracing-subscriber")]
 pub use tracing_init::init_tracing;
 #[cfg(feature = "tracing-subscriber")]
