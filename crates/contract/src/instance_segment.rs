@@ -21,6 +21,7 @@ const MAX_LENGTH: usize = 64;
 /// (`"my-id"` vs `"my_id"`) are the caller's business - the helper
 /// stays dumb-deterministic and does not warn.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 pub struct InstanceSegment(String);
 
 impl InstanceSegment {

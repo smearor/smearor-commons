@@ -3727,7 +3727,7 @@ dependencies = [
 [[package]]
 name = "smearor-commons-color"
 version = "0.1.0"
-source = "git+https://github.com/smearor/smearor-commons.git#a5bd48e7578653bac5fe1263dceb3e6a30c33b11"
+source = "git+https://github.com/smearor/smearor-commons.git#706b6ed633525c9d19ec1370546c32f589f91b54"
 dependencies = [
  "serde",
  "thiserror 2.0.31",
@@ -3739,6 +3739,7 @@ version = "0.1.0"
 dependencies = [
  "async-graphql",
  "glib",
+ "schemars",
  "serde",
  "serde_json",
  "thiserror 2.0.31",
