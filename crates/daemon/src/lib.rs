@@ -43,6 +43,8 @@ mod event_sink;
 mod forward_event;
 #[cfg(feature = "glib")]
 pub mod glib_forward;
+#[cfg(feature = "async-graphql")]
+mod graphql_error;
 mod interface_auth;
 mod invalid_bus_name;
 mod policy_error;
@@ -88,6 +90,10 @@ pub use dispatch_error::DispatchError;
 pub use error::DaemonError;
 #[cfg(all(feature = "tokio", feature = "zbus"))]
 pub use event_sink::EventSink;
+#[cfg(feature = "async-graphql")]
+pub use graphql_error::GraphqlError;
+#[cfg(feature = "async-graphql")]
+pub use graphql_error::graphql_error;
 pub use interface_auth::InterfaceAuth;
 pub use invalid_bus_name::InvalidBusName;
 pub use policy_error::PolicyError;
