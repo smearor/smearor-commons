@@ -16,8 +16,11 @@
 //! already the trust boundary.
 
 use crate::AuthToken;
+use crate::DaemonError;
 use crate::PolicyError;
 use crate::RemoteMutationPolicy;
+use crate::SecurityConfig;
+use smearor_commons_xdg::AppDirs;
 use std::collections::HashSet;
 
 /// Authentication and mutation policy for the HTTP interfaces.
@@ -39,6 +42,24 @@ impl InterfaceAuth {
     /// daemon that has not adopted interface security yet.
     pub fn open() -> Self {
         Self::default()
+    }
+
+    /// Issues a session token (see [`AuthToken::issue`]) and returns
+    /// the auth configured by `security` - the common startup path
+    /// for daemons adopting the `[security]` config convention.
+    pub fn issue(dirs: &AppDirs, security: &SecurityConfig) -> Result<Self, DaemonError> {
+        Self::issue_with(dirs, security.remote_mutation, security.allowed_commands.clone())
+    }
+
+    /// [`issue`](Self::issue) for daemons whose own security config
+    /// is a superset (extra fields like an `auth.enabled` toggle) -
+    /// they pass the two policy parts directly.
+    pub fn issue_with(dirs: &AppDirs, remote_mutation: RemoteMutationPolicy, allowed_commands: HashSet<String>) -> Result<Self, DaemonError> {
+        Ok(Self {
+            token: Some(AuthToken::issue(dirs)?),
+            remote_mutation: Some(remote_mutation),
+            allowed_commands,
+        })
     }
 
     /// Token-gated without a mutation policy - the common

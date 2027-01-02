@@ -56,6 +56,7 @@ mod runtime_hub;
 #[cfg(feature = "tokio")]
 mod runtime_loop;
 pub mod sd_notify;
+mod security_config;
 mod service;
 #[cfg(feature = "tokio")]
 mod shutdown;
@@ -107,6 +108,7 @@ pub use runtime_hub::DEFAULT_EVENT_CHANNEL_CAPACITY;
 pub use runtime_hub::RuntimeHub;
 #[cfg(feature = "tokio")]
 pub use runtime_loop::RuntimeLoop;
+pub use security_config::SecurityConfig;
 pub use service::RestartPolicy;
 pub use service::ServiceUnit;
 #[cfg(feature = "tokio")]

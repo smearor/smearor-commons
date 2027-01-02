@@ -8,6 +8,7 @@ use std::io::Write;
 use std::path::Path;
 use std::path::PathBuf;
 use tracing::debug;
+use tracing::warn;
 
 /// Raw byte length of a generated auth token — 256 bit.
 pub const TOKEN_BYTES: usize = 32;
@@ -36,6 +37,21 @@ impl AuthToken {
     /// `None` outside a session (`XDG_RUNTIME_DIR` unset).
     pub fn path(dirs: &AppDirs) -> Option<PathBuf> {
         dirs.runtime_file(TOKEN_FILE_NAME)
+    }
+
+    /// Generates a fresh token and publishes it to
+    /// `$XDG_RUNTIME_DIR/<app>/auth.token` (mode `0600`) so same-user
+    /// clients can read the credential. Generation and write failures
+    /// are fatal - an unshared token would lock every client out. A
+    /// missing `$XDG_RUNTIME_DIR` only warns: the token still
+    /// authenticates, clients just cannot read it from the file.
+    pub fn issue(dirs: &AppDirs) -> Result<Self, DaemonError> {
+        let token = Self::generate()?;
+        match Self::path(dirs) {
+            Some(path) => token.write(&path)?,
+            None => warn!("$XDG_RUNTIME_DIR is not set - no auth token written; interface clients cannot read the credential"),
+        }
+        Ok(token)
     }
 
     /// Generates a fresh 256-bit token from `/dev/urandom`, hex-encoded

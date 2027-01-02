@@ -3727,7 +3727,7 @@ dependencies = [
 [[package]]
 name = "smearor-commons-color"
 version = "0.1.0"
-source = "git+https://github.com/smearor/smearor-commons.git#ba4aefff21cf1ae9fcedff06f995042aaa6e7f16"
+source = "git+https://github.com/smearor/smearor-commons.git#9ca1d92b6758d244f4325bc237d5bcb39fe71db7"
 dependencies = [
  "serde",
  "thiserror 2.0.31",
@@ -3758,6 +3758,7 @@ dependencies = [
  "smearor-commons-xdg",
  "thiserror 2.0.31",
  "tokio",
+ "toml",
  "tracing",
  "tracing-subscriber",
  "zbus",

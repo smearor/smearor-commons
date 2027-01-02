@@ -34,6 +34,9 @@ tokio = { workspace = true, optional = true, features = ["macros", "rt", "signal
 tracing-subscriber = { workspace = true, optional = true, features = ["env-filter"] }
 zbus = { workspace = true, optional = true }
 
+[dev-dependencies]
+toml.workspace = true
+
 
 [[example]]
 name = "poll_daemon"
