@@ -9,7 +9,9 @@
 //!   interfaces (GraphQL, MCP).
 //! - [`InterfaceAuth`]/[`RemoteMutationPolicy`]: the bearer check
 //!   plus the `Off`/`Token`/`Allowlist` mutation-policy vocabulary
-//!   those interfaces share.
+//!   those interfaces share. Clients resolve the credential through
+//!   [`ClientToken`]; `bearer_auth` (`axum` feature) is the shared
+//!   route middleware.
 //! - [`init_tracing`]/[`init_tracing_to`] (`tracing-subscriber` feature): env-filter
 //!   subscriber init — flag, `RUST_LOG`, or `info`.
 //! - [`wait_for_shutdown_signal`]/[`wait_for_shutdown_and_stopping`]
@@ -21,7 +23,10 @@
 //!   settled `PropertiesChanged` plus contract-specific signals.
 
 mod auth_token;
+#[cfg(feature = "axum")]
+mod bearer_auth;
 mod bus_name;
+mod client_token;
 #[cfg(feature = "tokio")]
 mod command_envelope;
 #[cfg(feature = "tokio")]
@@ -66,7 +71,10 @@ mod tracing_init;
 pub use auth_token::AuthToken;
 pub use auth_token::TOKEN_BYTES;
 pub use auth_token::TOKEN_FILE_NAME;
+#[cfg(feature = "axum")]
+pub use bearer_auth::bearer_auth;
 pub use bus_name::BusName;
+pub use client_token::ClientToken;
 #[cfg(feature = "tokio")]
 pub use command_envelope::CommandEnvelope;
 #[cfg(feature = "tokio")]
