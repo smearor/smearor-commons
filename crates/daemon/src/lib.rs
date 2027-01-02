@@ -7,6 +7,9 @@
 //! - [`AuthToken`]: ephemeral bearer token written to the app's XDG
 //!   runtime directory, authenticating clients of the daemon's HTTP
 //!   interfaces (GraphQL, MCP).
+//! - [`InterfaceAuth`]/[`RemoteMutationPolicy`]: the bearer check
+//!   plus the `Off`/`Token`/`Allowlist` mutation-policy vocabulary
+//!   those interfaces share.
 //! - [`init_tracing`]/[`init_tracing_to`] (`tracing-subscriber` feature): env-filter
 //!   subscriber init — flag, `RUST_LOG`, or `info`.
 //! - [`wait_for_shutdown_signal`]/[`wait_for_shutdown_and_stopping`]
@@ -35,7 +38,9 @@ mod event_sink;
 mod forward_event;
 #[cfg(feature = "glib")]
 pub mod glib_forward;
+mod interface_auth;
 mod invalid_bus_name;
+mod remote_mutation_policy;
 #[cfg(feature = "tokio")]
 mod reply;
 #[cfg(feature = "tokio")]
@@ -73,7 +78,9 @@ pub use dispatch_error::DispatchError;
 pub use error::DaemonError;
 #[cfg(all(feature = "tokio", feature = "zbus"))]
 pub use event_sink::EventSink;
+pub use interface_auth::InterfaceAuth;
 pub use invalid_bus_name::InvalidBusName;
+pub use remote_mutation_policy::RemoteMutationPolicy;
 #[cfg(feature = "tokio")]
 pub use reply::Reply;
 #[cfg(feature = "tokio")]
