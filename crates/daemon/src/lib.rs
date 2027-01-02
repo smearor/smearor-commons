@@ -40,6 +40,7 @@ mod forward_event;
 pub mod glib_forward;
 mod interface_auth;
 mod invalid_bus_name;
+mod policy_error;
 mod remote_mutation_policy;
 #[cfg(feature = "tokio")]
 mod reply;
@@ -80,6 +81,7 @@ pub use error::DaemonError;
 pub use event_sink::EventSink;
 pub use interface_auth::InterfaceAuth;
 pub use invalid_bus_name::InvalidBusName;
+pub use policy_error::PolicyError;
 pub use remote_mutation_policy::RemoteMutationPolicy;
 #[cfg(feature = "tokio")]
 pub use reply::Reply;

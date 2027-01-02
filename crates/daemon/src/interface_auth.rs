@@ -16,6 +16,7 @@
 //! already the trust boundary.
 
 use crate::AuthToken;
+use crate::PolicyError;
 use crate::RemoteMutationPolicy;
 use std::collections::HashSet;
 
@@ -84,6 +85,23 @@ impl InterfaceAuth {
     pub fn permits_command(&self, command: &str) -> bool {
         self.remote_mutation != Some(RemoteMutationPolicy::Allowlist) || self.allowed_commands.contains(command)
     }
+
+    /// Rejects every mutation when `security.remote_mutation = "off"`.
+    pub fn check_mutation(&self) -> Result<(), PolicyError> {
+        if !self.permits_mutation() {
+            return Err(PolicyError::MutationsDisabled);
+        }
+        Ok(())
+    }
+
+    /// Under `Allowlist`, accepts only commands declared in
+    /// `security.allowed_commands`.
+    pub fn check_command_allowed(&self, command: &str) -> Result<(), PolicyError> {
+        if !self.permits_command(command) {
+            return Err(PolicyError::CommandNotAllowed(command.to_string()));
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]
@@ -122,6 +140,8 @@ mod tests {
             ..token_auth()
         };
         assert!(!auth.permits_mutation());
+        assert!(matches!(auth.check_mutation(), Err(PolicyError::MutationsDisabled)));
+        assert!(auth.check_command_allowed("anything").is_ok());
         // Auth itself still applies - reads stay reachable.
         assert!(!auth.accepts_bearer(None));
     }
@@ -136,6 +156,10 @@ mod tests {
         assert!(auth.permits_mutation());
         assert!(auth.permits_command("firefox"));
         assert!(!auth.permits_command("rm"));
+        assert!(matches!(
+            auth.check_command_allowed("rm"),
+            Err(PolicyError::CommandNotAllowed(command)) if command == "rm"
+        ));
         // Without Allowlist the set is inert.
         let auth = InterfaceAuth {
             remote_mutation: Some(RemoteMutationPolicy::Token),
