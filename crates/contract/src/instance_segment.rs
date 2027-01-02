@@ -90,6 +90,9 @@ impl<'de> serde::Deserialize<'de> for InstanceSegment {
     }
 }
 
+#[cfg(feature = "async-graphql")]
+async_graphql::scalar!(InstanceSegment);
+
 /// The deterministic `instance_id -> path segment` mapping shared by
 /// both contract sides.
 fn sanitize(id: &str) -> String {

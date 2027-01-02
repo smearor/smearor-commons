@@ -12,10 +12,12 @@ description = "D-Bus contract vocabulary shared by the Smearor daemons and their
 [features]
 default = []
 # transport / schema
+async-graphql = ["dep:async-graphql"]
 glib = ["dep:glib"]
 zbus = ["dep:zbus"]
 
 [dependencies]
+async-graphql = { workspace = true, optional = true }
 glib = { workspace = true, optional = true }
 serde.workspace = true
 thiserror.workspace = true
